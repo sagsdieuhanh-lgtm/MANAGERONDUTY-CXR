@@ -1,10 +1,10 @@
 ### Rà soát toàn luồng FDS V5.9
 
-Nếu đúng số hiệu nhưng khác đăng bạ/chặng/ngày, popup hiển thị giá trị EREPORT và FDS. Chỉ bỏ qua đầu chuyến không xác minh được (giữ CHƯA UPLOAD), rồi tiếp tục đối chiếu độc lập đầu còn lại; lỗi chung kết nối/đăng nhập/trình tự vẫn dừng cả phiên. Kiểm tra lại CR trống ngay trước và sau cấp file cả chế độ thủ công; worker kiểm tra đúng tác vụ và bước trước khi review/claim. Không tự sửa đăng bạ, không ghi đè PDF và không báo thành công khi chưa xác minh. Tổng kết mỗi đầu chuyến kèm lý do. Kiểm thử mô phỏng cả ARR/DEP; FDS thật cần nghiệm thu.
+Đăng bạ chỉ là cảnh báo: nếu khác hoặc thiếu, popup đỏ lớn giữa màn hình hiển thị EREPORT và FDS trong 4 giây rồi tự tiếp tục, không yêu cầu xác nhận. Không dùng đăng bạ để loại đích hoặc chọn giữa nhiều dòng trùng. Vẫn bắt buộc đúng duy nhất số hiệu, ngày, chiều ARR/DEP và chặng. Nếu sai chặng/ngày, không upload đích đó. Chỉ bỏ qua đầu chuyến không xác minh được (giữ CHƯA UPLOAD), rồi tiếp tục đối chiếu độc lập đầu còn lại; lỗi chung kết nối/đăng nhập/trình tự vẫn dừng cả phiên. Kiểm tra lại CR trống ngay trước và sau cấp file cả chế độ thủ công; worker kiểm tra đúng tác vụ và bước trước khi review/claim. Không tự sửa đăng bạ, không ghi đè PDF và không báo thành công khi chưa xác minh. Tổng kết mỗi đầu chuyến kèm lý do. Kiểm thử mô phỏng cả ARR/DEP; FDS thật cần nghiệm thu.
 
 ## V5.9 – AUTO FDS xử lý độc lập ARR/DEP (V2.0.4)
 
-Sau khi đã cấp PDF, FDS có thể tải lại hoặc không hiện đúng tên file. Hệ thống kiểm tra lại đúng trang chi tiết; nếu chưa xác minh được, giữ trạng thái ĐÃ CẤP PDF / CHƯA XÁC MINH, không gửi lại đích đó. Tiếp tục đích ARR/DEP còn chờ độc lập, vẫn đối chiếu số hiệu đầy đủ, ngày, chặng, đăng bạ, CR trống. Không coi chưa xác minh là thành công. Cuối hàng đợi hiển thị kết quả theo từng đích. Lỗi trước khi cấp PDF vẫn dừng an toàn. Không thay đổi dữ liệu EREPORT offline/Supabase. Chưa nghiệm thu FDS thật.
+Sau khi đã cấp PDF, FDS có thể tải lại hoặc không hiện đúng tên file. Hệ thống kiểm tra lại đúng trang chi tiết; nếu chưa xác minh được, giữ trạng thái ĐÃ CẤP PDF / CHƯA XÁC MINH, không gửi lại đích đó. Tiếp tục đích ARR/DEP còn chờ độc lập, vẫn đối chiếu số hiệu đầy đủ, ngày, chặng, CR trống; đăng bạ chỉ cảnh báo. Không coi chưa xác minh là thành công. Cuối hàng đợi hiển thị kết quả theo từng đích. Lỗi riêng đích trước khi cấp PDF giữ CHƯA UPLOAD, tiếp tục đích còn lại; lỗi chung dừng an toàn. Không thay đổi dữ liệu EREPORT offline/Supabase. Chưa nghiệm thu FDS thật.
 
 ## V5.8 – AUTO FDS theo HTML thực tế (V2.0.3)
 

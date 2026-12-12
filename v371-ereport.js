@@ -430,7 +430,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
   const label=el('label'),check=el('input');check.type='checkbox';check.disabled=true;label.append(check,document.createTextNode(' Đưa PDF vào hàng đợi FDS trên PC sau khi xuất'));box.append(label);
   const autoLabel=el('label'),auto=el('input');auto.type='checkbox';auto.disabled=true;autoLabel.append(auto,document.createTextNode(' AUTO FDS: tự mở, tìm chuyến và upload CR sau khi xuất PDF'));box.append(autoLabel);
   const hint=el('p','Đang kiểm tra tiện ích PC…','er510-status');box.append(hint);
-  for(const t of targets)box.append(el('small',t.kind+' · '+t.flight+' · '+(t.date||'Chưa xác định ngày')+' · '+t.route+' · '+t.reg+(t.ready?'':' · '+t.reason)));
+  for(const t of targets)box.append(el('small',t.kind+' · '+t.flight+' · '+(t.date||'Chưa xác định ngày')+' · '+t.route+' · '+t.reg+(t.ready?'':' · '+t.reason)+(t.regWarning?' · ⚠ '+t.regWarning:'')));
   const link=el('a','Tải tiện ích Cốc Cốc / Chrome / Edge V2.0.4 (ZIP)');link.href=new URL('SAGS-FDS-UPLOAD-V2.0.4.zip',document.baseURI).href;link.download='SAGS-FDS-UPLOAD-V2.0.4.zip';box.append(link);
   const fds=el('a','Mở FDS');fds.href='https://web.sagscxr.vn/FDS/FileDoc/';fds.target='_blank';fds.rel='noopener noreferrer';box.append(fds);
   const enabled=await localRecord(fdsPrefKey(c.userId));if(!detail.isConnected||ctx()?.userId!==c.userId)return;

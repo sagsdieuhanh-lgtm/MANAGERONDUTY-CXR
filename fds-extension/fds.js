@@ -43,13 +43,23 @@
   }
   if(matches.length!==1){
    if(matches.length>1)throw targetError('Có nhiều dòng trùng hồ sơ. Không upload.');
-   if(near.length){const differences=near.slice(0,4).map(r=>[A.route(r.route)!==t.route?'CHẶNG EREPORT '+t.route+' / FDS '+r.route:'',A.reg(r.reg)!==t.reg?'ĐĂNG BẠ EREPORT '+t.reg+' / FDS '+(r.reg||'trống'):'',r.date!==t.date?'NGÀY EREPORT '+t.date+' / FDS '+(r.date||'chưa rõ'):''].filter(Boolean).join('; ')).filter(Boolean);throw targetError('FLT '+t.flight+' không khớp: '+(differences.join(' | ')||'Không xác minh được dòng duy nhất.'))}
+   if(near.length){const differences=near.slice(0,4).map(r=>[A.route(r.route)!==t.route?'CHẶNG EREPORT '+t.route+' / FDS '+r.route:'',r.date!==t.date?'NGÀY EREPORT '+t.date+' / FDS '+(r.date||'chưa rõ'):''].filter(Boolean).join('; ')).filter(Boolean);throw targetError('FLT '+t.flight+' không khớp: '+(differences.join(' | ')||'Không xác minh được dòng duy nhất.'))}
    throw targetError('Không tìm thấy '+t.kind+' '+t.flight+' ngày '+t.date+' sau Refresh.');
   }
   const m=matches[0];if(!A.missingCR(m.status)&&!(m.status===''&&m.upload))throw targetError('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
   if(m.controls.length!==1)throw targetError('Chưa xác minh được nút Upload trong đúng dòng chuyến bay. Không tự mở hồ sơ.');
   const control=m.controls[0],url=uploadURL(control);
   return {row:m.row,status:m.status,url,upload:m.upload,control}
+ }
+ async function warnRegistration(t,row){
+  const warning=A.registrationWarning(t,row);if(!warning)return;
+  const overlay=E('div');overlay.id='sags-fds-registration-warning';overlay.setAttribute('role','alert');overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#0007;padding:20px;box-sizing:border-box;pointer-events:none;font:18px/1.5 Arial,sans-serif';
+  const panel=E('section');panel.style.cssText='width:min(600px,100%);box-sizing:border-box;background:#fff7f5;border:4px solid #b91c1c;border-radius:16px;padding:28px;color:#8b1111;text-align:center;box-shadow:0 16px 50px #0007';
+  const title=E('h2','CẢNH BÁO ĐĂNG BẠ');title.style.cssText='font:900 28px/1.2 Arial;margin:0 0 20px;color:#b91c1c';
+  const detail=E('p',t.kind+' '+t.flight+' · '+t.date+' · '+t.route);detail.style.cssText='font-weight:bold';
+  const expected=E('p','EREPORT: '+(t.reg||'CHƯA CÓ')),actual=E('p','FDS: '+(A.reg(row.reg)||'CHƯA CÓ'));expected.style.cssText=actual.style.cssText='font-size:25px;font-weight:800;margin:12px 0';
+  panel.append(title,detail,expected,actual,E('p','Đã khớp chuyến bay. AUTO FDS vẫn tiếp tục; kiểm tra lại đăng bạ khi cần.'),E('small','Tự đóng sau 4 giây · Không thay đổi dữ liệu đăng bạ'));
+  overlay.append(panel);document.body.append(overlay);await pause(4000);overlay.remove()
  }
  function assetName(n){try{return new URL(n.getAttribute('src'),location.href).pathname.split('/').pop().toLowerCase()}catch{return ''}}
  function uploadURL(n){if(n.tagName==='A')return detailURL(n.getAttribute('href'));if(n.tagName!=='IMG'||assetName(n)!=='selection_up.png')return null;const m=String(n.getAttribute('onclick')||'').match(/^\s*(?:javascript:\s*)?openWin\(\s*(['"])(DisplayPage\.aspx\?id=\d+)\1\s*,\s*(['"])\d+\3\s*,\s*(['"])\d+\4\s*\)\s*;?\s*$/i);return m?detailURL(m[2]):null}
@@ -105,8 +115,8 @@
   action('LÀM MỚI HÀNG ĐỢI',render);
   for(const j of jobs.filter(x=>x.state!=='verified').slice(0,100)){
    const card=E('div');card.style.cssText='border-top:1px solid #d0dce5;padding:8px 0';body.append(card);
-   card.append(E('b',j.target.kind+' · '+j.target.flight+' · '+(j.target.date||'Chưa rõ ngày')),E('p',j.filename+' | '+j.target.route+' | '+j.target.reg));
-   if(j.state==='pending')action('ĐỐI CHIẾU '+j.target.kind+' → CR',async()=>{const m=findList(j.target);if(!confirm('Xác nhận danh sách đang ở '+j.target.kind+' và đúng hồ sơ '+j.target.flight+'?'))return;const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});openMatchedUpload(control,q.url)},card);
+   card.append(E('b',j.target.kind+' · '+j.target.flight+' · '+(j.target.date||'Chưa rõ ngày')),E('p',j.filename+' | '+j.target.route+' | '+j.target.reg+(j.regWarning?' · ⚠ '+j.regWarning:'')));
+   if(j.state==='pending')action('ĐỐI CHIẾU '+j.target.kind+' → CR',async()=>{const m=findList(j.target);if(!confirm('Xác nhận danh sách đang ở '+j.target.kind+' và đúng hồ sơ '+j.target.flight+'?'))return;const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(j.target,m.row);openMatchedUpload(control,q.url)},card);
    else if(j.state==='submitted'&&j.detailURL)action('KIỂM TRA CR ĐÃ GỬI',()=>location.assign(j.detailURL),card);
    else card.append(E('small',j.note||j.state));
   }
@@ -115,7 +125,7 @@
  // Automated path is explicitly opted in from Manager; ordinary FDS tabs retain assisted controls.
  const targetError=message=>Object.assign(Error(message),{targetOnly:true});
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
- async function until(fn,ms=16000){let last;const end=Date.now()+ms;do{try{const v=fn();if(v)return v}catch(e){last=e;if(/CR không được xác nhận|nhiều dòng trùng|ĐĂNG BẠ EREPORT|CHẶNG EREPORT|NGÀY EREPORT/.test(e.message))throw e}await pause(250)}while(Date.now()<end);throw last||Error('FDS không có kết quả xác minh trong thời gian cho phép.')}
+ async function until(fn,ms=16000){let last;const end=Date.now()+ms;do{try{const v=fn();if(v)return v}catch(e){last=e;if(/CR không được xác nhận|nhiều dòng trùng|CHẶNG EREPORT|NGÀY EREPORT/.test(e.message))throw e}await pause(250)}while(Date.now()<end);throw last||Error('FDS không có kết quả xác minh trong thời gian cho phép.')}
  const norm=x=>trim(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
  const controls=(root=document)=>[...root.querySelectorAll('button,a,input[type=button],input[type=submit],input[type=image],label,[role=button],img[onclick],img[usemap],[onclick]')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled);
  const controlText=n=>norm(n.value||n.textContent||n.getAttribute('aria-label')||n.title||n.alt);
@@ -139,7 +149,7 @@
   const results=n.results||[];
   if(results.length&&results.some(x=>x.state!=='verified'))status('AUTO FDS: đã xử lý hàng đợi; có đầu chuyến chưa hoàn tất. Không tự gửi lại.');
   else status('AUTO FDS: đã xác minh toàn bộ đích.');
-  for(const x of results)body.append(E('p',x.kind+' · '+x.flight+' · '+x.date+' — '+(x.state==='verified'?'ĐÃ XÁC MINH':x.state==='submitted'?'ĐÃ CẤP PDF / CHƯA XÁC MINH':x.state==='pending'?'CHƯA UPLOAD':x.state)+(x.note?' · '+x.note:'')));
+  for(const x of results)body.append(E('p',x.kind+' · '+x.flight+' · '+x.date+' — '+(x.state==='verified'?'ĐÃ XÁC MINH':x.state==='submitted'?'ĐÃ CẤP PDF / CHƯA XÁC MINH':x.state==='pending'?'CHƯA UPLOAD':x.state)+(x.note?' · '+x.note:'')+(x.regWarning?' · ⚠ '+x.regWarning:'')));
   if(results.some(x=>x.state!=='verified'))action('MỞ HÀNG ĐỢI KIỂM TRA',render)
  }
  function crProof(filename){
@@ -182,7 +192,7 @@
     if(q.actual){await pause(15000);throw Error('Refresh FDS không tải lại danh sách. Dừng, không dùng bảng cũ.')}
    }
    if(phase!=='match')throw Error('Trang FDS không đúng bước tự động.');
-   const m=await until(()=>findList(t));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await step('detail');openMatchedUpload(control,q.url);return
+   const m=await until(()=>findList(t));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');openMatchedUpload(control,q.url);return
   }
   if(!['detail','verify'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
   let h;try{h=await until(()=>heading(t),5000)}catch{throw targetError('Tiêu đề hồ sơ không khớp '+t.flight+' / '+t.date+'. Không cấp PDF.');}

@@ -16,14 +16,15 @@
   // Manual flight data does not encode a confirmed next-day departure; stop if chronology is ambiguous.
   const ambiguous=f.manual&&kind==='DEP'&&Number.isInteger(f.sta_min)&&known&&mins<f.sta_min;
   const date=known&&!ambiguous?dayPlus(f.service_date,Math.floor(mins/1440)):null;
-  const problems=[];if(!validFlight(number))problems.push('Số hiệu chưa hợp lệ');if(!validRoute(sector,kind))problems.push('Thiếu/chưa đúng chặng');if(!validReg(registration))problems.push('Thiếu đăng bạ');if(!date)problems.push('Ngày thực tế chưa xác định');
-  return [{kind,flight:number,route:sector,reg:registration,serviceDate:f.service_date,date,minutes:known?mins:null,slot:'CR',ready:!problems.length,reason:problems.join('; ')}]
+  const problems=[];if(!validFlight(number))problems.push('Số hiệu chưa hợp lệ');if(!validRoute(sector,kind))problems.push('Thiếu/chưa đúng chặng');if(!date)problems.push('Ngày thực tế chưa xác định');
+  return [{kind,flight:number,route:sector,reg:registration,serviceDate:f.service_date,date,minutes:known?mins:null,slot:'CR',ready:!problems.length,reason:problems.join('; '),regWarning:validReg(registration)?'':'Thiếu/chưa xác định đăng bạ EREPORT'}]
  })}
- function matchTarget(t,row){return !!t?.ready&&row?.kind===t.kind&&flight(row.flight)===t.flight&&route(row.route)===t.route&&reg(row.reg)===t.reg&&row.serviceDate===t.serviceDate&&row.date===t.date}
+ function matchTarget(t,row){return !!t?.ready&&row?.kind===t.kind&&flight(row.flight)===t.flight&&route(row.route)===t.route&&row.serviceDate===t.serviceDate&&row.date===t.date}
+ function registrationWarning(t,row){const expected=reg(t?.reg),actual=reg(row?.reg);if(validReg(expected)&&validReg(actual)&&expected===actual)return '';return 'ĐĂNG BẠ '+(!validReg(expected)||!validReg(actual)?'CHƯA XÁC ĐỊNH':'KHÔNG KHỚP')+' — EREPORT: '+(expected||'trống')+' / FDS: '+(actual||'trống')}
  const missingCR=s=>{const m=String(s??'').match(/(?:thiếu|missing)\s*:\s*([A-Z0-9, .]+)/i);return !!m&&m[1].toUpperCase().split(/[\s,.]+/).includes('CR')};
  const dateLabel=d=>{if(!validDate(d))return '';const [y,m,n]=d.split('-');return n+'-'+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][+m-1]+'-'+y};
  function parseDate(s){const m=String(s??'').trim().match(/^(\d{1,2})[-\s/]([A-Za-z]{3}|\d{1,2})[-\s/](\d{4})$/);if(!m)return null;const month=/^\d+$/.test(m[2])?+m[2]:['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'].indexOf(m[2].toUpperCase())+1;const d=m[3]+'-'+String(month).padStart(2,'0')+'-'+m[1].padStart(2,'0');return validDate(d)?d:null}
  function actualDate(d,time){if(!validDate(d))return null;const m=String(time??'').trim().match(/^(\d{2}):?(\d{2})(\+)?$/);return m&&+m[1]<24&&+m[2]<60?dayPlus(d,m[3]?1:0):null}
  function matchHeading(t,s){const m=String(s??'').trim().match(/^([A-Z0-9]+)\s*\/\s*(\d{1,2}[-\s][A-Za-z]{3}[-\s]\d{4})$/i);return !!m&&flight(m[1])===t.flight&&parseDate(m[2])===t.date}
- return {targets,matchTarget,missingCR,dateLabel,parseDate,actualDate,matchHeading,flight,reg,route,validDate};
+ return {targets,matchTarget,registrationWarning,missingCR,dateLabel,parseDate,actualDate,matchHeading,flight,reg,route,validDate};
 });

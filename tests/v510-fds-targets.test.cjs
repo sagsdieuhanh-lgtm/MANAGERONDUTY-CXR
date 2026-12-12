@@ -5,13 +5,13 @@ assert.equal(fs.readFileSync('v510-fds-targets.js','utf8'),fs.readFileSync('fds-
 const source={service_date:'2026-12-12',arrival:'TW037',departure:'TW038',arrival_route:'TAE-CXR',departure_route:'CXR-TAE',aircraft_reg:'HL8379',sta_min:1395,std_min:1475};
 const [arr,dep]=A.targets(source);
 assert.equal(arr.date,'2026-12-12');assert.equal(dep.date,'2026-12-13');assert.equal(arr.kind,'ARR');assert.equal(dep.kind,'DEP');assert.ok(arr.ready&&dep.ready);assert.equal(arr.slot,'CR');assert.equal(dep.slot,'CR');
-assert.ok(A.matchTarget(dep,{...dep,reg:'HL-8379'}));assert.ok(!A.matchTarget(dep,{...dep,kind:'ARR'}));assert.ok(!A.matchTarget(dep,{...dep,date:'2026-12-12'}));assert.ok(!A.matchTarget(dep,{...dep,flight:'TW046'}));assert.ok(!A.matchTarget(dep,{...dep,route:'CXR-CJJ'}));assert.ok(!A.matchTarget(dep,{...dep,reg:'HL8070'}));
+assert.ok(A.matchTarget(dep,{...dep,reg:'HL-8379'}));assert.ok(!A.matchTarget(dep,{...dep,kind:'ARR'}));assert.ok(!A.matchTarget(dep,{...dep,date:'2026-12-12'}));assert.ok(!A.matchTarget(dep,{...dep,flight:'TW046'}));assert.ok(!A.matchTarget(dep,{...dep,route:'CXR-CJJ'}));assert.ok(A.matchTarget(dep,{...dep,reg:'HL8070'}));assert.match(A.registrationWarning(dep,{...dep,reg:'HL8070'}),/HL8379.*HL8070/);assert.equal(A.registrationWarning(dep,{...dep,reg:'HL-8379'}),'');assert.ok(A.registrationWarning(dep,{...dep,reg:''}));
 assert.equal(A.actualDate(source.service_date,'0035+'),'2026-12-13');assert.equal(A.actualDate(source.service_date,'0035'),'2026-12-12');assert.equal(A.actualDate(source.service_date,'25:00'),null);assert.equal(A.actualDate(source.service_date,''),null);
 assert.ok(A.matchHeading(dep,'TW038 / 13 Dec 2026'));assert.ok(!A.matchHeading(dep,'TW038 / 12 Dec 2026'));assert.ok(!A.matchHeading(dep,'TW046 / 13 Dec 2026'));
 assert.equal(A.parseDate('12-Dec-2026'),'2026-12-12');assert.equal(A.parseDate('31-Feb-2026'),null);assert.equal(A.dateLabel('2026-12-12'),'12-Dec-2026');
 assert.ok(A.missingCR('Thiếu :GD,LS,PM,CM,PNL,ADL,OD,CR.'));assert.ok(!A.missingCR('Thiếu : GD,LS,PM'));assert.ok(!A.missingCR('CR'));assert.ok(!A.missingCR(''));
 assert.equal(A.targets({...source,departure:null}).length,1);assert.equal(A.targets({...source,arrival:null}).length,1);
-assert.ok(!A.targets({...source,aircraft_reg:'TBA'}).some(x=>x.ready));assert.ok(!A.targets({...source,arrival_route:null})[0].ready);assert.ok(!A.targets({...source,std_min:null})[1].ready);
+assert.ok(A.targets({...source,aircraft_reg:'TBA'}).every(x=>x.ready&&x.regWarning));assert.ok(!A.targets({...source,arrival_route:null})[0].ready);assert.ok(!A.targets({...source,std_min:null})[1].ready);
 assert.ok(!A.targets({...source,manual:true,std_min:35})[1].ready);
 assert.equal(A.targets({...source,service_date:'2026-02-31'}).length,0);
 const manifest=JSON.parse(fs.readFileSync('fds-extension/manifest.json','utf8'));
@@ -20,4 +20,4 @@ const js=fs.readFileSync('v371-ereport.js','utf8');assert.ok(js.includes('await 
 assert.ok(fs.readFileSync('index.html','utf8').includes('v510-fds-targets.js?v=5.9'));
 assert.ok(fs.readFileSync('ereport-offline/index.html','utf8').includes('v510-fds-targets.js?v=5.9'));
 assert.ok(fs.readFileSync('ereport-offline/sw.js','utf8').includes('v510-fds-targets.js?v=5.9'));
-console.log('PASS V5.1 ARR/DEP independent targets, exact dates, route/reg guard, CR-only and offline cache');
+console.log('PASS V5.1 ARR/DEP independent targets, exact dates, route guard, reg warning, CR-only and offline cache');
