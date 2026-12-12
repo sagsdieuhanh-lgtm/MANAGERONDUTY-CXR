@@ -27,7 +27,7 @@
  function form(){return FORMS.find(f=>f.id===formId)}
  let fieldReturn=null;
  function resetDoc(){fieldReturn=null;activePopup=null;docId='';rev=0;fields={};dirty=false;expanded=false;quickOpen=false;completedAt=null;exportedAt=null}
- function discard(){return !dirty||confirm('Rời biểu mẫu? Bản tự lưu trên máy vẫn được giữ; bấm LƯU NHÁP để tạo phiên bản chính thức.')}
+ function discard(){if(pendingDraft?.key===draftIdentity()&&saveState.phase==='error'){msg('Chưa lưu được bản nháp. Bấm Thử lưu lại hoặc LƯU NHÁP trước khi rời biểu mẫu.',true);return false}return !dirty||confirm('Rời biểu mẫu? Bản tự lưu trên máy vẫn được giữ; bấm LƯU NHÁP để tạo phiên bản chính thức.')}
  async function changeMode(next){if(!discard())return;await flushDraft();resetDoc();flightId='';serial++;mode=next;render();if(next==='forms')await loadCachedFlights()}
 
  const localDBName='sags-manager-ereport-local-v1';
@@ -209,14 +209,14 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  async function flushDraft(checkpoint=false){
   if(!formsActive()||!docId||!flightId||ctx()?.userId!==owner)return;
   activePopup?.capture();
-  if(dirty||pendingDraft?.key===draftIdentity())await queueLocalDraft(checkpoint);
+  if(pendingDraft?.key===draftIdentity()&&saveState.phase==='error'||dirty&&saveState.key!==draftIdentity())await queueLocalDraft(checkpoint);
   else await draftWrites;
-  if(pendingDraft?.key===draftIdentity()&&saveState.phase==='error')throw Error('Chưa lưu được bản nháp. Thử lại hoặc xuất JSON trước khi đóng.')
+  if(pendingDraft?.key===draftIdentity()&&saveState.phase==='error')throw Error('Chưa lưu được bản nháp. Thử lưu lại trước khi đóng.')
  }
  async function rememberSession(){if(!docId||!flightId||!formsActive())return;const c=guard();await localRecord(sessionKey(c.userId),{day,flightId,formId,docId,revision:rev,at:new Date().toISOString()})}
  async function resumeSession(auto){
   const c=guard();let saved;try{saved=await localRecord(sessionKey(c.userId))}catch{}
-  if(ctx()?.userId!==c.userId||!formsActive())return;
+  if(ctx()?.userId!==c.userId||!formsActive()||flightId||docId)return;
   if(saved&&validDay(saved.day)&&typeof saved.flightId==='string'&&FORMS.some(f=>f.id===saved.formId)){
    day=saved.day;flightId=saved.flightId;formId=saved.formId;resumePending=saved;expanded=true
   }
@@ -230,7 +230,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
   for(const p of list){button(new Date(p.at).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}),async()=>{
    if(!confirm('Khôi phục dữ liệu tại thời điểm này? Nội dung hiện tại sẽ được giữ thành điểm khôi phục.'))return;
    guard();if(docId!==id||p.revision!==rev)throw Error('Hồ sơ đã thay đổi.');
-   fields={...p.fields};markEdited();await queueLocalDraft(true);if(pendingDraft)throw Error('Chưa lưu được điểm khôi phục.');
+   fields={...p.fields};markEdited();await queueLocalDraft(true);if(pendingDraft?.key===draftIdentity())throw Error('Chưa lưu được điểm khôi phục.');
    d.close();render();msg('Đã khôi phục điểm lưu trên máy.')
   },d)}
   button('Đóng',()=>d.close(),d);d.addEventListener('close',()=>d.remove(),{once:true});d.showModal()
@@ -523,5 +523,5 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')lifecycleSave()});
  root.addEventListener('pagehide',lifecycleSave);
  root.addEventListener('beforeunload',e=>{if(pendingDraft||saveState.phase==='error'){e.preventDefault();e.returnValue=''}});
- root.SagsEreportV371={archiveTest:{archiveReadDb,archiveDates,archiveDayView},render,start,busy:()=>busy,canLeave:()=>!dirty||discard(),syncFolder,openOffline,enter,refresh,revokeOfflineFor};
+ root.SagsEreportV371={archiveTest:{archiveReadDb,archiveDates,archiveDayView},render,start,busy:()=>busy,canLeave:()=>discard(),syncFolder,openOffline,enter,refresh,revokeOfflineFor};
 })(window);
