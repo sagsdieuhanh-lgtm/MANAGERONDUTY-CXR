@@ -90,3 +90,10 @@ html body.v300-ready>header #managerAccountOpen{display:flex!important;align-ite
  #v300Root .v407-welcome p{font-size:12px!important;line-height:1.35}
  #v300Root .v407-home-heading{margin:0 0 8px}
 }
+
+@media screen and (max-width:350px){
+ #v300Root .v407-welcome{padding:8px 10px!important;margin-bottom:8px!important;align-items:center}
+ #v300Root .v407-welcome h2{font-size:17px!important;line-height:1.25!important;margin:0!important}
+ #v300Root .v407-welcome p{display:none!important}
+ #v300Root .v407-home-heading{margin-bottom:6px}
+}
