@@ -1,3 +1,11 @@
+## V5.3 – EREPORT chữ IN HOA
+
+Mọi nội dung chữ nhập mới trên biểu mẫu, nhập nhanh, BBBT và tạo chuyến thủ công được chuyển thành chữ hoa có dấu ngay khi nhập hoặc dán, lưu đúng chữ hoa và xuất PDF như hiển thị. Không đổi giờ, số, ảnh, chữ ký, dấu kiểm hay dữ liệu hồ sơ đã lưu trước đó. Hỗ trợ nhập tiếng Việt qua IME; không chuyển đổi trong lúc đang ghép ký tự. Bản cộng dồn gồm Viber V5.2 và tiện ích FDS V5.1 có xác nhận, chưa kiểm chứng FDS thật.
+
+## V5.2 – Tùy chọn số khách và load trên ảnh Viber
+
+Mở báo cáo Viber, chọn ngày khai thác. Nếu không cần nhập tay, bấm XUẤT ẢNH PNG ngay. Khi có số liệu, mở Khách trung bình / Load, nhập số khách/chuyến hoặc phần trăm hoặc cả hai. Xóa giá trị để trở về tự tính. Giá trị nhập tay được giữ theo ngày/tài khoản, và xuất đúng số đã nhập. Nếu để trống, hệ thống ưu tiên PAX nguồn; phần thiếu sử dụng ước lượng theo ngày, load tham chiếu 235 ghế/chuyến, ký hiệu ~ trên ảnh. Không tính chuyến CGO/FERRY vào trung bình. Giá trị tự tính không phải booking/config đã xác nhận.
+
 ## V5.1 – Tích hợp FDS trên PC (thử nghiệm có xác nhận)
 
 1. Tải [SAGS-FDS-UPLOAD.zip](https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/SAGS-FDS-UPLOAD.zip), giải nén. Chrome: chrome://extensions, bật Developer mode, Load unpacked và chọn thư mục đã giải nén; Edge tương tự ở edge://extensions. Chỉ cài trên PC/profile được công ty cho phép. Không cài được thì sử dụng PDF như trước.
