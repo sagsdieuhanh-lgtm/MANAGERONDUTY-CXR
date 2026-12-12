@@ -176,7 +176,37 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  }
  async function restoreLocalBackup(uid,records){backupContext(uid);await draftWrites;backupContext(uid);const db=await localDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite'),store=tx.objectStore('records');let added=0,skipped=0;for(const [key,v] of records){const q=store.get(key);q.onsuccess=()=>{if(q.result!==undefined&&q.result!==null){skipped++;return}store.put(v,key);added++}}tx.oncomplete=()=>resolve({added,skipped});tx.onerror=tx.onabort=()=>reject(tx.error||Error('Không khôi phục được dữ liệu.'))})}finally{db.close()}}
  const flightSnapshot=()=>{const f=flights.find(x=>x.id===flightId);return f?{...f,id:String(f.id),service_date:day}:null};
- async function allocateBbbtSerial(c,d){const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(c.userId))),account=(String(c.accountCode||'U').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,8)||'U')+Array.from(digest.slice(0,4),x=>x.toString(16).padStart(2,'0')).join('').toUpperCase();const db=await localDB();try{return await new Promise((resolve,reject)=>{const tx=db.transaction('records','readwrite'),store=tx.objectStore('records'),deviceKey=localKey('bbbt-installation'),q=store.get(deviceKey);let result;q.onsuccess=()=>{const device=typeof q.result==='string'&&/^[A-F0-9]{12}$/.test(q.result)?q.result:Array.from(crypto.getRandomValues(new Uint8Array(6)),v=>v.toString(16).padStart(2,'0')).join('').toUpperCase();store.put(device,deviceKey);const key=localKey('bbbt-counter',c.userId,d,device),counter=store.get(key);counter.onsuccess=()=>{const n=(Number.isSafeInteger(counter.result)&&counter.result>=0?counter.result:0)+1;store.put(n,key);result=d.slice(2).replace(/-/g,'')+'-'+account+'-'+device+'-'+String(n).padStart(3,'0')}};tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Không cấp được seri BBBT trên máy.'))})}finally{db.close()}}
+ // Nine digits, offline allocation. Reserve across all accounts sharing this browser.
+ // No central allocator: uniqueness across independent installations cannot be guaranteed.
+ async function allocateBbbtSerial(c,d){
+  const db=await localDB();try{return await new Promise((resolve,reject)=>{
+   const tx=db.transaction('records','readwrite'),store=tx.objectStore('records'),used=new Set();let result;
+   // Scan keys first; read only BBBT records (including restored backups), not all attachment data.
+   const cursor=store.openKeyCursor();
+   cursor.onsuccess=()=>{const row=cursor.result;if(row){
+    let key;try{key=JSON.parse(row.key)}catch{}
+    if(Array.isArray(key)&&key[0]==='bbbt-short-reserved')used.add(key[1]);
+    if(Array.isArray(key)&&['docs','working'].includes(key[0])&&key[4]==='bbbt'){
+     const req=store.get(row.key);req.onsuccess=()=>{const v=req.result;
+      const add=x=>{if(typeof x==='string')used.add(x)};
+      if(key[0]==='working')add(v?.fields?.bbbtSerial);else if(Array.isArray(v))for(const x of v)add(x?.payload?.fields?.bbbtSerial);
+      row.continue()
+     }
+    }else row.continue();
+    return
+   }
+   for(let i=0;i<128;i++){
+    const raw=crypto.getRandomValues(new Uint32Array(1))[0];
+    if(raw>=4000000000)continue;
+    const candidate='SAGS-CXR '+String(raw%1000000000).padStart(9,'0');
+    if(used.has(candidate))continue;
+    result=candidate;store.add({at:new Date().toISOString(),date:d},localKey('bbbt-short-reserved',result));return
+   }
+   tx.abort();
+   };
+   tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Không cấp được seri BBBT trên máy.'));
+  })}finally{db.close()}
+ }
  async function ensureBbbtSerial(legacy=false){if(formId!=='bbbt'||!docId||fields.bbbtSerial||rev>0&&!legacy)return;const c=guard(),d=day,id=docId;const number=await allocateBbbtSerial(c,d);guard();if(day!==d||docId!==id||formId!=='bbbt')throw Error('Hồ sơ đã thay đổi.');fields.bbbtSerial=number;markEdited();queueLocalDraft();await draftWrites;const stored=await localRecord(localKey('working',c.userId,d,flightId,formId));if(stored?.fields?.bbbtSerial!==number)throw Error('Chưa lưu được số seri BBBT.')}
  function markEdited(){completedAt=null;exportedAt=null;dirty=true}
  function applyDoc(d){docId=d.document_id;rev=d.revision;fields={...(d.payload?.fields||{})};completedAt=d.payload?.completed_at||null;exportedAt=d.payload?.exported_at||null;dirty=false;saveState={key:draftIdentity(),phase:'saved',at:d.created_at}}
