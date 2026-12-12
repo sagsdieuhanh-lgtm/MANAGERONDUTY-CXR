@@ -1,6 +1,5 @@
 'use strict';
-/* Conservative FDS adapter: no upload unless list, row, detail URL and CR input
-   agree. Real DOM must be validated on the PC. Unknown markup => stop. */
+/* FDS automatic adapter: exact source/list/detail/CR match, one send only, verify after reload. Unknown real DOM => stop. */
 (()=>{
  const A=globalThis.SagsFdsV51;
  const send=async m=>{const r=await chrome.runtime.sendMessage(m);if(!r?.ok)throw Error(r?.error||'Tiện ích chưa sẵn sàng');return r};
@@ -22,7 +21,7 @@
   const mode=t.kind==='ARR'?'ARRIVAL':'DEPARTURE';
   const labels=[...document.querySelectorAll('a,button,input[type=button],img,span,div')].filter(n=>!host.contains(n)&&visible(n)&&trim(n.tagName==='IMG'?n.alt:n.value||n.textContent).toUpperCase()===mode&&n.children.length<=1);
   if(!labels.length)throw Error('Không nhận diện được chế độ '+mode+'. Chọn đúng ARR/DEP trên FDS.');
-  const dateInputs=[...document.querySelectorAll('input:not([type=hidden])')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled&&A.parseDate(n.value)===t.serviceDate);
+  const dateInputs=[...document.querySelectorAll('input:not([type=hidden])')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled&&(A.validDate(n.value)?n.value:A.parseDate(n.value))===t.serviceDate);
   if(dateInputs.length!==1)throw Error('Chọn đúng Date '+A.dateLabel(t.serviceDate)+' (chỉ một ngày) trên FDS.');
   const matches=[];
   for(const table of document.querySelectorAll('table')){
@@ -45,9 +44,9 @@
   return {row:m.row,status:m.status,url:m.urls[0]}
  }
  function heading(t){const hs=[...document.querySelectorAll('h1,h2,h3,b,strong,center,td,div,span')].filter(n=>!host.contains(n)&&visible(n)&&n.children.length<=2&&A.matchHeading(t,trim(n.textContent)));const values=[...new Set(hs.map(n=>trim(n.textContent)))];return values.length===1?values[0]:null}
- function crInput(){
+ function crScope(){
   const labels=[...document.querySelectorAll('td,div,span,b,strong,label,a')].filter(n=>!host.contains(n)&&visible(n)&&trim(n.textContent).toUpperCase()==='CR');
-  const candidates=new Set();
+  const candidates=new Map();
   for(const label of labels){let n=label;for(let i=0;i<5&&n&&n!==document.body;i++,n=n.parentElement){
     // Read individual labels and controls: adjacent inline nodes can concatenate as CRUpLoad.
     const markers=[...n.querySelectorAll('td,div,span,b,strong,label,a')].map(x=>trim(x.textContent).toUpperCase());
@@ -55,11 +54,12 @@
     const uploads=[...n.querySelectorAll('button,a,label,input[type=button],input[type=submit]')].filter(x=>visible(x)&&trim(x.value||x.textContent).toUpperCase()==='UPLOAD');
     if(uploads.length!==1)continue;
     const files=[...n.querySelectorAll('input[type=file]:not([disabled])')];
-    if(files.length===1){candidates.add(files[0]);break}if(files.length>1)break;
-    for(const l of n.querySelectorAll('label[for]')){if(!/UPLOAD/i.test(trim(l.textContent)))continue;const x=document.getElementById(l.htmlFor);if(x?.type==='file'&&!x.disabled)candidates.add(x)}
+    if(files.length===1){candidates.set(files[0],n);break}if(files.length>1)break;
+    for(const l of n.querySelectorAll('label[for]')){if(!/UPLOAD/i.test(trim(l.textContent)))continue;const x=document.getElementById(l.htmlFor);if(x?.type==='file'&&!x.disabled)candidates.set(x,n)}
   }}
-  return candidates.size===1?[...candidates][0]:null
+  return candidates.size===1?(()=>{const [input,region]=[...candidates][0];return {input,region}})():null
  }
+ const crInput=()=>crScope()?.input||null;
  async function showDetail(j){
   const h=heading(j.target);
   if(!h){status('Tiêu đề hồ sơ không khớp '+j.target.flight+' / '+j.target.date+'. Dừng.');return}
@@ -98,5 +98,68 @@
   }
   if(!jobs.length)body.append(E('p','Chưa có PDF từ EREPORT.'));
  }
- render().catch(e=>status(e.message));
+ // Automated path is explicitly opted in from Manager; ordinary FDS tabs retain assisted controls.
+ const pause=ms=>new Promise(r=>setTimeout(r,ms));
+ async function until(fn,ms=16000){let last;const end=Date.now()+ms;do{try{const v=fn();if(v)return v}catch(e){last=e;if(/CR không được xác nhận|nhiều dòng trùng/.test(e.message))throw e}await pause(250)}while(Date.now()<end);throw last||Error('FDS không có kết quả xác minh trong thời gian cho phép.')}
+ const norm=x=>trim(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
+ const controls=()=>[...document.querySelectorAll('button,a,input[type=button],input[type=submit],label')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled);
+ const controlText=n=>norm(n.value||n.textContent||n.getAttribute('aria-label')||n.title);
+ function unique(xs,what){if(xs.length!==1)throw Error('Không nhận diện duy nhất '+what+'. Dừng tự động.');return xs[0]}
+ function chooseMode(t){const wanted=t.kind==='ARR'?'ARRIVAL':'DEPARTURE';const n=unique(controls().filter(n=>controlText(n)===wanted),'nút '+wanted);n.click()}
+ function fields(){
+  const xs=[...document.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=file]):not([type=checkbox]):not([type=radio])')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled&&!n.readOnly);
+  const hints=n=>[n.id,n.name,n.placeholder,n.getAttribute('aria-label'),...(n.labels?[...n.labels].map(l=>l.textContent):[])].map(norm);
+  const ds=xs.filter(n=>n.type==='date'||hints(n).some(x=>/DATE$/.test(x))||A.parseDate(n.value)||A.validDate(n.value));
+  const fs=xs.filter(n=>hints(n).some(x=>/(FLIGHTNO|FLIGHTNUMBER)$/.test(x)));
+  return {date:unique(ds,'Date'),flight:unique(fs,'FlightNo'),refresh:unique(controls().filter(n=>controlText(n)==='REFRESH'),'Refresh')}
+ }
+ function setField(n,value){if(n.value===value)return;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(setter)setter.call(n,value);else n.value=value;n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}))}
+ function crProof(filename){
+  const labels=[...document.querySelectorAll('td,div,span,b,strong,label,a')].filter(n=>!host.contains(n)&&visible(n)&&trim(n.textContent).toUpperCase()==='CR');
+  for(const label of labels){let n=label;for(let i=0;i<5&&n&&n!==document.body;i++,n=n.parentElement){
+   const nodes=[...n.querySelectorAll('td,div,span,b,strong,label,a')];if(nodes.some(x=>/^(GD|LS|PM|CM|OD|PNL|ADL|FL)$/.test(trim(x.textContent).toUpperCase())))break;
+   if(nodes.some(x=>visible(x)&&trim(x.textContent)===trim(filename)))return true
+  }}return false
+ }
+ function vacant(scope){
+  if(!scope||!scope.region.contains(scope.input)||scope.input.value)return false;
+  if([...scope.region.querySelectorAll('a[href]')].some(x=>visible(x)&&controlText(x)!=='UPLOAD'))return false;
+  return ![...scope.region.querySelectorAll('td,div,span,b,strong,label,a')].some(x=>visible(x)&&/\.pdf(?:\s|$)/i.test(trim(x.textContent)))
+ }
+ async function autoRun(a){
+  const j=a.job,t=j.target;let phase=a.phase;
+  const step=async to=>{await send({op:'autoPhase',id:j.id,from:phase,to});phase=to};
+  body.replaceChildren();body.append(E('p',t.kind+' · '+t.flight+' · '+t.date+' · '+t.route+' · '+t.reg),E('p',j.filename));
+  status('AUTO FDS · '+t.kind+' '+t.flight+' · '+phase);
+  if(j.state==='verified'){const n=await send({op:'autoNext',id:j.id});if(n.done){status('AUTO FDS: đã xác minh toàn bộ đích.');return}location.assign(base);return}
+  if(!detail){
+   if(phase==='mode'){await step('filter');chooseMode(t);await pause(600)}
+   if(phase==='filter'){
+    const q=await until(fields);const date=q.date.type==='date'?t.serviceDate:A.dateLabel(t.serviceDate);
+    setField(q.date,date);setField(q.flight,t.flight);
+    if(!q.date.isConnected||!q.flight.isConnected||!q.refresh.isConnected||(A.validDate(q.date.value)?q.date.value:A.parseDate(q.date.value))!==t.serviceDate||A.flight(q.flight.value)!==t.flight)throw Error('Không xác nhận được Date/FlightNo vừa điền.');
+    await step('match');q.refresh.click()
+   }
+   if(phase!=='match')throw Error('Trang FDS không đúng bước tự động.');
+   const m=await until(()=>findList(t));const q=await send({op:'review',id:j.id,...m});await step('detail');location.assign(q.url);return
+  }
+  if(!['detail','verify'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
+  const h=await until(()=>heading(t),5000);
+  if(j.state==='pending'){
+   if(phase!=='detail')throw Error('Trạng thái gửi không khớp.');
+   const scope=await until(crScope,5000);if(!vacant(scope))throw Error('CR có dấu hiệu đã có file hoặc không xác nhận được ô trống.');
+   const r=await send({op:'claim',id:j.id,heading:h});
+   const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
+   const current=crScope();if(heading(t)!==h||current?.input!==scope.input||!vacant(current)||!scope.input.isConnected)throw Error('Trang/CR đã thay đổi sau khi cấp file. Không gửi lại.');
+   scope.input.files=dt.files;scope.input.dispatchEvent(new Event('change',{bubbles:true}));status('AUTO FDS: đã cấp PDF; đang kiểm tra kết quả CR.')
+  }else if(j.state!=='submitted')throw Error('Tác vụ không còn ở trạng thái gửi.');
+  await until(()=>heading(t)===h&&crProof(j.filename),20000);
+  if(phase==='detail'){await step('verify');location.reload();return}
+  await send({op:'autoVerify',id:j.id,heading:h,filename:j.filename});
+  const n=await send({op:'autoNext',id:j.id});if(n.done){status('AUTO FDS: đã xác minh toàn bộ đích.');body.replaceChildren();return}location.assign(base)
+ }
+ async function start(){let a;try{a=await send({op:'autoContext'})}catch{}if(!a?.job){await render();return}
+  try{await autoRun(a)}catch(e){status('AUTO FDS DỪNG: '+(e.message||e)+' · Không tự gửi lại.');try{await send({op:'autoStop',id:a.job.id,reason:String(e.message||e)})}catch{}action('MỞ HÀNG ĐỢI THỦ CÔNG',render)}
+ }
+ start().catch(e=>status(e.message));
 })();

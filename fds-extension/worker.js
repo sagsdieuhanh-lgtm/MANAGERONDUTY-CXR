@@ -1,7 +1,52 @@
 'use strict';
 importScripts('targets.js');
 const API=self.SagsFdsV51;
-const MAX=24*1024*1024;
+const MAX=24*1024*1024, BASE='https://web.sagscxr.vn/FDS/FileDoc/', AUTO_KEY='fds-auto-batch-v2';
+let serial=Promise.resolve();
+function exclusive(fn){const p=serial.then(fn,fn);serial=p.catch(()=>{});return p}
+const getAuto=async()=>(await chrome.storage.session.get(AUTO_KEY))[AUTO_KEY];
+const putAuto=x=>chrome.storage.session.set({[AUTO_KEY]:x});
+const fresh=x=>x&&Date.now()-x.at<600000;
+async function autoStart(ids){
+ if(!ids.length)return {started:false,note:'Không có đích mới đủ dữ liệu.'};
+ return exclusive(async()=>{
+  let x=await getAuto();
+  if(fresh(x)){try{await chrome.tabs.get(x.tab);x={...x,ids:[...new Set([...x.ids,...ids])],at:Date.now()};await putAuto(x);return {started:true,queued:true}}catch{}}
+  const t=await chrome.tabs.create({url:'about:blank',active:true});
+  x={tab:t.id,ids,index:0,phase:'mode',at:Date.now(),steps:0};
+  await putAuto(x);
+  try{await chrome.tabs.update(t.id,{url:BASE});return {started:true}}catch(e){await putAuto(null);return {started:false,note:'Không mở được FDS: '+e.message}}
+ })
+}
+async function autoHandle(m,s,tab){
+ return exclusive(async()=>{
+  const x=await getAuto();
+  if(!fresh(x)||x.tab!==tab)return m.op==='autoContext'?{ok:true,job:null}:{ok:false,error:'Phiên tự động đã hết hoặc không đúng tab.'};
+  const id=x.ids[x.index],j=await get('jobs',id);
+  if(!j)return {ok:false,error:'Không còn tác vụ trong hàng đợi.'};
+  if(m.op==='autoContext')return {ok:true,job:j,phase:x.phase};
+  if(m.id!==id)throw Error('Tác vụ tự động đã thay đổi.');
+  if(m.op==='autoStop'){
+   await mutate(id,k=>({...k,note:String(m.reason||'Tạm dừng tự động').slice(0,500)}));await putAuto(null);return {ok:true}
+  }
+  if(m.op==='autoPhase'){
+   const transitions={mode:'filter',filter:'match',match:'detail',detail:'verify'};
+   if(x.phase!==m.from||transitions[x.phase]!==m.to)throw Error('Sai trình tự tự động.');
+   if(x.steps>=8)throw Error('Quá số bước tự động.');
+   await putAuto({...x,phase:m.to,steps:x.steps+1,at:Date.now()});return {ok:true}
+  }
+  if(m.op==='autoVerify'){
+   if(x.phase!=='verify'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.filename!==j.filename)throw Error('Chưa xác minh đúng PDF tại CR.');
+   return mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã kiểm tra tên PDF trong CR sau khi tải lại FDS.',verifiedAt:new Date().toISOString()}:null)
+  }
+  if(m.op==='autoNext'){
+   if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
+   const index=x.index+1;if(index>=x.ids.length){await putAuto(null);return {ok:true,done:true}}
+   await putAuto({...x,index,phase:'mode',at:Date.now(),steps:0});return {ok:true,done:false}
+  }
+  throw Error('Lệnh tự động không hỗ trợ.')
+ })
+}
 const dbOpen=()=>new Promise((resolve,reject)=>{const q=indexedDB.open('sags-fds-queue-v1',1);q.onupgradeneeded=()=>{q.result.createObjectStore('pdfs');q.result.createObjectStore('jobs',{keyPath:'id'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
 async function txRun(stores,mode,fn){const db=await dbOpen();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(stores,mode);let result;fn(tx,x=>result=x);tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Không lưu được hàng đợi'))})}finally{db.close()}}
 const get=(store,id)=>txRun([store],'readonly',(tx,done)=>{const q=tx.objectStore(store).get(id);q.onsuccess=()=>done(q.result)});
@@ -16,16 +61,17 @@ async function enqueue(p){
  const targets=API.targets(p.flight);if(!targets.length)throw Error('Chưa có số hiệu ARR/DEP');
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  const jobs=targets.map(t=>({id:[hash,t.kind,t.flight,t.date,t.serviceDate,t.route,t.reg].join('|'),hash,filename:p.filename,form:String(p.form||'').slice(0,80),target:t,state:t.ready?'pending':'blocked',note:t.reason||'',at:new Date().toISOString()}));
- const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const ids=[];for(const j of jobs){const q=js.get(j.id);q.onsuccess=()=>{if(!q.result)js.put(j);ids.push(j.id)}}done(ids)});
- return {ok:true,count:jobs.length,targets:jobs.map(j=>({kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:j.state})),hash}
+ const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const ids=[];for(const j of jobs){const q=js.get(j.id);q.onsuccess=()=>{if(!q.result){js.put(j);if(j.state==='pending')ids.push(j.id)}}}done(ids)});
+ let auto={started:false};if(p.auto===true){try{auto=await autoStart(result)}catch(e){auto={started:false,note:'Không khởi động FDS: '+e.message}}}return {ok:true,count:jobs.length,targets:jobs.map(j=>({kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:j.state})),hash,auto}
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'1.0.0'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.0'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
  const tab=s.tab?.id;if(!Number.isInteger(tab))throw Error('Thiếu tab FDS');
+ if(['autoContext','autoPhase','autoStop','autoVerify','autoNext'].includes(m.op))return autoHandle(m,s,tab);
  if(m.op==='review'){
   const j=await get('jobs',m.id),url=safeURL(m.url);
   if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||!API.missingCR(m.status))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');

@@ -1,3 +1,7 @@
+## V5.4 – AUTO FDS trên PC (tiện ích V2.0.0)
+
+Cập nhật tiện ích ZIP: tải lại, giải nén, thay thư mục cũ và bấm Reload trong trang Extensions (Chrome/Edge/Cốc Cốc). Dùng cùng profile đã đăng nhập FDS; trong biểu mẫu EREPORT mở FDS · ARR / DEP · CR và bật AUTO FDS một lần. Bấm xuất PDF: vẫn tải file về máy; tiện ích tự mở FDS, chọn ARRIVAL/DEPARTURE, điền Date/FlightNo, Refresh, đối chiếu đúng chặng, đăng bạ, ngày thực tế và CR thiếu; gửi đúng PDF vào CR, kiểm tra tên file sau khi tải lại, rồi chuyển đích tiếp theo. Không yêu cầu xác nhận từng bước khi DOM nhận diện đầy đủ. Nếu mất phiên đăng nhập, cần đăng nhập FDS; nếu DOM/CR không khớp, thiếu dữ liệu, không xác minh được file hoặc CR đã có file, dừng và thông báo; không ghi đè hoặc tự thử lại sau khi cấp PDF. Không lưu mật khẩu, không lưu PDF lên Supabase. Kiểm thử mô phỏng không thay thế nghiệm thu DOM FDS thật; chưa xác nhận upload thực tế.
+
 ## V5.3 – Ảnh Viber gọn đúng mẫu
 
 Giữ nguyên câu trên mẫu ảnh: “- Booking các chuyến bay QN đi trung bình 214 khách/chuyến, tương ứng load khách khoảng 93% config.” Chỉ thay hai số theo dữ liệu/tùy chọn hiện tại; không thêm dấu ~, chữ tham chiếu hoặc ghi chú trên ảnh. Nếu load không tính được, hiển thị dấu — thay số, không suy đoán. Công thức, dữ liệu và tùy chọn nhập tay giữ nguyên.
