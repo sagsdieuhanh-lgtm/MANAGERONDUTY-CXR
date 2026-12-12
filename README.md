@@ -1,3 +1,9 @@
+## V4.8 – Route tự điền EREPORT
+
+- Chọn chuyến đã tải, tự điền Route từ chặng đến/đi (ví dụ HAN–CXR–SGN). 42.1/42.3 điền 3 ô; 55.1 điền 2 đầu chặng; các mẫu 54, 94, TVJ và BBBT giữ định dạng Sector/Routing/Route hiện hành.
+- Chỉ điền từ lịch bay hoặc chuyến thủ công đã lưu trên thiết bị. Thiếu chặng để trống; không đoán. Khi mở nháp chưa hoàn tất/chưa xuất PDF, chỉ bổ sung ô Route chưa từng có giá trị; giữ nguyên nội dung đã chỉnh, kể cả ô đã xóa. Không sửa các phiên bản lưu trước đó.
+- Dữ liệu biểu mẫu và lịch đã tải vẫn lưu IndexedDB; không đồng bộ biểu mẫu lên Supabase. Cache EREPORT V4.8.
+
 ## V4.7 – Mobile UI Unified
 
 - Trang chủ chung cho mọi tài khoản, thẻ chức năng chỉ xuất hiện nếu đã được cấp quyền (kể cả chỉ TRA CỨU VĂN BẢN). Menu bên trái trên PC, thanh Trang chủ / Nghiệp vụ / Tài khoản cố định dưới màn hình điện thoại. Chọn thẻ để mở nghiệp vụ, quay Trang chủ khi cần.
