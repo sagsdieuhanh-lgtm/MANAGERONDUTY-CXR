@@ -47,3 +47,12 @@
  html body #v300Root [data-v380-view="analysis"] #r28Refresh{grid-column:1/-1}
 }
 @media print{.v409-actions,.v409-options{display:none!important}}
+
+@media screen{
+ #v300Root .v52-viber-booking{margin:0 0 12px;border:1px solid #d2e0e8;border-radius:10px;padding:10px 12px;background:#f7fafc}
+ #v300Root .v52-viber-booking summary{cursor:pointer;font-size:14px;font-weight:750;color:#23485e;min-height:30px}
+ #v300Root .v52-viber-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0}
+ #v300Root .v52-viber-inputs label{min-width:0;font-size:13px;font-weight:650}
+ #v300Root .v52-viber-inputs input{display:block;box-sizing:border-box;min-height:44px;width:100%;min-width:0;margin-top:5px}
+ #v300Root .v52-viber-booking small{font-size:12px;color:#526c7d}
+}
