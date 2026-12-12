@@ -1,3 +1,23 @@
+## V5.3 – Seri BBBT ngắn
+
+Biên bản mới dùng `SAGS-CXR 123456789` (9 chữ số), cấp offline và kiểm tra trùng trong cùng kho dữ liệu trình duyệt, giữ nguyên seri của hồ sơ đã lưu. Chưa có bộ cấp seri tập trung, vì vậy không thể bảo đảm không trùng giữa các thiết bị độc lập. Không dùng seri ngắn làm khóa hồ sơ; định danh nội bộ UUID giữ nguyên.
+
+## V5.3 – EREPORT chữ IN HOA
+
+Mọi nội dung chữ nhập mới trên biểu mẫu, nhập nhanh, BBBT và tạo chuyến thủ công được chuyển thành chữ hoa có dấu ngay khi nhập hoặc dán, lưu đúng chữ hoa và xuất PDF như hiển thị. Không đổi giờ, số, ảnh, chữ ký, dấu kiểm hay dữ liệu hồ sơ đã lưu trước đó. Hỗ trợ nhập tiếng Việt qua IME; không chuyển đổi trong lúc đang ghép ký tự. Bản cộng dồn gồm Viber V5.2 và tiện ích FDS V5.1 có xác nhận, chưa kiểm chứng FDS thật.
+
+## V5.2 – Tùy chọn số khách và load trên ảnh Viber
+
+Mở báo cáo Viber, chọn ngày khai thác. Nếu không cần nhập tay, bấm XUẤT ẢNH PNG ngay. Khi có số liệu, mở Khách trung bình / Load, nhập số khách/chuyến hoặc phần trăm hoặc cả hai. Xóa giá trị để trở về tự tính. Giá trị nhập tay được giữ theo ngày/tài khoản, và xuất đúng số đã nhập. Nếu để trống, hệ thống ưu tiên PAX nguồn; phần thiếu sử dụng ước lượng theo ngày, load tham chiếu 235 ghế/chuyến, ký hiệu ~ trên ảnh. Không tính chuyến CGO/FERRY vào trung bình. Giá trị tự tính không phải booking/config đã xác nhận.
+
+## V5.1 – Tích hợp FDS trên PC (thử nghiệm có xác nhận)
+
+1. Tải [SAGS-FDS-UPLOAD.zip](https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/SAGS-FDS-UPLOAD.zip), giải nén. Chrome: chrome://extensions, bật Developer mode, Load unpacked và chọn thư mục đã giải nén; Edge tương tự ở edge://extensions. Chỉ cài trên PC/profile được công ty cho phép. Không cài được thì sử dụng PDF như trước.
+2. Tải lại Manager, mở biểu mẫu EREPORT và mục FDS ARR/DEP/CR, bật đưa PDF vào hàng đợi. Xuất PDF. Tiện ích giữ file tại PC và tạo từng đích từ lịch bay (có +1 khi qua ngày, thiếu dữ liệu thì chặn).
+3. Đăng nhập FDS bằng tài khoản hiện có. Chọn ARRIVAL hoặc DEPARTURE, ngày khai thác, FlightNo và Refresh. Trong bảng SAGS bên góc trang, chọn Đối chiếu ARR/DEP → CR. Kiểm tra số hiệu, ngày, chặng, đăng bạ. Chỉ gửi khi hồ sơ đúng và CR chưa có file. Nếu không nhận diện được liên kết hay trường chọn file, không tự thao tác: upload thủ công từ Downloads.
+4. Kiểm tra file trong CR rồi bấm xác nhận đã đối chiếu. Lặp với đích còn lại. Nếu kết quả gửi chưa rõ thì không thử tự động lần nữa. Bản này chưa xác thực DOM của FDS thật và chưa bật upload hoàn toàn tự động.
+5. Không thay đổi EREPORT offline, sao lưu JSON hoặc phân quyền. Hàng đợi nằm riêng trong profile trình duyệt; không chia sẻ profile hoặc máy không được kiểm soát.
+
 ## V5.0 – Tự lưu và khôi phục EREPORT
 
 Nhập liệu như hiện tại; popup tự lưu, Lưu ô xác nhận, Hủy khôi phục nội dung trước khi mở. Chỉ rời ứng dụng sau khi thấy ĐÃ LƯU TRÊN MÁY. Nếu báo lỗi, bấm Thử lưu lại. Mở lại EREPORT để tiếp tục ngày/chuyến/mẫu gần nhất. Điểm khôi phục cho phép xem các thời điểm đã lưu và khôi phục sau khi xác nhận; không ghi đè lịch sử chính thức. Dùng Bảo vệ bộ nhớ nếu có hỗ trợ, và thường xuyên xuất JSON. Dữ liệu chỉ nằm trên thiết bị, không được bảo đảm khi xóa dữ liệu trang web, mất máy hoặc tắt đột ngột trước khi ghi xong. Cần mở EREPORT OFFLINE khi có Internet để cập nhật tài nguyên V5.0.
