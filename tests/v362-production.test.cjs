@@ -6,10 +6,33 @@ const old=JSON.parse(JSON.stringify(p));delete old.flights[0].arrival_raw_no;ass
 assert.throws(()=>api.summarize({...p,departure_count:3}),/không khớp/);
 console.log('PASS production report per-leg route, charter, midnight, old unknown, exact dates and source reconciliation');
 
-const seq=Array.from({length:11},(_,i)=>api.planningBooking(api.dateshift('2026-12-10',i)));assert.equal(new Set(seq).size,11);assert.ok(seq.every(x=>x>=75&&x<=85));assert.equal(api.planningBooking('2026-12-10'),seq[0]);assert.notEqual(api.planningBooking('2026-12-21'),seq[10]);assert.equal(api.bookingText(a,'2026-12-10'),'- Booking các chuyến bay QN đi trung bình 180 khách/chuyến, tương ứng load khách khoảng '+seq[0]+'% config.');assert.ok(api.bookingNote(a).includes('chưa xác nhận'));assert.ok(api.bookingText(a,'2026-12-10').includes('180 khách/chuyến'));assert.ok(!api.bookingText({...a,totals:[1,0,0,2]},'2026-12-10').includes('%'));assert.throws(()=>api.planningBooking('2026-02-31'));
-
-assert.equal(api.movementText({d:39},{d:26},'2026-12-09'),'- Tổng số chuyến bay tăng 13 chuyến so với hôm nay 08/12.');assert.equal(api.movementText({d:26},{d:39},'2026-12-09'),'- Tổng số chuyến bay giảm 13 chuyến so với hôm nay 08/12.');assert.ok(api.bookingText({...a,paxAvg:null},'2026-12-10').includes('— khách/chuyến'));assert.ok(!api.bookingText(a,'2026-12-10').includes('giả định'));
-
+// V5.2: stable 21-day reference cycle and independent overrides.
+const date='2026-12-10';
+const seq=Array.from({length:21},(_,i)=>api.planningPax(api.dateshift(date,i)));
+assert.equal(new Set(seq).size,21);assert.ok(seq.every(x=>x>=190&&x<=210));
+const rates=Array.from({length:21},(_,i)=>api.planningBooking(api.dateshift(date,i)));
+assert.equal(new Set(rates).size,21);assert.ok(rates.every(x=>x>=80&&x<=90));
+assert.equal(api.planningPax(date),seq[0]);assert.notEqual(api.planningPax(api.dateshift(date,21)),seq[20]);
+assert.equal(api.bookingMetrics(a,date).mean,180);assert.equal(api.bookingMetrics(a,date).estimated,false);
+assert.ok(api.bookingText(a,date).includes('180 khách/chuyến'));assert.ok(!api.bookingText(a,date).includes('~180'));
+const domesticFlight=(i,pax,type='')=>({departure:'VJ'+i,departure_route:'CXR-HAN',departure_raw_no:'VJ'+i,departure_pax:pax,departure_flight_type:type});
+const missing=api.summarize({flights:[domesticFlight(1,null),domesticFlight(2,null),domesticFlight(3,null,'CGO'),domesticFlight(4,null,'FERRY')]});
+const m=api.bookingMetrics(missing,date);assert.equal(m.count,2);assert.equal(m.missing,2);assert.equal(m.mean,seq[0]);assert.equal(m.total,2*seq[0]);assert.equal(m.load,rates[0]);assert.ok(m.estimated);
+assert.ok(api.bookingText(missing,date).includes('~'+seq[0]+' khách/chuyến'));assert.ok(api.bookingText(missing,date).includes('load ~'));
+const mix=api.summarize({flights:[domesticFlight(1,150),domesticFlight(2,null)]});
+assert.equal(api.bookingMetrics(mix,date).total,150+seq[0]);
+assert.equal(api.bookingMetrics(mix,date,{pax:'201',load:'86.5'}).mean,201);
+assert.equal(api.bookingMetrics(mix,date,{pax:'201',load:'86.5'}).load,86.5);
+assert.equal(api.bookingMetrics(mix,date,{pax:'201',load:''}).load,85.5);
+assert.equal(api.bookingMetrics(missing,date,{pax:'',load:'88'}).load,88);
+assert.ok(api.bookingText(missing,date,{pax:'201',load:'86.5'}).includes('201 khách/chuyến, load 86,5%'));
+assert.ok(!api.bookingText(missing,date,{pax:'201',load:'86.5'}).includes('~'));
+assert.equal(api.bookingMetrics(missing,date,{pax:'0',load:'0'}).mean,0);
+assert.throws(()=>api.bookingOverrides({pax:'-1'}));assert.throws(()=>api.bookingOverrides({load:'101'}));assert.throws(()=>api.planningBooking('2026-02-31'));
+assert.ok(api.bookingText({...missing,domPassengerCount:0},date).includes('không có chuyến chở khách'));
+assert.equal(api.bookingMetrics({...missing,domPassengerCount:null},date),null);
+assert.equal(api.movementText({d:39},{d:26},'2026-12-09'),'- Tổng số chuyến bay tăng 13 chuyến so với hôm nay 08/12.');assert.equal(api.movementText({d:26},{d:39},'2026-12-09'),'- Tổng số chuyến bay giảm 13 chuyến so với hôm nay 08/12.');
+console.log('PASS V5.2 automatic and manual Viber booking, independent fields, same-day stable planning, actual source precedence');
 assert.equal(api.message('2026-12-12'),"BÁO CÁO BAN TỔNG GIÁM ĐỐC VÀ THỦ TRƯỞNG CÁC ĐƠN VỊ, TRỰC BAN ĐIỀU HÀNH SAGS CXR XIN GỬI LỊCH BAY DỰ KIẾN NGÀY MAI 12/12/2026 (THỨ BẢY), SO SÁNH VỚI HÔM NAY 11/12/2026 (THỨ SÁU) VÀ CÙNG KỲ TUẦN TRƯỚC NGÀY 05/12/2026 (THỨ BẢY):");assert.ok(api.message('2027-01-01').includes('31/12/2026 (THỨ NĂM)'));assert.ok(api.message('2027-01-01').endsWith('25/12/2026 (THỨ SÁU):'));assert.ok(api.message('2028-03-01').includes('29/02/2028 (THỨ BA)'));assert.ok(api.message('2028-03-01').endsWith('23/02/2028 (THỨ TƯ):'));assert.throws(()=>api.message('2026-02-31'));
 
 // V3.69: image + message live exclusively in dedicated navigation panel.
