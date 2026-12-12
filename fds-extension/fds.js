@@ -74,7 +74,7 @@
    if(!confirm('Upload '+j.filename+' vào CR · '+j.target.kind+' '+j.target.flight+' / '+j.target.date+'? Chỉ gửi nếu CR chưa có file.'))return;
    const r=await send({op:'claim',id:j.id,heading:h});
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
-   input.files=dt.files;input.dispatchEvent(new Event('input',{bubbles:true}));input.dispatchEvent(new Event('change',{bubbles:true}));
+   if(heading(j.target)!==h||crInput()!==input||!input.isConnected)throw Error('Trang đã thay đổi sau khi cấp file. Chưa xác minh; không tự thử lại.');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
    status('Đã chuyển file vào CR. Kiểm tra kết quả trên FDS. Không tự thử lại.');
    body.replaceChildren();await showDetail({...j,state:'submitted'})
   })
