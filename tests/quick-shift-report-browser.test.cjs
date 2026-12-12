@@ -30,13 +30,14 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  assert.equal(await p.evaluate(()=>conclusion(current).status),'Không phù hợp');
  assert.ok(await p.locator('#editor').isVisible());assert.ok(await p.locator('#forecast').isVisible());
  assert.equal(await p.locator('[data-tab="forecast"]').count(),0);assert.equal(await p.locator('#pdfFile').count(),0);
- const wordDownload=await Promise.all([p.waitForEvent('download',{timeout:15000}),p.locator('#word').click()]).then(x=>x[0]);
+ assert.ok(!(await p.locator('#v409ShiftExport').isVisible()),'No duplicate export toolbar in editor');
+ const wordDownload=await Promise.all([p.waitForEvent('download',{timeout:15000}),p.locator('#fastWord').click()]).then(x=>x[0]);
  assert.ok(wordDownload.suggestedFilename().endsWith('.docx'));assert.equal(fs.readFileSync(await wordDownload.path()).subarray(0,4).toString('hex'),'504b0304');await p.waitForFunction(()=>!exportBusy);
  assert.ok(await p.locator('#n1').isVisible());assert.ok(!(await p.locator('#n0').isVisible()));
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'Mobile layout must not overflow horizontally');
  for(const full of [false,true]){
- const target=full?'#pngFull':'#pngQuick';
- if(full)await p.locator('nav [data-tab="preview"]').click();
+ const target=full?'#pngFull':'#fastExport';
+ if(full){await p.locator('#v409Preview').click();assert.ok(await p.locator('#v409ShiftExport').isVisible());assert.ok(!(await p.locator('#entryActions').isVisible()));}
  await p.locator(target).click();
  await p.locator('#imageReady').waitFor({state:'visible'});
  await p.waitForFunction(full=>!exportBusy&&document.getElementById('imagePreview').naturalWidth===1440&&document.getElementById('imageDownload').download.includes(full?'_DAY_DU_':'_NHANH_'),full);

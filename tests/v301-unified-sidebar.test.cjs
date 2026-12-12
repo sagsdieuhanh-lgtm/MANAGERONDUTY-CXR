@@ -50,7 +50,7 @@ assert.ok(index.includes('id="managerCompat" hidden inert aria-hidden="true"'));
 
 assert.ok(js.includes("const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','shuttle','ereport','data-storage','read-sign','admin']"));
 assert.ok(js.includes("return ['home-dashboard',...MAIN_NAV.filter(canOpen)].map(k=>button(main[k])).join"));
-assert.ok(js.includes('function renderReportNav()')&&js.includes('2. Nhập liệu phòng')&&js.includes('getUnitPlan(k)?.status'));
+assert.ok(js.includes('function renderReportNav()')&&js.includes('2. Nhập liệu phòng')&&js.includes('getUnitPlan(k)?.status')&&js.includes('v409-unit-menu'));
 assert.ok(js.includes('BTGD_ROUTES.includes(view)')&&css.includes('.v370-report-nav[hidden]'));
 console.log('PASS V3.70: five main routes, role-gated BTGĐ subnavigation, compact input styles');
 

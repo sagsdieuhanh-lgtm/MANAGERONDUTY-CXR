@@ -1,3 +1,7 @@
+## V4.9 – Thao tác nhanh theo nghiệp vụ
+
+BTGĐ chọn bước cần thực hiện, mở Nhập liệu phòng hoặc Tùy chọn xuất / lịch sử khi cần. Viber chọn ngày, xuất ảnh và sao chép nội dung. Ca trực điền đủ dữ liệu và xác nhận; dùng nút ở cuối để lưu/Word/ảnh nhanh hoặc Xem & xuất thêm để mở PNG đầy đủ và JSON. EREPORT tải lịch, chọn chuyến/mẫu; chỉ tạo thủ công nếu thiếu chuyến. Kho dữ liệu ưu tiên Xuất JSON ngay; quyền ghi, lịch sao lưu, truy soát và khôi phục giữ nguyên. Không thay đổi quy trình, quyền hoặc mẫu xuất.
+
 ## V4.8 – Tự điền Route trong EREPORT
 
 Tải lịch bay, chọn chuyến và mẫu. Route lấy trực tiếp chặng đến/đi của chuyến (ví dụ HAN-CXR và CXR-SGN → HAN / CXR / SGN). Dữ liệu có sẵn cả khi offline. Nếu lịch chưa có chặng, để trống để kiểm tra/nhập tay. Có thể chỉnh Route trên biểu mẫu; hệ thống không tự ghi đè nội dung đã nhập hoặc bản lưu lịch sử.

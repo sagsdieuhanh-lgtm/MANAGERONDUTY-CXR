@@ -1,3 +1,10 @@
+## V4.9 – Giao diện nghiệp vụ gọn hơn
+
+- BTGĐ: điều hướng theo bước, thu gọn nhập liệu các phòng và định mức; cập nhật, Word/PDF là thao tác chính; tùy chọn PDF và lịch sử mở khi cần.
+- Viber: xuất ảnh PNG và sao chép nội dung cạnh nhau, không thay đổi mẫu ảnh/nội dung. Radar và xe giao ca: thẻ, nút và khoảng cách đồng nhất; giữ cảnh báo, bảng nhập và xuất.
+- Ca trực: nhập 8 mục trực tiếp + mục 8 tổng hợp từ 10 tiêu chí; lưu, Word, ảnh nhanh ở cuối; Xem & xuất thêm mở đầy đủ Word/PNG/JSON. Không lặp thanh xuất trên đầu màn hình khi nhập; không tự xác nhận.
+- EREPORT: ưu tiên tải lịch, tìm/chọn chuyến, chọn mẫu; tạo thủ công là thao tác phụ. Giữ Route tự điền V4.8; thao tác offline, biểu mẫu và dữ liệu không đổi. Kho dữ liệu làm nổi bật xuất JSON. Không sửa Supabase/phân quyền.
+
 ## V4.8 – Route tự điền EREPORT
 
 - Chọn chuyến đã tải, tự điền Route từ chặng đến/đi (ví dụ HAN–CXR–SGN). 42.1/42.3 điền 3 ô; 55.1 điền 2 đầu chặng; các mẫu 54, 94, TVJ và BBBT giữ định dạng Sector/Routing/Route hiện hành.
