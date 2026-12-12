@@ -41,7 +41,7 @@
   ['PVHK','Phục vụ hành khách','users','Check-in, boarding, gate','pvhk'],
   ['KHO','Kho hàng','package','Booking và thời gian bàn giao','warehouse'],
   ['QA_IT','QA / IT','shield-check','Ngoại lệ an toàn','qa_it'],
-  ['analysis','Phân tích nguy cơ','activity','Radar khai thác D+1','radar'],
+  ['analysis','Radar cao điểm','activity','Phân tích nguy cơ · Radar D+1','radar'],
   ['report','Báo cáo BTGĐ','file-text','Nhập liệu · dự báo · Word/PDF','report'],
   ['viber-report','Báo cáo Viber','file-text','Ảnh sản lượng · Nội dung gửi kèm'],
   ['quick-shift-report','Báo cáo nhanh','file-text','Ca trực · Word/PNG'],
@@ -58,22 +58,33 @@
  const clock=n=>n==null?'—':String(Math.floor((n%1440)/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+(n>=1440?' (+1)':'');
  const zone=b=>[31,32,33,34,35,36,37,51,52,53,54,55].includes(Number(b))?'K1':
   Number(b)>=38&&Number(b)<=42?'K2':Number(b)>=56&&Number(b)<=71?'K3':'?';
- const MAIN_NAV=['report','viber-report','quick-shift-report','shuttle','ereport','data-storage','read-sign','admin'];
+ const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','shuttle','ereport','data-storage','read-sign','admin'];
  const RNS_NATIVE='./rns/native.js?v=3.79';
  const BTGD_ROUTES=['overview','sources','DH','KTS','PVHK','KHO','QA_IT','analysis','report','norms'];
  let mounted=false,view='overview',state=null,loading=false, saving=false,serial=0, initialized=false,stateDay='';
+ function hasReport(k){
+   if(!user())return false;
+   if(role()==='ADMIN')return true;
+   const stored=typeof managerReportPermissions==='undefined'?null:managerReportPermissions;
+   if(root.SagsReportPermissionsV406)return root.SagsReportPermissionsV406.has(role(),stored,k);
+   // Only legacy fixture / older cached client may use the old role defaults.
+   return ['report','analysis','shuttle'].includes(k)&&role()!=='RNS_ONLY'||['DH','ADMIN'].includes(role())&&['ereport','data-storage','quick-shift-report','viber-report'].includes(k);
+ }
  function canOpen(k){
    if(role()==='RNS_ONLY')return !!user()&&k==='read-sign';
-   if(k==='overview'||k==='analysis'||k==='report'||k==='shuttle')return !!user();
-   if(k==='ereport')return !!user()&&['DH','ADMIN'].includes(role());
-   if(k==='data-storage')return !!user()&&['DH','ADMIN'].includes(role());
-   if(k==='read-sign')return !!user(); // Entry only; RNS enforces its independent membership.
-   if(k==='quick-shift-report'||k==='viber-report')return !!user()&&['DH','ADMIN'].includes(role());
+   if(!user())return false;
+   if(k==='no-access')return true;
+   if(k==='admin')return role()==='ADMIN';
+   if(k==='read-sign')return typeof managerRnsAllowed==='undefined'||managerRnsAllowed==null?true:managerRnsAllowed===true;
+   if(['report','analysis','shuttle','ereport','data-storage','quick-shift-report','viber-report'].includes(k))return hasReport(k);
+   if(k==='overview')return hasReport('report');
+   if(!hasReport('report'))return false;
    if(k==='sources')return ['DH','ADMIN'].includes(role());
    if(k==='norms')return ['DH','ADMIN','KTS','PVHK','KHO'].includes(role());
-   if(k==='admin')return role()==='ADMIN';
    return allowed(k);
  }
+ function firstRoute(){return canOpen('overview')?'overview':MAIN_NAV.find(canOpen)||'no-access'}
+
  function status(m,isBad=false){
    const el=$('v300Status');if(el){el.textContent=m;el.dataset.bad=isBad?'1':'0';}
  }
@@ -129,10 +140,10 @@
    if(location.hash==='#quick-shift-report'&&canOpen('quick-shift-report'))view='quick-shift-report';
    if(location.hash==='#read-sign'&&canOpen('read-sign'))view='read-sign';
    if(location.hash==='#data-storage'&&canOpen('data-storage'))view='data-storage';
-   if(!canOpen(view))view='overview';
+   if(!canOpen(view))view=firstRoute();
    root.SagsEreportV371?.start();
    // Native tools are usable even while forecast data is loading; no old shell fallback.
-   if(['shuttle','sources','norms','admin','quick-shift-report','viber-report','ereport','data-storage','read-sign'].includes(view)){render();}
+   if(['shuttle','sources','norms','admin','quick-shift-report','viber-report','ereport','data-storage','read-sign','no-access'].includes(view)){render();}
    else if(state&&stateDay===date())render();
    else $('v300Page').innerHTML=wrapPanel('Đang đồng bộ dữ liệu','','<p class="v300-empty">Chọn chức năng từ menu MANAGER hoặc bấm Đồng bộ nếu chưa có dữ liệu.</p>');
    refresh();return true;
@@ -696,7 +707,8 @@
     plans,staff,gse,issues,cargo,flights,minimumNorms};
  }
  async function refresh(){
-   if(!mounted||!user())return false;
+   if(!mounted||!user()||!canOpen(view))return false;
+   if(view==='no-access'){render();return true;}
    if(view==='ereport'){render();return root.SagsEreportV371?.refresh?.()??false;}
    if(view==='data-storage'){status('Kho lưu trữ dùng ngày trong file JSON, không cần đồng bộ lịch bay.');return true;}
    if(view==='admin'){if(typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return false;return root.RnsRadarAdmin?.loadShared?.()??false;}
@@ -745,7 +757,7 @@
  }
  function renderReportNav(){
    const nav=$('v370ReportNav');if(!nav)return;
-   const active=BTGD_ROUTES.includes(view);nav.hidden=!active;if(!active){nav.innerHTML='';return}
+   const active=BTGD_ROUTES.includes(view)&&hasReport('report');nav.hidden=!active;if(!active){nav.innerHTML='';return}
    const entries=[['overview','Tổng quan'],['sources','1. Lịch bay'],['analysis','3. Phân tích'],['report','4. Báo cáo']];
    const units=[['DH','Điều hành'],['KTS','Sân đỗ'],['PVHK','Hành khách'],['KHO','Kho hàng'],['QA_IT','QA / IT']];
    const tools=[['norms','Định mức']];
@@ -760,14 +772,15 @@
    if(view!=='shuttle')root.SagsShuttleFestiveV349?.leave?.();
    parkNative();
    const nav=$('v300Nav');
-   const group=BTGD_ROUTES.includes(view)?'report':view;
+   const group=BTGD_ROUTES.includes(view)&&view!=='analysis'?'report':view;
    nav.querySelectorAll('[data-v300-route]').forEach(x=>{const on=x.dataset.v300Route===group;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
-   const kicker=$('v370Kicker');if(kicker)kicker.textContent=group==='report'?'BÁO CÁO BTGĐ · D+1':group==='viber-report'?'BÁO CÁO VIBER':group==='quick-shift-report'?'BÁO CÁO NHANH CA TRỰC':group==='ereport'?'E-REPORT · OFFLINE':group==='data-storage'?'KHO DỮ LIỆU · SAO LƯU / TRUY SOÁT':group==='read-sign'?'THƯ VIỆN · TRA CỨU VĂN BẢN':group==='admin'?'QUẢN TRỊ · ADMIN':'XE GIAO CA';
+   const kicker=$('v370Kicker');if(kicker)kicker.textContent=group==='analysis'?'RADAR CAO ĐIỂM · D+1':group==='no-access'?'CHƯA CẤP QUYỀN':group==='report'?'BÁO CÁO BTGĐ · D+1':group==='viber-report'?'BÁO CÁO VIBER':group==='quick-shift-report'?'BÁO CÁO NHANH CA TRỰC':group==='ereport'?'E-REPORT · OFFLINE':group==='data-storage'?'KHO DỮ LIỆU · SAO LƯU / TRUY SOÁT':group==='read-sign'?'THƯ VIỆN · TRA CỨU VĂN BẢN':group==='admin'?'QUẢN TRỊ · ADMIN':'XE GIAO CA';
    renderReportNav();
-   const obj=NAV.find(x=>x[0]===view)||NAV[0];
+   const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền','','Liên hệ ADMIN để cấp quyền từng báo cáo.']:NAV[0]);
    $('v300Heading').textContent=obj[1];const mobileRoute=$('v401MobileRoute');if(mobileRoute)mobileRoute.textContent=(NAV.find(x=>x[0]===group)||obj)[1];
    $('v300Subheading').textContent=obj[3];
    const quick=view==='quick-shift-report'&&canOpen(view),host=$('v368QuickHost'),page=$('v300Page');if(host){host.hidden=!quick;host.style.display=quick?'block':'none';if(!canOpen('quick-shift-report'))host.replaceChildren();}if(page){page.hidden=quick;page.closest('.v300-main')?.setAttribute('data-v380-view',view);page.dataset.v370Mode=Object.keys(tagUnit).includes(view)?'input':BTGD_ROUTES.includes(view)?'btgd':view;}if(quick)return renderQuick();
+   if(view==='no-access'||!canOpen(view)){page.textContent='Tài khoản chưa được cấp quyền chức năng này. Liên hệ ADMIN.';return;}
    if(view==='ereport'&&canOpen(view)){if(!root.SagsEreportV371){page.textContent='Không tải được module EREPORT. Tải lại trang để nhận phiên bản mới.';return}try{return root.SagsEreportV371.render()}catch(e){page.textContent='Không mở được EREPORT: '+e.message;return}}
    if(view==='data-storage'&&canOpen(view)){if(!root.SagsEreportV371){page.textContent='Không tải được module lưu dữ liệu.';return}try{return root.SagsEreportV371.render()}catch(e){page.textContent='Không mở được kho dữ liệu: '+e.message;return}}
    if(view==='read-sign'&&canOpen(view))return renderReadSign();
@@ -862,7 +875,8 @@
     list.filter(x=>x.type==='pending').map(x=>'<p>'+H(x.desc)+'</p>').join('')||
      '<p>Không ghi nhận thiếu xác nhận ở cấp phòng theo dữ liệu đã lưu.</p>')+
    '<div class="v300-cta"><div><strong>Từ dự báo sang phương án</strong><span>Chọn các nguy cơ trọng tâm trước khi xuất báo cáo.</span></div>'+
-   '<button class="v300-cta-btn" data-v300-route="report">XEM BẢN DỰ BÁO →</button></div>';
+   (canOpen('report')?'<button class="v300-cta-btn" data-v300-route="report">XEM BẢN DỰ BÁO →</button>':'')+'</div>';
+   const radar=$('tab-radar-report');if(radar){$('v300Page').appendChild(radar);radar.classList.remove('hidden');radar.classList.add('v300-embedded');root.SagsRadarReportV28?.preview?.().catch?.(e=>status(e.message,true));}
  }
  async function renderReport(){
    $('v300Page').innerHTML=wrapPanel('Báo cáo điều hành D+1',
@@ -1088,6 +1102,7 @@
      'Không có quân số đã xác nhận ở ngày '+before+' để tham khảo.');
  }
  function handleClick(e){
+   if(!canOpen(view))return;
    const route=e.target.closest('[data-v300-route]');if(route){go(route.dataset.v300Route);return}
    const command=e.target.closest('[data-v300-command]');if(!command)return;
    const cmd=command.dataset.v300Command;
@@ -1135,6 +1150,7 @@
  function go(k){
    if(!canOpen(k))return;
    if(view==='ereport'&&k!==view&&(root.SagsEreportV371?.busy()||!root.SagsEreportV371?.canLeave()))return;
+   if(view==='data-storage'&&k!==view&&root.SagsEreportV371?.busy())return;
    if(view==='read-sign'&&k!==view&&typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return status('Đang xử lý dữ liệu. Chưa chuyển màn hình.',true);
    if(saving)return status('Đang lưu dữ liệu phòng. Chưa chuyển màn hình.',true);
    const f=$('v368QuickFrame');if(view==='quick-shift-report'&&k!==view&&f?.contentWindow?.SagsQuickShiftCloud?.busy())return status('Đang lưu báo cáo ca trực. Chưa chuyển màn hình.',true);
@@ -1147,5 +1163,6 @@
  root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,_test:{zone,clock,canOpen}};
  root.SagsWorkspaceV300.mountRnsOnly=mountRnsOnly;
  root.SagsWorkspaceV300.quickContext=quickContext;
- root.SagsWorkspaceV300.ereportContext=()=>canOpen('ereport')&&db()?{db:db(),userId:user().id,accountCode:String(user().user_metadata?.employee_code||user().user_metadata?.username||''),role:role(),selectedDay:date(),loadedFlights:stateDay===date()&&Array.isArray(state?.flights)?state.flights:null,beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;
+ root.SagsWorkspaceV300.hasReport=hasReport;
+ root.SagsWorkspaceV300.ereportContext=()=>(canOpen('ereport')||canOpen('data-storage'))&&db()?{db:db(),userId:user().id,accountCode:String(user().user_metadata?.employee_code||user().user_metadata?.username||''),role:role(),canEreport:canOpen('ereport'),canStorage:canOpen('data-storage'),selectedDay:date(),loadedFlights:stateDay===date()&&Array.isArray(state?.flights)?state.flights:null,beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;
 })(window);

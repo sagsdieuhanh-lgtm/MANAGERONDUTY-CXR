@@ -2,7 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 const html=fs.readFileSync('index.html','utf8'),admin=fs.readFileSync('rns-admin.js','utf8');
 for(const id of ['rnsCreatePanel','rnsCreateEmail','rnsCreateName','rnsCreateUnit',
- 'rnsCreateRnsRole','rnsCreateManagerAccess','rnsCreateRnsAccess','rnsCreateVerifiedEmail','rnsCreateButton','rnsCreateSecretPanel',
+ 'rnsCreateRnsRole','rnsCreateReports','rnsCreateRnsAccess','rnsCreateVerifiedEmail','rnsCreateButton','rnsCreateSecretPanel',
  'rnsCreatedPassword','rnsCreateCopy','rnsCreateDismiss']){
  assert.ok(html.includes('id="'+id+'"'),'Missing registration control '+id);
 }

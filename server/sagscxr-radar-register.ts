@@ -65,6 +65,17 @@ Deno.serve(withManagerCors(async(req:Request)=>{
 
     const body=await req.json().catch(()=>null);
     if(!body||!["invite","list","audit","create","update","reset_password","set_app_access","delete_account"].includes(body.action))return fail("INVALID_ACTION",400);
+    // Old clients may omit the array; never overwrite explicit grants in that case.
+    const validReports=new Set(["report","analysis","viber-report","quick-shift-report","shuttle","ereport","data-storage"]);
+    const reportSelection=body.report_permissions;
+    if(reportSelection!==undefined&&(!Array.isArray(reportSelection)||reportSelection.length>validReports.size||!reportSelection.every((key:unknown)=>typeof key==="string"&&validReports.has(key))||new Set(reportSelection).size!==reportSelection.length))
+      return fail("INVALID_REPORT_PERMISSIONS",400,"Danh sách quyền báo cáo không hợp lệ.");
+    const reportPatch=reportSelection===undefined?{}:{report_permissions:reportSelection};
+    if(reportSelection!==undefined&&["create","invite","set_app_access"].includes(body.action)){
+      const flag=body.action==="set_app_access"?body.manager_active:body.manager_access;
+      if(flag!==(reportSelection.length>0))return fail("INVALID_REPORT_ACCESS",400,"Quyền Manager phải khớp các báo cáo được chọn.");
+    }
+
     if(body.action==="audit"){
       const {data,error}=await admin.from("sags_rns_credential_events").select("id,target_user_id,admin_user_id,created_at,event_type").order("created_at",{ascending:false}).limit(200);
       if(error)return fail("AUDIT_READ_FAILED",500);
@@ -80,7 +91,7 @@ Deno.serve(withManagerCors(async(req:Request)=>{
         if(users.length<100)break;
       }
       const [{data:radarUsers,error:radarErr},{data:rnsUsers,error:rnsErr}]=await Promise.all([
-        admin.from("ops_members").select("user_id,unit,active,display_name").limit(1000),
+        admin.from("ops_members").select("user_id,unit,active,display_name,report_permissions").limit(1000),
         admin.from("sags_docs_members").select("user_id,role,active,display_name").limit(1000)
       ]);
       if(radarErr||rnsErr)return fail("LIST_ROLE_FAILED",500,"Không tải được quyền tài khoản.");
@@ -93,6 +104,7 @@ Deno.serve(withManagerCors(async(req:Request)=>{
           display_name:radar?.display_name||rns?.display_name||String(u.user_metadata?.display_name||"").slice(0,120),
           radar_unit:radar?.unit||null,
           radar_active:radar?.active===true,
+          report_permissions:radar?.report_permissions??null,
           rns_role:rns?.role||null,rns_active:rns?.active===true};
       }).sort((a,b)=>(a.email||"").localeCompare(b.email||""));
       return reply({success:true,users,returned:users.length});
@@ -154,14 +166,14 @@ Deno.serve(withManagerCors(async(req:Request)=>{
         const displayName=String(manager?.display_name||rns?.display_name||
           target.user_metadata?.display_name||target.email?.split("@")[0]||"").slice(0,120);
         const {error}=manager
-          ? await admin.from("ops_members").update({active:true,unit:managerUnit})
+          ? await admin.from("ops_members").update({active:true,unit:managerUnit,...reportPatch})
             .eq("user_id",targetId).neq("unit","ADMIN")
           : await admin.from("ops_members").insert({
-              user_id:targetId,unit:managerUnit,active:true,display_name:displayName
+              user_id:targetId,unit:managerUnit,active:true,display_name:displayName,...reportPatch
             });
         if(error)return fail("MANAGER_ACCESS_SAVE_FAILED",500);
       }else if(manager){
-        const {error}=await admin.from("ops_members").update({active:false})
+        const {error}=await admin.from("ops_members").update({active:false,...reportPatch})
           .eq("user_id",targetId).neq("unit","ADMIN");
         if(error)return fail("MANAGER_ACCESS_SAVE_FAILED",500);
       }
@@ -189,7 +201,7 @@ Deno.serve(withManagerCors(async(req:Request)=>{
       return reply({success:true,user_id:targetId,
         manager_active:managerActive,manager_unit:managerActive?managerUnit:null,
         rns_active:rnsActive,rns_role:rnsActive?rnsRole:null,
-        message:"Đã lưu quyền truy cập RNS và Báo cáo khai thác độc lập."});
+        message:"Đã lưu quyền riêng theo từng báo cáo và quyền tra cứu văn bản."});
     }
     // Profile changes retain ADMIN protection. Credential reset is separate:
     // no membership mutation, and cross-app privileged targets require dual ADMIN.
@@ -317,7 +329,7 @@ Deno.serve(withManagerCors(async(req:Request)=>{
       try{
         if(grantManager){
           const {error:managerError}=await admin.from("ops_members").insert({
-            user_id:userId,unit,display_name:displayName,active:true
+            user_id:userId,unit,display_name:displayName,active:true,...reportPatch
           });
           if(managerError)throw Error("MANAGER_ROLE_FAILED");
         }
@@ -379,7 +391,7 @@ Deno.serve(withManagerCors(async(req:Request)=>{
     try {
       if(grantManager){
         const {error:radarError}=await admin.from("ops_members").insert({
-          user_id:userId,unit,display_name:displayName||email.split("@")[0],active:true
+          user_id:userId,unit,display_name:displayName||email.split("@")[0],active:true,...reportPatch
         });
         if(radarError)throw new Error("RADAR_ROLE_SAVE_FAILED");
       }

@@ -1,3 +1,7 @@
+## V4.6 – Phân quyền báo cáo
+
+ADMIN chọn PHÂN QUYỀN để cấp riêng từng mục bên trái. Quyền XUẤT – LƯU DỮ LIỆU cho phép sao lưu toàn bộ báo cáo đám mây. RNS được cấp riêng. Tài khoản cũ giữ quyền mặc định theo vai trò đến khi ADMIN lưu lựa chọn.
+
 ## V4.4 – Sửa lưu JSON vào thư mục đã chọn
 
 Công thức ảnh Viber (so sánh chuyến đi quốc tế): ΔPAX = ΔQuốc tế − ΔCHT − ΔCGO. Dùng chênh lệch giữa hai ngày, không trừ số CHT tuyệt đối của ngày mai; giữ nguyên quy tắc nhận diện CHT. Thiếu tổng hoặc thiếu nguồn CHT/CGO thì không suy đoán. Không đổi bố cục ảnh.

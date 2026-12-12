@@ -177,7 +177,7 @@
 <div class="panel" id="rnsCreatePanel">
  <h2>1. TẠO TÀI KHOẢN · PHÂN QUYỀN RIÊNG</h2>
  
- <div class="rnsPermissionChecks"><label><input id="rnsCreateManagerAccess" type="checkbox"> CẤP QUYỀN BÁO CÁO KHAI THÁC NGÀY</label><label><input id="rnsCreateRnsAccess" type="checkbox"> CẤP QUYỀN TRA CỨU VĂN BẢN</label></div>
+ <div id="rnsCreateReports" class="rnsPermissionChecks" aria-label="Quyền từng báo cáo"></div><div class="rnsPermissionChecks"><label><input id="rnsCreateRnsAccess" type="checkbox"> CẤP QUYỀN TRA CỨU VĂN BẢN</label></div>
  <div class="formrow">
   <label>Email nhân viên <input id="rnsCreateEmail" type="email" inputmode="email" maxlength="254" autocomplete="off" placeholder="nhanvien@congty.com" /></label>
   <label>Họ tên <input id="rnsCreateName" maxlength="120" autocomplete="off" placeholder="Họ tên nhân viên" /></label>
@@ -200,7 +200,7 @@
 <div class="panel" id="rnsInvitePanel">
  <h2>2. GỬI THƯ MỜI QUA EMAIL (TÙY CHỌN)</h2>
  
- <div class="rnsPermissionChecks"><label><input id="rnsInviteManagerAccess" type="checkbox"> CẤP QUYỀN BÁO CÁO KHAI THÁC NGÀY</label><label><input id="rnsInviteRnsAccess" type="checkbox"> CẤP QUYỀN TRA CỨU VĂN BẢN</label></div>
+ <div id="rnsInviteReports" class="rnsPermissionChecks" aria-label="Quyền từng báo cáo"></div><div class="rnsPermissionChecks"><label><input id="rnsInviteRnsAccess" type="checkbox"> CẤP QUYỀN TRA CỨU VĂN BẢN</label></div>
  <div class="formrow">
   <label>Email nhân viên <input id="rnsInviteEmail" inputmode="email" autocomplete="off" type="email" placeholder="nhanvien@congty.com" maxlength="254"></label>
   <label>Họ tên <input id="rnsInviteName" placeholder="Họ tên nhân viên" maxlength="120" autocomplete="off"></label>
@@ -258,11 +258,11 @@
 <div class="small muted" id="appNote">Bản tin sơ bộ vẫn xuất được khi còn dữ liệu chờ xác nhận; không được kết luận đủ nguồn lực khi chưa được đơn vị xác nhận.</div>
 </div></section></main>
 <dialog id="managerPasskeyDialog" aria-labelledby="managerPasskeyTitle"><div class="manager-security-title"><h2 id="managerPasskeyTitle">SINH TRẮC HỌC</h2><button type="button" id="managerPasskeyClose" aria-label="Đóng">×</button></div><p id="managerPasskeyIdentity" class="manager-security-email"></p><button type="button" id="managerPasskeyAdd" class="primary">THÊM PASSKEY</button><p id="managerPasskeyStatus" role="status" aria-live="polite"></p><div id="managerPasskeyList"></div></dialog>
-<script src="./vendor/supabase.js?v=4.4"></script>
+<script src="./vendor/supabase.js?v=4.6"></script>
 <script src="./manager-passkey.js?v=3.84"></script>
 <script>
 'use strict';
-const APP_VERSION='V4.4';
+const APP_VERSION='V4.6';
 const DISPLAY_VERSION='V1.0';
 const ENDPOINT='https://ivixjhwghprfxdtaupxc.supabase.co', PUBKEY='sb_publishable_St8XpAnKgrRm9ItpWmwQXQ_micQk6zm';
 const E=id=>document.getElementById(id), h=s=>String(s??'').replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
@@ -302,6 +302,7 @@ async function ensureManagerClient(){
  })();
  try{return await sdkPromise;}finally{sdkPromise=null;}
 }
+let managerReportPermissions=null,managerRnsAllowed=null;
 let me=null,unit=null,flights=[],gse=[],staff=[],controls=[],dayStatus=null,selected=810,staged=[],snapshots=[],activeTab='quick',dayTotals=null,prevTotals=null,airlineTotals=[],prevAirlineTotals=[],priorDoorRows=[],priorDayFlights=[],carryStaff=[];
 const prevDate=d=>{let t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10)};
 const shortDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'—';
@@ -483,7 +484,7 @@ async function changeManagerPassword(event){
 }
 async function cancelManagerPasswordChange(){
  try{await sb.auth.signOut({scope:'local'});}catch{}
- me=null;E('password').value='';E('authErr').textContent='';showLoginScreen();
+ me=null;managerReportPermissions=null;managerRnsAllowed=null;E('password').value='';E('authErr').textContent='';showLoginScreen();
 }
 
 window.SagsManagerRnsWrite=()=>managerBeginWrite();
@@ -508,14 +509,18 @@ async function init(){if(!sb)return E('authErr').textContent='Cần có kết n�
  const {data:{user}}=await sb.auth.getUser();me=user;if(!me){showLoginScreen();return}if(me.app_metadata?.rns_must_change_password===true){
    showManagerPasswordChange(me);
    return;
- }const {data:member,error}=await sb.from('ops_members').select('unit,display_name,active').eq('user_id',me.id).maybeSingle();if(error||!member?.active){
+ }const {data:member,error}=await sb.from('ops_members').select('unit,display_name,active,report_permissions').eq('user_id',me.id).maybeSingle();if(error||!member?.active){
    const r=await sb.from('sags_docs_members').select('role,active,display_name').eq('user_id',me.id).maybeSingle();
    if(r.error||r.data?.active!==true||!['viewer','editor','admin'].includes(r.data.role)){showLoginScreen();E('authErr').textContent='Tài khoản chưa được cấp quyền nghiệp vụ hoặc đã bị thu hồi quyền. Liên hệ ADMIN.';return;}
-   unit='RNS_ONLY';E('signout').classList.remove('hidden');E('sessionLabel').textContent=(r.data.display_name||me.email)+' – RNS '+r.data.role.toUpperCase();E('appVersion').textContent=DISPLAY_VERSION;E('appVersion').classList.remove('hidden');
+   unit='RNS_ONLY';managerReportPermissions=[];managerRnsAllowed=true;await window.SagsEreportV371?.revokeOfflineFor?.(me.id);E('signout').classList.remove('hidden');E('sessionLabel').textContent=(r.data.display_name||me.email)+' – RNS '+r.data.role.toUpperCase();E('appVersion').textContent=DISPLAY_VERSION;E('appVersion').classList.remove('hidden');
    E('v300Root')?.remove();E('app').classList.remove('hidden');E('authpanel').classList.add('hidden');
    if(window.SagsWorkspaceV300?.mountRnsOnly()!==true){showLoginScreen();E('authErr').textContent='Không tải được TRA CỨU VĂN BẢN. Vui lòng tải lại trang.';return;}
    window.SagsManagerPasskey?.show();window.SagsFestiveThemeV337?.refresh?.();return;
- }unit=member.unit;E('signout').classList.remove('hidden');E('sessionLabel').textContent=`${member.display_name||me.email} – ${unit}`;E('appVersion').textContent=DISPLAY_VERSION;E('appVersion').classList.remove('hidden');E('adminTab').classList.toggle('hidden',unit!=='ADMIN');E('release').classList.toggle('hidden',!canEdit(['DH','ADMIN']));E('saveGse').disabled=!canEdit(['KTS','ADMIN']);E('saveStaff').disabled=unit==='VIEWER';E('saveControls').disabled=!canEdit(['DH','ADMIN']);E('saveDraft').disabled=!canEdit(['DH','ADMIN']);managerRestoreDate();
+ }unit=member.unit;managerReportPermissions=window.SagsReportPermissionsV406.effective(unit,member.report_permissions,member.active);
+ // The server controls RNS membership separately; do not show unauthorized routes.
+ {const r=await sb.from('sags_docs_members').select('role,active').eq('user_id',me.id).maybeSingle();managerRnsAllowed=!r.error&&r.data?.active===true&&['viewer','editor','admin'].includes(r.data.role);}
+ if(!managerReportPermissions.includes('ereport'))await window.SagsEreportV371?.revokeOfflineFor?.(me.id);
+ E('signout').classList.remove('hidden');E('sessionLabel').textContent=`${member.display_name||me.email} – ${unit}`;E('appVersion').textContent=DISPLAY_VERSION;E('appVersion').classList.remove('hidden');E('adminTab').classList.toggle('hidden',unit!=='ADMIN');E('release').classList.toggle('hidden',!canEdit(['DH','ADMIN']));E('saveGse').disabled=!canEdit(['KTS','ADMIN']);E('saveStaff').disabled=unit==='VIEWER';E('saveControls').disabled=!canEdit(['DH','ADMIN']);E('saveDraft').disabled=!canEdit(['DH','ADMIN']);managerRestoreDate();
  // Never expose the compatibility DOM while waiting for data or scripts.
  if(window.SagsWorkspaceV300?.mount()!==true){showLoginScreen();E('authErr').textContent='Không tải được giao diện MANAGER mới. Vui lòng tải lại trang.';return;}
  E('authpanel').classList.add('hidden');E('app').classList.remove('hidden');
@@ -815,6 +820,8 @@ async function loadAssignedMembers(){
 }
 async function saveMember(){
  if(unit!=='ADMIN')return;
+ return E('memberMessage').textContent='Dùng PHÂN QUYỀN trên tài khoản để chọn từng báo cáo.';
+ /* Legacy handler retained only for compatibility. */
  const email=E('memberEmail').value.trim().toLowerCase();
  if(!email||!email.includes('@'))return E('memberMessage').textContent='Cần nhập email RNS hợp lệ.';
  E('saveMember').disabled=true;
@@ -841,7 +848,7 @@ const get=k=>+parts.find(x=>x.type===k).value;E('day').value=new Date(Date.UTC(g
 catch(e){E('day').value=new Date(Date.now()+86400000).toISOString().slice(0,10);}
 // Authentication starts only after all operational modules below have loaded.
 </script>
-<script src="./excel-import.js"></script><script src="./sags-schedule.js?v=3.28&r=3.62"></script><script src="./excel-ui.js"></script><script src="./v217-second-forecast.js?v=3.22"></script><script src="./v217-second-ui.js?v=3.16&r=3.48"></script><script src="./sags-auto.js?v=3.28&r=3.48"></script><script src="./v212-personnel.js?v=3.15"></script><script src="./v211-unit-input.js?v=2.25"></script><script src="./v211-report-insights.js?v=3.16"></script><script src="./v320-staff-roster.js?v=3.20&r=3.66"></script><script src="./v320-cargo-booking.js?v=3.20"></script><script src="./v319-report-editorial.js?v=3.22"></script><script src="./v321-executive-editorial.js?v=3.23"></script><script src="./v329-unit-report.js?v=3.29"></script><script src="./v219-ops-forecast.js?v=2.19.2"></script><script src="./v223-l2-brief.js?v=3.22"></script><script src="./v231-min-service.js?v=2.31"></script><script src="./v354-report-history.js?v=3.54&r=2"></script><script src="./v19-report.js?v=3.66&r=4.2"></script><script src="./v19-ui.js?v=2.20"></script><script src="./v21-shuttle-model.js?v=3.11&r=3.51"></script><script src="./v337-festive.js?v=3.39&r=3.79"></script><script src="./v349-shuttle-festive.js?v=3.56"></script><script src="./v21-shuttle-export.js?v=3.39&r=3.59"></script><script src="./v20-departments.js?v=2.25"></script><script src="./v24-shuttle-grid.js?v=3.59"></script><script src="./v27-report-alerts.js?v=2.11"></script><script src="./rns-admin.js?v=3.91"></script><script src="./office-export-v29.js?v=3.46"></script><script src="./radar-report-v28.js?v=2.20"></script><script src="./report-export-v29.js?v=3.47&r=3.54"></script><script src="./v219-peak-ui.js?v=2.19"></script><script src="./v219-contract-input.js?v=2.19"></script><script src="./v225-role-access.js?v=2.30"></script><script src="./v362-production.js?v=4.4"></script><script src="./v371-ereport-forms.js?v=3.99"></script><script src="./v371-ereport.js?v=4.4"></script><script src="./v300-workspace.js?v=4.4&compact=1&shift=120&r=20261210"></script><script>
+<script src="./excel-import.js"></script><script src="./sags-schedule.js?v=3.28&r=3.62"></script><script src="./excel-ui.js"></script><script src="./v217-second-forecast.js?v=3.22"></script><script src="./v217-second-ui.js?v=3.16&r=3.48"></script><script src="./sags-auto.js?v=3.28&r=3.48"></script><script src="./v212-personnel.js?v=3.15"></script><script src="./v211-unit-input.js?v=2.25"></script><script src="./v211-report-insights.js?v=3.16"></script><script src="./v320-staff-roster.js?v=3.20&r=3.66"></script><script src="./v320-cargo-booking.js?v=3.20"></script><script src="./v319-report-editorial.js?v=3.22"></script><script src="./v321-executive-editorial.js?v=3.23"></script><script src="./v329-unit-report.js?v=3.29"></script><script src="./v219-ops-forecast.js?v=2.19.2"></script><script src="./v223-l2-brief.js?v=3.22"></script><script src="./v231-min-service.js?v=2.31"></script><script src="./v354-report-history.js?v=3.54&r=2"></script><script src="./v19-report.js?v=3.66&r=4.2"></script><script src="./v19-ui.js?v=2.20"></script><script src="./v21-shuttle-model.js?v=3.11&r=3.51"></script><script src="./v337-festive.js?v=3.39&r=3.79"></script><script src="./v349-shuttle-festive.js?v=3.56"></script><script src="./v21-shuttle-export.js?v=3.39&r=3.59"></script><script src="./v20-departments.js?v=2.25"></script><script src="./v24-shuttle-grid.js?v=3.59"></script><script src="./v27-report-alerts.js?v=2.11"></script><script src="./v406-report-permissions.js?v=4.6"></script><script src="./rns-admin.js?v=4.6"></script><script src="./office-export-v29.js?v=3.46"></script><script src="./radar-report-v28.js?v=2.20"></script><script src="./report-export-v29.js?v=3.47&r=3.54"></script><script src="./v219-peak-ui.js?v=2.19"></script><script src="./v219-contract-input.js?v=2.19"></script><script src="./v225-role-access.js?v=2.30"></script><script src="./v362-production.js?v=4.4"></script><script src="./v371-ereport-forms.js?v=3.99"></script><script src="./v371-ereport.js?v=4.6"></script><script src="./v300-workspace.js?v=4.6&compact=1&shift=120&r=20261210"></script><script>
 async function startManager(){
  const button=E('signin');button.disabled=true;window.SagsManagerPasskey?.setLoginBusy(true);
  try{if(!sb){E('authErr').textContent='Đang khôi phục thư viện đăng nhập…';await ensureManagerClient();E('authErr').textContent='';}await init();}
