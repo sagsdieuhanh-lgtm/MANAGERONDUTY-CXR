@@ -1,3 +1,8 @@
+## V5.2 – Báo cáo Viber: khách trung bình / load
+
+- Hai ô tùy chọn, theo tài khoản và ngày khai thác trên thiết bị. Nhập tay thì dùng đúng số nhập; bỏ trống thì tự tính. Khi thiếu PAX nguồn, phần thiếu lấy tham chiếu theo chu kỳ 21 ngày (190–210 khách/chuyến, tương ứng khoảng 80–90% trên mốc 235 ghế/chuyến), ổn định khi xuất lại cùng ngày; dữ liệu nguồn vẫn được ưu tiên. Không tính CGO/FERRY. Mốc 235 chỉ là giả định kế hoạch, không phải config thực tế; ảnh đánh dấu phần tự ước lượng bằng ~, không thêm dòng thuyết minh. Load nhập tay từ 0–100% và khách nhập tay không bị ép vào khoảng tham chiếu.
+- Giữ nguyên bố cục và các phần so sánh lịch bay, không sửa Supabase hoặc EREPORT. Bản này phát hành độc lập từ V5.0; nhánh tích hợp FDS V5.1 vẫn cần kiểm thử riêng.
+
 ## V5.0 – EREPORT chống mất dữ liệu
 
 - Tự lưu khi nhập nhanh và nhập trên popup biểu mẫu (chữ ký lưu sau mỗi nét hoàn tất). Chỉ báo ĐÃ LƯU TRÊN MÁY khi giao dịch IndexedDB hoàn tất; lỗi lưu có nút thử lại. Hủy popup khôi phục giá trị trước khi mở.
