@@ -1,3 +1,7 @@
+## V4.7 – Hướng dẫn giao diện thống nhất
+
+Đăng nhập để mở Trang chủ. Các thẻ nghiệp vụ hiển thị đúng quyền ADMIN đã cấp. Trên điện thoại, chọn Trang chủ / Nghiệp vụ / Tài khoản ở thanh dưới cùng; mở tài khoản để xem Passkey, đổi giao diện lễ hội, phiên bản và đăng xuất. Trên máy tính, dùng menu trái hoặc thẻ Trang chủ. Đổi/khôi phục mật khẩu vẫn dùng luồng xác thực hiện tại. Mọi biểu mẫu, dữ liệu nghiệp vụ và EREPORT offline giữ nguyên.
+
 ## V4.4 – Lưu JSON đúng thư mục
 
 Công thức ảnh Viber (so sánh chuyến đi quốc tế): ΔPAX = ΔQuốc tế − ΔCHT − ΔCGO. Dùng chênh lệch giữa hai ngày, không trừ số CHT tuyệt đối của ngày mai; giữ nguyên quy tắc nhận diện CHT. Thiếu tổng hoặc thiếu nguồn CHT/CGO thì không suy đoán. Không đổi bố cục ảnh.
