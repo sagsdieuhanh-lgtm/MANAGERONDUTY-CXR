@@ -101,7 +101,7 @@
  function layout(){
    return '<div class="v300-shell"><aside class="v300-sidebar">'+
       '<div class="v407-bottom-nav" aria-label="Điều hướng di động"><button type="button" data-v300-route="home-dashboard" class="v407-home"><span aria-hidden="true">⌂</span>Trang chủ</button><button type="button" class="v348-mobile-menu" data-v300-command="mobile-menu" aria-controls="v300Nav" aria-expanded="false"><span aria-hidden="true">☷</span>Nghiệp vụ<span id="v401MobileRoute" class="v407-sr-only" aria-hidden="true"></span></button><button type="button" data-v300-command="account-menu"><span aria-hidden="true">♙</span>Tài khoản</button></div><nav id="v300Nav" aria-label="Các nhóm nghiệp vụ">'+navigationHTML()+
-      '</nav><div class="v300-side-bottom"><b id="v300Version">V1.0</b></div></aside>'+
+      '</nav><div class="v300-side-bottom"><b id="v300Version">'+(typeof APP_VERSION==='string'?H(APP_VERSION):'—')+'</b></div></aside>'+
       '<div class="v300-main"><div class="v300-top"><div><span class="v300-kicker" id="v370Kicker">BÁO CÁO BTGĐ · D+1</span>'+
       '<h1 id="v300Heading">Tổng quan ngày khai thác</h1><p id="v300Subheading">Thông tin cần chuẩn bị trước ngày khai thác.</p></div>'+
       '<div class="v300-tools"><div id="v300DaySlot"></div><button type="button" data-v300-command="refresh" class="v300-outline">↻ Đồng bộ</button></div></div>'+

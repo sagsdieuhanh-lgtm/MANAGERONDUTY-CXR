@@ -21,10 +21,11 @@ assert.match(css,/#v300Root \.v300-main \.tablewrap,[\s\S]*?overflow-x:auto/,'Wi
 
 const release=index.match(/const APP_VERSION='(V\d+\.\d+)'/)?.[1];
 assert.ok(release,'Internal build version must be present');
-const display=index.match(/const DISPLAY_VERSION='(V\d+\.\d+)'/)?.[1];
-assert.equal(display,'V1.0','Public version label');
+assert.ok(index.includes('const DISPLAY_VERSION=APP_VERSION;'),'Public version tracks running build');
+const display=release;
+assert.ok(index.includes('Báo cáo điều hành '+display),'Public title matches running version');
 assert.match(index,/MANAGER ON DUTY/);
-assert.ok(js.includes('id="v300Version">'+display),'Sidebar version matches app release');
+assert.ok(js.includes('id="v300Version">\'+(typeof APP_VERSION'),'Sidebar version matches app release');
 assert.ok(index.indexOf('v300-workspace.css?v=')>index.indexOf('v225-role-access.css'),
   'Unified layout stylesheet must load after legacy style');
 assert.ok(index.includes('v300-workspace.js?v='+release.slice(1)),

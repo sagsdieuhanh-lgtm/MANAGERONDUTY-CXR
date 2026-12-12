@@ -1,3 +1,7 @@
+## V5.7 – Kiểm tra phiên bản và xác minh deploy thật
+
+Nhãn V5.7 trên header luôn thể hiện phiên bản ứng dụng đang chạy; bấm vào để kiểm tra bản trên Pages, commit/build, thời gian tạo bản và phiên bản tiện ích FDS đang phản hồi. Dấu ✓ chỉ khi khớp cả phiên bản và commit từ metadata đang phục vụ, ↑ nếu khác, ? khi chưa xác minh. Không tự reload; lưu hồ sơ rồi bấm CẬP NHẬT TRANG. Trang release.html xem bản đang phục vụ và link tải ZIP có tên phiên bản riêng (SAGS-FDS-UPLOAD-V2.0.2.zip); tiện ích vẫn V2.0.2, không thay đổi logic nghiệp vụ. Sau khi Pages deploy, CI tải lại HTML, version.json và ZIP theo tên riêng + alias, kiểm tra commit, phiên bản manifest, SHA-256 trước khi báo Success. Nếu kiểm tra mạng/cache không khớp, CI không báo thành công. Không thay đổi dữ liệu EREPORT/Supabase.
+
 ## V5.6 – AUTO FDS: nút hình ảnh ARRIVAL/DEPARTURE và Upload theo dòng
 
 Tiện ích V2.0.2 nhận diện thêm nút hình ảnh ARRIVAL/DEPARTURE theo nhãn hoặc tên ảnh chính xác; đối chiếu Date, FlightNo, chặng, đăng bạ và ngày; nhấn Upload trong đúng dòng chuyến để mở hồ sơ. Nếu Status trống, chỉ cho mở hồ sơ khi có đúng một liên kết Upload hợp lệ, không coi Status trống là bằng chứng CR chưa có file. Vẫn kiểm tra CR tại trang chi tiết trước khi cấp PDF; không tự gửi lại hoặc ghi đè. Nếu nút thực tế là JavaScript không có liên kết hồ sơ xác minh được, hoặc DOM khác mô phỏng, dừng có thông báo. Chưa nghiệm thu FDS thật. Cập nhật ZIP, Reload tiện ích, Ctrl+F5 Manager; giữ cài đặt AUTO FDS.
