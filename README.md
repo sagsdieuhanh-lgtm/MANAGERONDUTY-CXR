@@ -1,3 +1,12 @@
+## V5.0 – EREPORT chống mất dữ liệu
+
+- Tự lưu khi nhập nhanh và nhập trên popup biểu mẫu (chữ ký lưu sau mỗi nét hoàn tất). Chỉ báo ĐÃ LƯU TRÊN MÁY khi giao dịch IndexedDB hoàn tất; lỗi lưu có nút thử lại. Hủy popup khôi phục giá trị trước khi mở.
+- Khi mở lại EREPORT, khôi phục ngày/chuyến/mẫu và bản nháp gần nhất của đúng tài khoản. Khi chuyển nền/đóng trang, cố hoàn tất dữ liệu đang chờ. Không thể bảo đảm phần chưa ghi xong khi hệ điều hành tắt đột ngột.
+- Điểm khôi phục lưu cục bộ, tối đa 3 điểm của bản đang sửa; không sửa phiên bản chính thức đã lưu. Điểm phụ không nằm trong JSON xuất; JSON vẫn bao gồm lịch, bản nháp và lịch sử chính thức. Dùng Bảo vệ bộ nhớ nếu trình duyệt hỗ trợ; không thay thế sao lưu JSON.
+- Giữ nguyên kiến trúc EREPORT offline, không gửi dữ liệu biểu mẫu lên Supabase.
+
+**Quy tắc phát hành BÁO CÁO MANAGER:** Mọi yêu cầu chỉnh sửa/hoàn thiện phiên bản mặc định gồm cập nhật HDSD, kiểm thử, merge nhánh chính và deploy GitHub Pages khi đạt yêu cầu; xác nhận trạng thái deploy thực tế. Không phát hành nếu còn lỗi chặn; không chỉ dừng ở nhánh mã nguồn.
+
 ## V4.9 – Giao diện nghiệp vụ gọn hơn
 
 - BTGĐ: điều hướng theo bước, thu gọn nhập liệu các phòng và định mức; cập nhật, Word/PDF là thao tác chính; tùy chọn PDF và lịch sử mở khi cần.

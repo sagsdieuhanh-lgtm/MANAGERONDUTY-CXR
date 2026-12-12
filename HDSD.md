@@ -1,3 +1,7 @@
+## V5.0 – Tự lưu và khôi phục EREPORT
+
+Nhập liệu như hiện tại; popup tự lưu, Lưu ô xác nhận, Hủy khôi phục nội dung trước khi mở. Chỉ rời ứng dụng sau khi thấy ĐÃ LƯU TRÊN MÁY. Nếu báo lỗi, bấm Thử lưu lại. Mở lại EREPORT để tiếp tục ngày/chuyến/mẫu gần nhất. Điểm khôi phục cho phép xem các thời điểm đã lưu và khôi phục sau khi xác nhận; không ghi đè lịch sử chính thức. Dùng Bảo vệ bộ nhớ nếu có hỗ trợ, và thường xuyên xuất JSON. Dữ liệu chỉ nằm trên thiết bị, không được bảo đảm khi xóa dữ liệu trang web, mất máy hoặc tắt đột ngột trước khi ghi xong. Cần mở EREPORT OFFLINE khi có Internet để cập nhật tài nguyên V5.0.
+
 ## V4.9 – Thao tác nhanh theo nghiệp vụ
 
 BTGĐ chọn bước cần thực hiện, mở Nhập liệu phòng hoặc Tùy chọn xuất / lịch sử khi cần. Viber chọn ngày, xuất ảnh và sao chép nội dung. Ca trực điền đủ dữ liệu và xác nhận; dùng nút ở cuối để lưu/Word/ảnh nhanh hoặc Xem & xuất thêm để mở PNG đầy đủ và JSON. EREPORT tải lịch, chọn chuyến/mẫu; chỉ tạo thủ công nếu thiếu chuyến. Kho dữ liệu ưu tiên Xuất JSON ngay; quyền ghi, lịch sao lưu, truy soát và khôi phục giữ nguyên. Không thay đổi quy trình, quyền hoặc mẫu xuất.

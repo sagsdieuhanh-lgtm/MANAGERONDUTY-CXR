@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v409/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v500/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -70,3 +70,6 @@ eqRoute({arrival_route:'TBA',departure_route:'SGN-HAN'},'fsags423',{});
 eqRoute({},'fsags421',{});
 assert.deepEqual(JSON.parse(JSON.stringify(routeApi.fillMissingRoutes({route1:'DAD',route3:'',h5Start:'12:00'},pair,'fsags423'))),{route1:'DAD',route2:'CXR',route3:'',h5Start:'12:00'});
 console.log('PASS V4.8 route auto-fill for all seven forms, one-way/missing legs, preserved existing fields');
+
+assert.match(js,/function writeDraft\(/);assert.match(js,/durability:'strict'/);assert.match(js,/t\.oncomplete=resolve/);assert.match(js,/st\.put\(item\.session,sessionKey\(item\.uid\)\)/);assert.match(js,/\.slice\(0,3\);st\.put\(points,rk\)/);assert.match(js,/dialog\.addEventListener\('input',capture\)/);assert.match(js,/root\.addEventListener\('pagehide',lifecycleSave\)/);assert.match(js,/function resumeSession\(/);
+console.log('PASS V5.0 local transactional autosave, session recovery and bounded recovery ring');
