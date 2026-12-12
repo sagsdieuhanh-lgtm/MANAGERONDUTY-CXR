@@ -10,7 +10,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
 (async()=>{
  const b=await chromium.launch({headless:true,args:['--no-sandbox'],executablePath:process.env.CHROME_BIN||'/usr/bin/google-chrome'});
  try{
- const page=await b.newPage();await page.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body>Local isolated mock</body>'}));await page.goto(manager);
+ const page=await b.newPage();await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><body>Local isolated mock</body>'}));await page.goto(manager);
  await page.addScriptTag({content:read('v510-fds-targets.js')});
  await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
  await page.addScriptTag({content:read('fds-extension/worker.js')});
@@ -46,9 +46,10 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  const scripts='<script>'+read('fds-extension/targets.js')+'</script><script>'+read('fds-extension/fds.js')+'</script>';
  const list=status=>'<button>departure</button><input value="12-Dec-2026"><table><tr><th>Flight No.</th><th>C.OFF</th><th>Route</th><th>Reg.</th><th>File</th><th>Status</th></tr><tr><td>TW038</td><td>0035+</td><td>CXR-TAE</td><td>HL8379</td><td><a href="'+detail+'">PDF</a></td><td>'+status+'</td></tr></table>';
  let existing=true;
- await p.route('**/*',r=>r.fulfill({contentType:'text/html',body:'<!doctype html><body>'+(r.request().url()===detail?'<h1>TW038 / 13 Dec 2026</h1><div><span>CR</span><button>UpLoad</button><input id="crFile" type="file"></div><div><span>GD</span><button>UpLoad</button><input id="otherFile" type="file"></div>':list(existing?'Thiếu: LS':'Thiếu: GD,CR.'))+scripts+'</body>'}));
+ await p.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><body>'+(r.request().url()===detail?'<h1>TW038 / 13 Dec 2026</h1><div><span>CR</span><button>UpLoad</button><input id="crFile" type="file"></div><div><span>GD</span><button>UpLoad</button><input id="otherFile" type="file"></div>':list(existing?'Thiếu: LS':'Thiếu: GD,CR.'))+scripts+'</body>'}));
+ p.on('pageerror',e=>console.error('FDS mock page error:',e.message));
  p.on('dialog',d=>d.accept());
- await p.goto(base);await p.getByRole('button',{name:'ĐỐI CHIẾU DEP → CR',exact:true}).click();await p.getByText('CR không được xác nhận đang thiếu.',{exact:false}).waitFor();assert.equal(p.url(),base);
+ await p.goto(base);await p.locator('#sags-fds-assistant').waitFor();await p.getByRole('button',{name:'ĐỐI CHIẾU DEP → CR',exact:true}).click();await p.getByText('CR không được xác nhận đang thiếu.',{exact:false}).waitFor();assert.equal(p.url(),base);
  existing=false;await p.reload();await p.getByRole('button',{name:'ĐỐI CHIẾU DEP → CR',exact:true}).click();await p.waitForURL(detail);
  await p.getByRole('button',{name:'GỬI PDF VÀO CR',exact:true}).click();
  await p.waitForFunction(()=>document.querySelector('#crFile').files.length===1);
