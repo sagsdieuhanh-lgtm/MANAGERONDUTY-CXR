@@ -212,3 +212,17 @@
  html body .er386 .er409-backup-actions .er409-export-primary{grid-column:1/-1}
  html body .er386 .er401-date-tools>label{order:-2}
 }
+
+/* V5.0: durable save status and compact recovery controls. */
+.er500-save-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:8px;border:1px solid #cbdde5;background:#f4f8fa;border-radius:9px;margin:6px 0}
+.er500-save-line>span,.er500-popup-status{font-size:12px;font-weight:750;color:#496579;flex:1 1 160px}
+.er500-save-line button{font-size:12px!important;min-height:36px!important}
+.er500-save-line [data-phase="saved"],.er500-popup-status[data-phase="saved"]{color:#166534!important}
+.er500-save-line [data-phase="pending"],.er500-popup-status[data-phase="pending"]{color:#925600!important}
+.er500-save-line [data-phase="error"],.er500-popup-status[data-phase="error"]{color:#b42318!important}
+.er500-save-line:not(:has([data-phase="error"])) .er500-retry{display:none!important}
+.er500-durability{flex:1 1 100%;font-size:11px;color:#526b7c}
+.er500-storage{font-size:12px!important}
+.er500-recovery>button{display:block;width:100%;margin:6px 0}
+@media screen and (max-width:767px){.er500-save-line{padding:6px;gap:5px}.er500-save-line>span{font-size:11px}.er500-save-line button{min-height:36px!important}.er500-popup-status{display:block;margin:6px 0}}
+@media print{.er500-save-line,.er500-popup-status,.er500-durability,.er500-storage{display:none!important}}
