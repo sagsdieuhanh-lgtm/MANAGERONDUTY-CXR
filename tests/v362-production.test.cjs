@@ -19,6 +19,8 @@ const domesticFlight=(i,pax,type='')=>({departure:'VJ'+i,departure_route:'CXR-HA
 const missing=api.summarize({flights:[domesticFlight(1,null),domesticFlight(2,null),domesticFlight(3,null,'CGO'),domesticFlight(4,null,'FERRY')]});
 const m=api.bookingMetrics(missing,date);assert.equal(m.count,2);assert.equal(m.missing,2);assert.equal(m.mean,seq[0]);assert.equal(m.total,2*seq[0]);assert.equal(m.load,rates[0]);assert.ok(m.estimated);
 assert.ok(api.bookingText(missing,date).includes('~'+seq[0]+' khách/chuyến'));assert.ok(api.bookingText(missing,date).includes('load ~'));
+assert.ok(!/tham chiếu|ước lượng|235 ghế|khoảng/i.test(api.bookingText(missing,date)));
+assert.equal(api.bookingNote(missing),'');
 const mix=api.summarize({flights:[domesticFlight(1,150),domesticFlight(2,null)]});
 assert.equal(api.bookingMetrics(mix,date).total,150+seq[0]);
 assert.equal(api.bookingMetrics(mix,date,{pax:'201',load:'86.5'}).mean,201);
