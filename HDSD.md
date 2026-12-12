@@ -1,3 +1,7 @@
+## V5.2 – Tùy chọn số khách và load trên ảnh Viber
+
+Mở báo cáo Viber, chọn ngày khai thác. Nếu không cần nhập tay, bấm XUẤT ẢNH PNG ngay. Khi có số liệu, mở Khách trung bình / Load, nhập số khách/chuyến hoặc phần trăm hoặc cả hai. Xóa giá trị để trở về tự tính. Giá trị nhập tay được giữ theo ngày/tài khoản, và xuất đúng số đã nhập. Nếu để trống, hệ thống ưu tiên PAX nguồn; phần thiếu sử dụng ước lượng theo ngày, load tham chiếu 235 ghế/chuyến, ký hiệu ~ trên ảnh. Không tính chuyến CGO/FERRY vào trung bình. Giá trị tự tính không phải booking/config đã xác nhận.
+
 ## V5.0 – Tự lưu và khôi phục EREPORT
 
 Nhập liệu như hiện tại; popup tự lưu, Lưu ô xác nhận, Hủy khôi phục nội dung trước khi mở. Chỉ rời ứng dụng sau khi thấy ĐÃ LƯU TRÊN MÁY. Nếu báo lỗi, bấm Thử lưu lại. Mở lại EREPORT để tiếp tục ngày/chuyến/mẫu gần nhất. Điểm khôi phục cho phép xem các thời điểm đã lưu và khôi phục sau khi xác nhận; không ghi đè lịch sử chính thức. Dùng Bảo vệ bộ nhớ nếu có hỗ trợ, và thường xuyên xuất JSON. Dữ liệu chỉ nằm trên thiết bị, không được bảo đảm khi xóa dữ liệu trang web, mất máy hoặc tắt đột ngột trước khi ghi xong. Cần mở EREPORT OFFLINE khi có Internet để cập nhật tài nguyên V5.0.
