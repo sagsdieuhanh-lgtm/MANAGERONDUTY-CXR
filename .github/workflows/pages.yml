@@ -24,7 +24,7 @@ jobs:
         run: |
           for f in ./*.js fds-extension/*.js; do node --check "$f"; done
           fail=0
-          for test in tests/manager-root.test.cjs tests/v301-unified-sidebar.test.cjs tests/v339-festive-layout.test.cjs tests/v303-direct-register.test.cjs tests/v304-shuttle-input.test.cjs tests/v305-shuttle-chronology.test.cjs tests/v306-shuttle-vehicle-recommendations.test.cjs tests/v307-shuttle-compact-order.test.cjs tests/v308-shuttle-eight-staff-vehicles.test.cjs tests/v309-shuttle-export-coach-banner.test.cjs tests/v310-shuttle-capacity-match.test.cjs tests/v311-report-shuttle-simple.test.cjs tests/v312-pvhk-report-language.test.cjs tests/v313-report-pdf-portrait.test.cjs tests/v314-report-staff-visibility.test.cjs tests/v315-staff-count-only-report.test.cjs tests/v316-l2-report-complete.test.cjs tests/v317-compact-pvsd-staff.test.cjs tests/v318-shift-staff-cells.test.cjs tests/v319-headcount-editorial-accounts.test.cjs tests/v320-real-pvhk-pvsd-roster.test.cjs tests/v320-cargo-direction-units.test.cjs tests/v321-executive-report-three-days.test.cjs tests/v322-compact-charter-a4.test.cjs tests/v29-office-export.test.cjs tests/v212-personnel-human-report.test.cjs tests/v213-shuttle-reasons.test.cjs tests/v216-shuttle-export.test.cjs tests/v217-second-forecast.test.cjs tests/v218-shuttle-l2-report.test.cjs tests/v219-peak-capacity.test.cjs tests/v220-friendly-ui.test.cjs tests/v221-shuttle-planner.test.cjs tests/v222-shuttle-layout.test.cjs tests/v223-daily-brief.test.cjs tests/v224-staff-ui.test.cjs tests/v225-role-permissions.test.cjs tests/v227-shuttle-seven-fixed.test.cjs tests/v349-shuttle-festive.test.cjs tests/v354-report-history.test.cjs tests/v362-production.test.cjs tests/quick-shift-report-v322.test.cjs tests/v371-ereport.test.cjs tests/v377-self-service.test.cjs tests/v378-admin.test.cjs tests/v510-fds-targets.test.cjs; do
+          for test in tests/manager-root.test.cjs tests/v301-unified-sidebar.test.cjs tests/v339-festive-layout.test.cjs tests/v303-direct-register.test.cjs tests/v304-shuttle-input.test.cjs tests/v305-shuttle-chronology.test.cjs tests/v306-shuttle-vehicle-recommendations.test.cjs tests/v307-shuttle-compact-order.test.cjs tests/v308-shuttle-eight-staff-vehicles.test.cjs tests/v309-shuttle-export-coach-banner.test.cjs tests/v310-shuttle-capacity-match.test.cjs tests/v311-report-shuttle-simple.test.cjs tests/v312-pvhk-report-language.test.cjs tests/v313-report-pdf-portrait.test.cjs tests/v314-report-staff-visibility.test.cjs tests/v315-staff-count-only-report.test.cjs tests/v316-l2-report-complete.test.cjs tests/v317-compact-pvsd-staff.test.cjs tests/v318-shift-staff-cells.test.cjs tests/v319-headcount-editorial-accounts.test.cjs tests/v320-real-pvhk-pvsd-roster.test.cjs tests/v320-cargo-direction-units.test.cjs tests/v321-executive-report-three-days.test.cjs tests/v322-compact-charter-a4.test.cjs tests/v29-office-export.test.cjs tests/v212-personnel-human-report.test.cjs tests/v213-shuttle-reasons.test.cjs tests/v216-shuttle-export.test.cjs tests/v217-second-forecast.test.cjs tests/v218-shuttle-l2-report.test.cjs tests/v219-peak-capacity.test.cjs tests/v220-friendly-ui.test.cjs tests/v221-shuttle-planner.test.cjs tests/v222-shuttle-layout.test.cjs tests/v223-daily-brief.test.cjs tests/v224-staff-ui.test.cjs tests/v225-role-permissions.test.cjs tests/v227-shuttle-seven-fixed.test.cjs tests/v349-shuttle-festive.test.cjs tests/v354-report-history.test.cjs tests/v362-production.test.cjs tests/quick-shift-report-v322.test.cjs tests/v371-ereport.test.cjs tests/v377-self-service.test.cjs tests/v378-admin.test.cjs tests/v510-fds-targets.test.cjs tests/v570-release.test.cjs; do
             echo "::group::$test"
             if node "$test"; then echo "PASS: $test"; else echo "::error title=Regression failed::$test"; fail=$((fail+1)); fi
             echo "::endgroup::"
@@ -66,6 +66,7 @@ jobs:
           cp -r ereport-offline _site/ereport-offline
           (cd fds-extension && zip -q -r ../_site/SAGS-FDS-UPLOAD.zip .)
           test -s _site/SAGS-FDS-UPLOAD.zip
+          node scripts/release-build.cjs _site
           cp -r rns _site/rns
           test -s _site/rns/library.js
           test ! -e _site/rns/readsign.js
@@ -114,3 +115,9 @@ jobs:
     environment: github-pages
     steps:
       - uses: actions/deploy-pages@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify published HTML, release metadata and versioned FDS ZIP
+        run: node scripts/release-verify.cjs
