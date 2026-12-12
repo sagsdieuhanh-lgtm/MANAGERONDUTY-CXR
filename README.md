@@ -1,3 +1,10 @@
+## V5.1 – FDS ARR / DEP · bản tích hợp thử nghiệm trên PC
+
+- PDF xuất từ EREPORT vẫn tải xuống bình thường. Người dùng PC có thể bật FDS trong biểu mẫu, cài tiện ích Chrome/Edge và đưa cùng PDF vào hai đích ARR/DEP nếu chuyến có đủ dữ liệu. Dùng ngày khai thác để lọc, ngày thực tế theo STA/STD và +1 để đối chiếu tiêu đề; không suy đoán ngày chuyến thủ công qua đêm.
+- Tiện ích lưu PDF và tác vụ trên trình duyệt PC, không lưu mật khẩu, không gửi PDF qua Supabase. Chỉ hoạt động trên hai đường dẫn Manager và FDS đã cấu hình; chỉ dùng profile Chrome/Edge do nhân viên kiểm soát.
+- Vì FDS nội bộ chưa kiểm chứng HTML thực tế, bản này là chế độ hỗ trợ có xác nhận: chọn ARRIVAL/DEPARTURE và ngày trên FDS, lọc số chuyến, bấm đối chiếu trong tiện ích; xác nhận đúng hồ sơ và gửi vào CR nếu trường file được nhận diện duy nhất và CR đang thiếu. Sau khi gửi, kiểm tra file thực tế rồi xác nhận. Không tự ghi đè CR, không tự thử lại nếu kết quả chưa rõ. Nếu giao diện FDS không khớp, dừng và tiếp tục upload thủ công bằng PDF đã tải.
+- Hàng đợi độc lập ARR/DEP, khử trùng theo SHA-256 và định danh đích, file tối đa 24 MB. Không tự động ghi nhận thành công chỉ vì đã kích hoạt trường file. Tiện ích và các bài kiểm thử mô phỏng không chứng minh việc upload trên FDS thật đã thành công.
+
 ## V5.0 – EREPORT chống mất dữ liệu
 
 - Tự lưu khi nhập nhanh và nhập trên popup biểu mẫu (chữ ký lưu sau mỗi nét hoàn tất). Chỉ báo ĐÃ LƯU TRÊN MÁY khi giao dịch IndexedDB hoàn tất; lỗi lưu có nút thử lại. Hủy popup khôi phục giá trị trước khi mở.
