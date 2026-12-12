@@ -12,7 +12,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  try{
  const page=await b.newPage();await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><body>Local isolated mock</body>'}));await page.goto(manager);
  await page.addScriptTag({content:read('v510-fds-targets.js')});
- await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
+ await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__autoTabs=[];window.chrome.tabs={create:async opts=>{window.__autoTabs.push(opts);return {id:2}},update:async(id,opts)=>{window.__autoTabs.push({id,...opts});return {id}},get:async id=>({id})};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
  await page.addScriptTag({content:read('fds-extension/worker.js')});
  const result=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=1)=>window.__fdsSend(m,{url,tab:{id:tab}});
@@ -35,6 +35,32 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  },{source,pdf,manager,base,detail});
  assert.equal(result.bad.ok,false);assert.equal(result.first.count,2);assert.equal(result.duplicate.count,2);assert.equal(result.jobs.length,2);
  assert.equal(result.wrong.ok,false);assert.equal(result.existing.ok,false);assert.equal(result.review.ok,true);assert.equal(result.wrongClaim.ok,false);assert.equal(result.claim.base64,pdf);assert.equal(result.retry.ok,false);assert.equal(result.falseVerify.ok,false);assert.equal(result.verified.ok,true);assert.equal(result.jobs.find(j=>j.target.kind==='ARR').state,'pending');
+ // Automatic worker path: one opened tab, exact heading and file, one claim, sequential ARR/DEP.
+ const auto=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
+  const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
+  const payload={base64:btoa(atob(pdf)+'%AUTO'),filename:'42.1_AUTO_TEST.pdf',flight:source,form:'42.1',auto:true};
+  const start=await send({op:'enqueue',payload},manager,1),duplicate=await send({op:'enqueue',payload},manager,1);
+  const ctx=await send({op:'autoContext'},base),j=ctx.job;
+  const unrelated=await send({op:'autoContext'},base,99);
+  const phase=(from,to)=>send({op:'autoPhase',id:j.id,from,to},base);
+  const invalid=await phase('mode','detail');
+  await phase('mode','filter');await phase('filter','match');
+  const review=await send({op:'review',id:j.id,url:detail,row:j.target,status:'Thiếu: CR'},base);
+  await phase('match','detail');
+  const h=j.target.flight+' / '+window.SagsFdsV51.dateLabel(j.target.date);
+  const early=await send({op:'autoVerify',id:j.id,heading:h,filename:j.filename},detail);
+  const claim=await send({op:'claim',id:j.id,heading:h},detail);
+  const repeat=await send({op:'claim',id:j.id,heading:h},detail);
+  await send({op:'autoPhase',id:j.id,from:'detail',to:'verify'},detail);
+  const wrongName=await send({op:'autoVerify',id:j.id,heading:h,filename:'WRONG.pdf'},detail);
+  const verified=await send({op:'autoVerify',id:j.id,heading:h,filename:j.filename},detail);
+  const next=await send({op:'autoNext',id:j.id},detail),dep=await send({op:'autoContext'},base);
+  await send({op:'autoStop',id:dep.job.id,reason:'Test: unknown DOM'},base);
+  const stopped=await send({op:'autoContext'},base);
+  return {start,duplicate,ctx,unrelated,invalid,review,early,claim,repeat,wrongName,verified,next,dep,stopped,tabs:window.__autoTabs};
+ },{source,pdf,manager,base,detail});
+ assert.equal(auto.start.auto.started,true);assert.equal(auto.duplicate.auto.started,false);assert.deepEqual(auto.tabs,[{url:'about:blank',active:true},{id:2,url:base}]);
+ assert.equal(auto.ctx.job.target.kind,'ARR');assert.equal(auto.unrelated.job,null);assert.equal(auto.invalid.ok,false);assert.equal(auto.review.ok,true);assert.equal(auto.early.ok,false);assert.equal(auto.claim.ok,true);assert.equal(auto.repeat.ok,false);assert.equal(auto.wrongName.ok,false);assert.equal(auto.verified.job.state,'verified');assert.equal(auto.next.done,false);assert.equal(auto.dep.job.target.kind,'DEP');assert.equal(auto.stopped.job,null);
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];
@@ -55,6 +81,32 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  await p.waitForFunction(()=>document.querySelector('#crFile').files.length===1);
  assert.equal(await p.locator('#crFile').evaluate(n=>n.files[0].name),'42.1_TEST.pdf');assert.equal(await p.locator('#otherFile').evaluate(n=>n.files.length),0);
  await p.getByRole('button',{name:'TÔI ĐÃ ĐỐI CHIẾU FILE CR',exact:true}).click();await p.getByText('Đã ghi nhận xác nhận của nhân viên.',{exact:true}).waitFor();
- console.log('PASS V5.1 isolated Chromium: persistent local queue, duplicate guard, wrong target rejected, exact CR file only, independent ARR/DEP, manual receipt');
+ // Full automatic adapter: no clicks from the operator, exact filter fields, CR only,
+ // explicit filename appears in CR after reload. No request ever goes to a live site.
+ const p2=await b.newPage();
+ const autoJob={...job,id:'auto-synthetic',filename:'42.1_AUTO_TEST.pdf'};
+ await p2.addInitScript(({job,pdf,detail})=>{
+  const save=(k,v)=>sessionStorage.setItem(k,JSON.stringify(v)),load=(k,v)=>JSON.parse(sessionStorage.getItem(k)||JSON.stringify(v));
+  window.chrome=window.chrome||{};window.chrome.runtime={sendMessage:async m=>{
+   const j=load('auto-job',job),phase=load('auto-phase','mode');
+   if(m.op==='autoContext')return {ok:true,job:j,phase};
+   if(m.op==='autoPhase'){if(m.from!==phase)return {ok:false,error:'Wrong phase'};save('auto-phase',m.to);return {ok:true}}
+   if(m.op==='review'){if(m.row.flight!==j.target.flight||m.row.date!==j.target.date||m.status!=='Thiếu: CR')return {ok:false,error:'Wrong row'};return {ok:true,url:detail}}
+   if(m.op==='claim'){if(j.state!=='pending')return {ok:false,error:'Duplicate'};j.state='submitted';save('auto-job',j);save('claims',load('claims',0)+1);return {ok:true,base64:pdf,filename:j.filename}}
+   if(m.op==='autoVerify'){if(phase!=='verify'||j.state!=='submitted'||m.filename!==j.filename||load('uploaded','')!==m.filename)return {ok:false,error:'Not verified'};j.state='verified';save('auto-job',j);return {ok:true,job:j}}
+   if(m.op==='autoNext')return {ok:true,done:true};
+   if(m.op==='autoStop'){save('stop',m.reason);return {ok:true}}
+   return {ok:false,error:'mock unexpected request'}
+  }};
+ },{job:autoJob,pdf,detail});
+ const autoList='<button id="arrivalMode">ARRIVAL</button><button id="departureMode">DEPARTURE</button><label for="date">Date</label><input id="date" value="11-Dec-2026"><label for="flightNo">FlightNo</label><input id="flightNo"><button id="refresh">Refresh</button><div id="results"></div><script>let mode="";arrivalMode.onclick=()=>mode="ARR";departureMode.onclick=()=>mode="DEP";refresh.onclick=()=>{if(mode!=="DEP"||date.value!=="12-Dec-2026"||flightNo.value!=="TW038")return;sessionStorage.setItem("filterOK","yes");results.innerHTML='+JSON.stringify('<table><tr><th>Flight No.</th><th>C.OFF</th><th>Route</th><th>Reg.</th><th>File</th><th>Status</th></tr><tr><td>TW038</td><td>0035+</td><td>CXR-TAE</td><td>HL8379</td><td><a href="'+detail+'">PDF</a></td><td>Thiếu: CR</td></tr></table>')+'};</script>';
+ const autoDetail='<h1>TW038 / 13 Dec 2026</h1><div id="cr"><span>CR</span><button>UpLoad</button><input id="crFile" type="file"><div id="receipt"></div></div><div><span>GD</span><button>UpLoad</button><input id="otherFile" type="file"></div><script>function showReceipt(){let v=JSON.parse(sessionStorage.getItem("uploaded")||"null");if(v){let a=document.createElement("a");a.href="#saved";a.textContent=v;receipt.replaceChildren(a)}}showReceipt();crFile.onchange=()=>{sessionStorage.setItem("uploaded",JSON.stringify(crFile.files[0].name));sessionStorage.setItem("otherCount",String(otherFile.files.length));showReceipt()};</script>';
+ await p2.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><body>'+(r.request().url()===detail?autoDetail:autoList)+scripts+'</body>'}));
+ let dialogs=0;p2.on('dialog',d=>{dialogs++;d.dismiss()});
+ await p2.goto(base);
+ await p2.getByText('AUTO FDS: đã xác minh toàn bộ đích.',{exact:true}).waitFor({timeout:45000});
+ assert.equal(dialogs,0);assert.equal(await p2.evaluate(()=>sessionStorage.getItem('filterOK')),'yes');assert.equal(await p2.evaluate(()=>JSON.parse(sessionStorage.getItem('claims'))),1);assert.equal(await p2.evaluate(()=>JSON.parse(sessionStorage.getItem('uploaded'))),autoJob.filename);assert.equal(await p2.evaluate(()=>sessionStorage.getItem('otherCount')),'0');assert.equal(await p2.evaluate(()=>JSON.parse(sessionStorage.getItem('auto-job')).state),'verified');
+ await p2.close();
+ console.log('PASS FDS isolated Chromium: opt-in automatic tab, strict filter, one claim, exact CR file persisted after reload, sequential ARR/DEP, assisted fallback.');
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
