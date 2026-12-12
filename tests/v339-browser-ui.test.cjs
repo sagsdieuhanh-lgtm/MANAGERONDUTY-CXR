@@ -125,6 +125,9 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      simulated=await page.evaluate(async()=>{
        me={id:'synthetic-ui-test',email:'qa@example.invalid',app_metadata:{}};
        unit='ADMIN';
+       document.getElementById('sessionLabel').textContent='QA UI – ADMIN';
+       document.getElementById('signout').classList.remove('hidden');
+       window.SagsManagerPasskey?.show();
        document.getElementById('authpanel').classList.add('hidden');
        document.getElementById('app').classList.remove('hidden');
        const legacyBefore=[...document.querySelectorAll('#managerCompat > *')].filter(x=>x.getClientRects().length).length;
@@ -141,6 +144,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          outer:bounds(outer),shell:bounds(shell),
          winWidth:window.innerWidth,docWidth:document.documentElement.scrollWidth,
          heroImage:hero?getComputedStyle(hero).backgroundImage:'',
+         heroVisible:hero?getComputedStyle(hero).display!=='none':false,
          heroOldBrand:hero?.querySelector('small')?getComputedStyle(hero.querySelector('small')).display:'none',
          headlineRepeat:hero?.querySelector('h2 span')?getComputedStyle(hero.querySelector('h2 span')).display:'none'
        };
@@ -153,10 +157,13 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      if(!simulated.outer||Math.abs(simulated.outer.width-width)>3)
        problems.push('Application outer layout still constrained by 1680px cap: '+JSON.stringify(simulated.outer));
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
-     if(!simulated.heroImage.includes('banner.webp'))
-       problems.push('Old SAGS-marked aircraft photo still used as home hero: '+simulated.heroImage);
-     if(simulated.heroOldBrand!=='none'||simulated.headlineRepeat!=='none')
-       problems.push('Duplicate SAGS/holiday text still overlaid on image');
+     if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');
+     assert.equal(await page.locator('.v407-module').count(),9,'ADMIN sees nine available modules');
+     assert.equal(await page.locator('#managerAccountDialog').isVisible(),false,'Account actions stay closed');
+     assert.equal(await page.locator('#signout').isVisible(),false,'Logout does not occupy header');
+     assert.equal(await page.locator('#managerSecurity').isVisible(),false,'Passkey does not occupy header');
+     await page.locator('#managerAccountOpen').click();assert.ok(await page.locator('#managerAccountDialog').isVisible());assert.ok(await page.locator('#signout').isVisible());assert.ok(await page.locator('#managerSecurity').isVisible());await page.locator('#managerAccountClose').click();
+     if(width<=767){const m=await page.evaluate(()=>({h:document.querySelector('body>header').getBoundingClientRect().height,home:document.querySelector('.v407-module').getBoundingClientRect().top,bar:getComputedStyle(document.querySelector('.v407-bottom-nav')).position}));assert.ok(m.h<=76&&m.home<245&&m.bar==='fixed','Compact mobile shell '+JSON.stringify(m));}
      assert.equal(await page.locator('#v300Root .v300-logo img').count(),0,'Sidebar must not duplicate logo');
      // Test the production screen in both theme states, not only the preview fixture.
      for(const expected of [true,false,true]){
@@ -186,6 +193,17 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=3,'Mobile route overflow '+route+' '+overflow);
        }
        console.log('PASS mobile actual routes at '+width+'px: EREPORT, Viber, quick shift, shuttle, RNS, admin, BTGD');
+     }
+     if(label==='phone'){
+       const matrix=[['DH',['viber-report'],false,['viber-report']],['PVHK',['report','shuttle'],false,['report','shuttle']],['VIEWER',['analysis'],true,['analysis','read-sign']],['VIEWER',[],false,[]],['RNS_ONLY',[],true,['read-sign']]];
+       for(const [role,grants,rns,expected] of matrix){
+         await page.evaluate(({role,grants,rns})=>{unit=role;managerReportPermissions=grants;managerRnsAllowed=rns;document.getElementById('sessionLabel').textContent='QA quyền – '+role;if(role==='RNS_ONLY')window.SagsWorkspaceV300.mountRnsOnly();else window.SagsWorkspaceV300.mount();},{role,grants,rns});
+         const visible=await page.locator('.v407-module').evaluateAll(xs=>xs.map(x=>x.dataset.v300Route));assert.deepEqual(visible,expected,role+' home permissions');
+         assert.equal(await page.locator('#v300Nav [data-v300-route="admin"]').count(),0);
+         await page.evaluate(()=>window.SagsWorkspaceV300.go('admin'));assert.equal(await page.locator('.v407-home-page').count(),1,'Denied direct route remains on home');
+         assert.ok(await page.locator('#managerAccountOpen').isVisible());assert.ok(!(await page.locator('#signout').isVisible()));
+       }
+       console.log('PASS unified home and account menu for isolated grants and RNS-only, denied route stays inaccessible');
      }
      const returned=await page.evaluate(()=>{
        me=null;
