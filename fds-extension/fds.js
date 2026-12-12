@@ -49,9 +49,11 @@
   const labels=[...document.querySelectorAll('td,div,span,b,strong,label,a')].filter(n=>!host.contains(n)&&visible(n)&&trim(n.textContent).toUpperCase()==='CR');
   const candidates=new Set();
   for(const label of labels){let n=label;for(let i=0;i<5&&n&&n!==document.body;i++,n=n.parentElement){
-    const words=trim(n.innerText||n.textContent).toUpperCase();
-    if(!/\bUPLOAD\b/.test(words))continue;
-    if(/\b(?:GD|LS|PM|CM|OD|PNL|ADL|FL)\b/.test(words))break;
+    // Read individual labels and controls: adjacent inline nodes can concatenate as CRUpLoad.
+    const markers=[...n.querySelectorAll('td,div,span,b,strong,label,a')].map(x=>trim(x.textContent).toUpperCase());
+    if(markers.some(x=>/^(GD|LS|PM|CM|OD|PNL|ADL|FL)$/.test(x)))break;
+    const uploads=[...n.querySelectorAll('button,a,label,input[type=button],input[type=submit]')].filter(x=>visible(x)&&trim(x.value||x.textContent).toUpperCase()==='UPLOAD');
+    if(uploads.length!==1)continue;
     const files=[...n.querySelectorAll('input[type=file]:not([disabled])')];
     if(files.length===1){candidates.add(files[0]);break}if(files.length>1)break;
     for(const l of n.querySelectorAll('label[for]')){if(!/UPLOAD/i.test(trim(l.textContent)))continue;const x=document.getElementById(l.htmlFor);if(x?.type==='file'&&!x.disabled)candidates.add(x)}
