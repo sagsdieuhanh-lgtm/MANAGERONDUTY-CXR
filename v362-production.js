@@ -66,11 +66,11 @@
   if(stats.domPassengerCount===0)return '- Booking các chuyến bay QN đi: không có chuyến chở khách.';
   const m=bookingMetrics(stats,day,raw);
   if(!m)return '- Booking các chuyến bay QN đi: chưa đủ dữ liệu.';
-  const avg=(m.estimated?'~':'')+m.mean;
-  const load=m.load===null?'':', load '+(m.manualLoad?'':'~')+m.load.toFixed(1).replace('.',',')+'%'+(m.manualLoad?'':' (tham chiếu '+referenceSeats+' ghế/chuyến)');
-  return '- Booking QN đi trung bình '+avg+' khách/chuyến'+load+'.';
+  const avg=m.mean;
+  const load=m.load===null?'—':String(m.load).replace('.',',');
+  return '- Booking các chuyến bay QN đi trung bình '+avg+' khách/chuyến, tương ứng load khách khoảng '+load+'% config.';
  }
- function bookingNote(stats){return n(stats.domPassengerCount)&&stats.domPassengerCount>0?'~: ước lượng; load tự tính theo mốc tham chiếu 235 ghế/chuyến.':''}
+ function bookingNote(){return ''}
  function movementText(now,prev,day){
   const delta=diff(now.d,prev?.d),prior=fmt(dateshift(day,-1)).slice(0,5);
   return delta===null?'- Chưa có dữ liệu ngày '+prior+' để so sánh.':delta===0?'- Tổng số chuyến bay không đổi so với hôm nay '+prior+'.':'- Tổng số chuyến bay '+(delta>0?'tăng ':'giảm ')+Math.abs(delta)+' chuyến so với hôm nay '+prior+'.';
@@ -194,8 +194,7 @@
   text('Các đơn vị sắp xếp nhân sự đảm bảo phục vụ bay.',3,y+246,15,true);
   const gaps=report.history.filter(x=>!x.stats).map(x=>fmt(x.date).slice(0,5));
   const notes=[now.unknown?'—: thiếu căn cứ phân loại chuyến theo nhóm hãng/charter.':'',gaps.length?'Thiếu lịch sử: '+gaps.join(', ')+'.':''].filter(Boolean).join(' ');
-  const bookingStatus=bookingNote(now);
-  if(notes)text(notes,3,y+(bookingStatus?279:265),11,false,'left','#9C231C',W-6);
+  if(notes)text(notes,3,y+265,11,false,'left','#9C231C',W-6);
   return cv;
  }
  async function exportImage(db,day,stillCurrent=()=>true,overrides={}){

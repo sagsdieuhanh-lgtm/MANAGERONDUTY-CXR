@@ -1,0 +1,41 @@
+{
+  "manifest_version": 3,
+  "name": "SAGS FDS Upload · ARR & DEP",
+  "version": "1.0.0",
+  "description": "Hàng đợi PDF EREPORT trên PC, kiểm tra ARR/DEP và CR, không lưu mật khẩu.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://web.sagscxr.vn/FDS/FileDoc/*",
+    "https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "SAGS FDS · Hàng đợi",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://web.sagscxr.vn/FDS/FileDoc/*"
+      ],
+      "js": [
+        "targets.js",
+        "fds.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

@@ -1,7 +1,26 @@
+## V5.3 – Ảnh Viber gọn đúng mẫu
+
+Giữ nguyên câu trên mẫu ảnh: “- Booking các chuyến bay QN đi trung bình 214 khách/chuyến, tương ứng load khách khoảng 93% config.” Chỉ thay hai số theo dữ liệu/tùy chọn hiện tại; không thêm dấu ~, chữ tham chiếu hoặc ghi chú trên ảnh. Nếu load không tính được, hiển thị dấu — thay số, không suy đoán. Công thức, dữ liệu và tùy chọn nhập tay giữ nguyên.
+
+## V5.3 – Seri BBBT ngắn
+
+Biên bản mới dùng `SAGS-CXR 123456789` (9 chữ số), cấp offline và kiểm tra trùng trong cùng kho dữ liệu trình duyệt, giữ nguyên seri của hồ sơ đã lưu. Chưa có bộ cấp seri tập trung, vì vậy không thể bảo đảm không trùng giữa các thiết bị độc lập. Không dùng seri ngắn làm khóa hồ sơ; định danh nội bộ UUID giữ nguyên.
+
+## V5.3 – EREPORT chữ IN HOA
+
+Mọi nội dung chữ nhập mới trên biểu mẫu, nhập nhanh, BBBT và tạo chuyến thủ công được chuyển thành chữ hoa có dấu ngay khi nhập hoặc dán, lưu đúng chữ hoa và xuất PDF như hiển thị. Không đổi giờ, số, ảnh, chữ ký, dấu kiểm hay dữ liệu hồ sơ đã lưu trước đó. Hỗ trợ nhập tiếng Việt qua IME; không chuyển đổi trong lúc đang ghép ký tự. Bản cộng dồn gồm Viber V5.2 và tiện ích FDS V5.1 có xác nhận, chưa kiểm chứng FDS thật.
+
 ## V5.2 – Báo cáo Viber: khách trung bình / load
 
-- Hai ô tùy chọn, theo tài khoản và ngày khai thác trên thiết bị. Nhập tay thì dùng đúng số nhập; bỏ trống thì tự tính. Khi thiếu PAX nguồn, phần thiếu lấy tham chiếu theo chu kỳ 21 ngày (190–210 khách/chuyến, tương ứng khoảng 80–90% trên mốc 235 ghế/chuyến), ổn định khi xuất lại cùng ngày; dữ liệu nguồn vẫn được ưu tiên. Không tính CGO/FERRY. Mốc 235 chỉ là giả định kế hoạch, không phải config thực tế; ảnh đánh dấu phần tự ước lượng bằng ~, không thêm dòng thuyết minh. Load nhập tay từ 0–100% và khách nhập tay không bị ép vào khoảng tham chiếu.
-- Giữ nguyên bố cục và các phần so sánh lịch bay, không sửa Supabase hoặc EREPORT. Bản này phát hành độc lập từ V5.0; nhánh tích hợp FDS V5.1 vẫn cần kiểm thử riêng.
+- Hai ô tùy chọn, theo tài khoản và ngày khai thác trên thiết bị. Nhập tay thì dùng đúng số nhập; bỏ trống thì tự tính. Khi thiếu PAX nguồn, phần thiếu lấy tham chiếu theo chu kỳ 21 ngày (190–210 khách/chuyến, tương ứng khoảng 80–90% trên mốc 235 ghế/chuyến), ổn định khi xuất lại cùng ngày; dữ liệu nguồn vẫn được ưu tiên. Không tính CGO/FERRY. Mốc 235 chỉ là giả định kế hoạch, không phải config thực tế; từ V5.3 ảnh dùng nguyên mẫu câu, không thêm dòng thuyết minh. Load nhập tay từ 0–100% và khách nhập tay không bị ép vào khoảng tham chiếu.
+- Giữ nguyên bố cục và các phần so sánh lịch bay, không sửa Supabase hoặc EREPORT. Được tích hợp cùng FDS thử nghiệm trong V5.3.
+
+## V5.1 – FDS ARR / DEP · bản tích hợp thử nghiệm trên PC
+
+- PDF xuất từ EREPORT vẫn tải xuống bình thường. Người dùng PC có thể bật FDS trong biểu mẫu, cài tiện ích Chrome/Edge và đưa cùng PDF vào hai đích ARR/DEP nếu chuyến có đủ dữ liệu. Dùng ngày khai thác để lọc, ngày thực tế theo STA/STD và +1 để đối chiếu tiêu đề; không suy đoán ngày chuyến thủ công qua đêm.
+- Tiện ích lưu PDF và tác vụ trên trình duyệt PC, không lưu mật khẩu, không gửi PDF qua Supabase. Chỉ hoạt động trên hai đường dẫn Manager và FDS đã cấu hình; chỉ dùng profile Chrome/Edge do nhân viên kiểm soát.
+- Vì FDS nội bộ chưa kiểm chứng HTML thực tế, bản này là chế độ hỗ trợ có xác nhận: chọn ARRIVAL/DEPARTURE và ngày trên FDS, lọc số chuyến, bấm đối chiếu trong tiện ích; xác nhận đúng hồ sơ và gửi vào CR nếu trường file được nhận diện duy nhất và CR đang thiếu. Sau khi gửi, kiểm tra file thực tế rồi xác nhận. Không tự ghi đè CR, không tự thử lại nếu kết quả chưa rõ. Nếu giao diện FDS không khớp, dừng và tiếp tục upload thủ công bằng PDF đã tải.
+- Hàng đợi độc lập ARR/DEP, khử trùng theo SHA-256 và định danh đích, file tối đa 24 MB. Không tự động ghi nhận thành công chỉ vì đã kích hoạt trường file. Tiện ích và các bài kiểm thử mô phỏng không chứng minh việc upload trên FDS thật đã thành công.
 
 ## V5.0 – EREPORT chống mất dữ liệu
 

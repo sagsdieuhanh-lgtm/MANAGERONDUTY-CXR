@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v500/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v530/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -73,3 +73,17 @@ console.log('PASS V4.8 route auto-fill for all seven forms, one-way/missing legs
 
 assert.match(js,/function writeDraft\(/);assert.match(js,/durability:'strict'/);assert.match(js,/t\.oncomplete=resolve/);assert.match(js,/st\.put\(item\.session,sessionKey\(item\.uid\)\)/);assert.match(js,/\.slice\(0,3\);st\.put\(points,rk\)/);assert.match(js,/dialog\.addEventListener\('input',capture\)/);assert.match(js,/root\.addEventListener\('pagehide',lifecycleSave\)/);assert.match(js,/function resumeSession\(/);
 console.log('PASS V5.0 local transactional autosave, session recovery and bounded recovery ring');
+
+{
+ const fs=require('node:fs'),src=fs.readFileSync('v371-ereport.js','utf8'),assert=require('node:assert/strict');
+ const code=src.slice(src.indexOf(' function upperField('),src.indexOf(' function bindUppercase('));
+ const fn=new Function(code+';return upperField;')();
+ assert.equal(fn({type:'textarea'},'điều hành – chuyến bay'),'ĐIỀU HÀNH – CHUYẾN BAY');
+ assert.equal(fn({type:'text'},'a321 / vn-a123'),'A321 / VN-A123');
+ assert.equal(fn({type:'time'},'09:35'),'09:35');
+ assert.equal(fn({type:'number'},'125/1320'),'125/1320');
+ assert.equal(fn({type:'checkbox'},true),true);
+ assert.equal(fn({type:'photo'},'data:image/jpeg;base64,aBc'),'data:image/jpeg;base64,aBc');
+ assert.equal(fn({type:'signature'},'data:image/png;base64,aBc'),'data:image/png;base64,aBc');
+ console.log('PASS V5.3 uppercase Vietnamese field data, preserve numerical values and binary payloads');
+}
