@@ -73,3 +73,20 @@ html body.v300-ready>header #managerAccountOpen{display:flex!important;align-ite
 }
 @media screen and (max-width:350px){html body.v300-ready>header #sessionLabel{max-width:65px}#v300Root .v407-role{font-size:10px;padding:5px 6px}#v300Root #v300Page .v407-module{padding:10px!important}}
 @media print{#managerAccountDialog,.v407-bottom-nav,.v407-home-page{display:none!important}}
+
+/* Keep the dashboard above the fold even on 320px screens. Force the legacy
+   header/toolbar and empty sidebar out of flow on the home screen. */
+@media screen and (max-width:767px){
+ html body.v300-ready #v300Root .v300-shell{justify-content:flex-start!important;align-items:stretch!important;gap:0!important}
+ html body.v300-ready #v300Root .v300-sidebar{flex:0 0 0!important;margin:0!important;padding:0!important;border:0!important;min-height:0!important;max-height:0!important}
+ html body.v300-ready #v300Root .v300-main[data-v380-view="home-dashboard"] .v300-top,
+ html body.v300-ready #v300Root .v300-main[data-v380-view="home-dashboard"] .v300-tools,
+ html body.v300-ready #v300Root .v300-main[data-v380-view="home-dashboard"] .sags-premium-hero,
+ html body.v300-ready #v300Root .v300-main[data-v380-view="home-dashboard"] .v300-foot{display:none!important}
+ html body.v300-ready #v300Root .v300-main[data-v380-view="home-dashboard"]{margin:0!important;padding-top:10px!important}
+ #v300Root .v407-welcome{padding:10px 12px!important;margin-bottom:10px!important}
+ #v300Root .v407-welcome h2{font-size:18px!important;margin:2px 0!important}
+ #v300Root .v407-welcome .v407-eyebrow{display:none}
+ #v300Root .v407-welcome p{font-size:12px!important;line-height:1.35}
+ #v300Root .v407-home-heading{margin:0 0 8px}
+}
