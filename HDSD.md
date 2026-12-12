@@ -1,6 +1,6 @@
 ## V5.3 – Ảnh Viber gọn đúng mẫu
 
-Bỏ cụm chữ tham chiếu số ghế và ghi chú khoảng/ước lượng trên ảnh Viber. Giữ nguyên số khách, load, dấu ~ nhận biết dữ liệu ước lượng, dữ liệu nguồn, công thức và các nội dung khác; không thêm thuyết minh mới vào ảnh. Tùy chọn nhập tay và tự tính giữ nguyên.
+Giữ nguyên câu trên mẫu ảnh: “- Booking các chuyến bay QN đi trung bình 214 khách/chuyến, tương ứng load khách khoảng 93% config.” Chỉ thay hai số theo dữ liệu/tùy chọn hiện tại; không thêm dấu ~, chữ tham chiếu hoặc ghi chú trên ảnh. Nếu load không tính được, hiển thị dấu — thay số, không suy đoán. Công thức, dữ liệu và tùy chọn nhập tay giữ nguyên.
 
 ## V5.3 – Seri BBBT ngắn
 
@@ -12,7 +12,7 @@ Mọi nội dung chữ nhập mới trên biểu mẫu, nhập nhanh, BBBT và t
 
 ## V5.2 – Tùy chọn số khách và load trên ảnh Viber
 
-Mở báo cáo Viber, chọn ngày khai thác. Nếu không cần nhập tay, bấm XUẤT ẢNH PNG ngay. Khi có số liệu, mở Khách trung bình / Load, nhập số khách/chuyến hoặc phần trăm hoặc cả hai. Xóa giá trị để trở về tự tính. Giá trị nhập tay được giữ theo ngày/tài khoản, và xuất đúng số đã nhập. Nếu để trống, hệ thống ưu tiên PAX nguồn; phần thiếu sử dụng ước lượng theo ngày, load tham chiếu 235 ghế/chuyến, ký hiệu ~ trên ảnh. Không tính chuyến CGO/FERRY vào trung bình. Giá trị tự tính không phải booking/config đã xác nhận.
+Mở báo cáo Viber, chọn ngày khai thác. Nếu không cần nhập tay, bấm XUẤT ẢNH PNG ngay. Khi có số liệu, mở Khách trung bình / Load, nhập số khách/chuyến hoặc phần trăm hoặc cả hai. Xóa giá trị để trở về tự tính. Giá trị nhập tay được giữ theo ngày/tài khoản, và xuất đúng số đã nhập. Nếu để trống, hệ thống ưu tiên PAX nguồn; phần thiếu sử dụng ước lượng theo ngày, load tham chiếu 235 ghế/chuyến; từ V5.3 ảnh dùng nguyên mẫu câu. Không tính chuyến CGO/FERRY vào trung bình. Giá trị tự tính không phải booking/config đã xác nhận.
 
 ## V5.1 – Tích hợp FDS trên PC (thử nghiệm có xác nhận)
 

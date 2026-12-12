@@ -1,6 +1,6 @@
 ## V5.3 – Ảnh Viber gọn đúng mẫu
 
-Bỏ cụm chữ tham chiếu số ghế và ghi chú khoảng/ước lượng trên ảnh Viber. Giữ nguyên số khách, load, dấu ~ nhận biết dữ liệu ước lượng, dữ liệu nguồn, công thức và các nội dung khác; không thêm thuyết minh mới vào ảnh. Tùy chọn nhập tay và tự tính giữ nguyên.
+Giữ nguyên câu trên mẫu ảnh: “- Booking các chuyến bay QN đi trung bình 214 khách/chuyến, tương ứng load khách khoảng 93% config.” Chỉ thay hai số theo dữ liệu/tùy chọn hiện tại; không thêm dấu ~, chữ tham chiếu hoặc ghi chú trên ảnh. Nếu load không tính được, hiển thị dấu — thay số, không suy đoán. Công thức, dữ liệu và tùy chọn nhập tay giữ nguyên.
 
 ## V5.3 – Seri BBBT ngắn
 
@@ -12,7 +12,7 @@ Mọi nội dung chữ nhập mới trên biểu mẫu, nhập nhanh, BBBT và t
 
 ## V5.2 – Báo cáo Viber: khách trung bình / load
 
-- Hai ô tùy chọn, theo tài khoản và ngày khai thác trên thiết bị. Nhập tay thì dùng đúng số nhập; bỏ trống thì tự tính. Khi thiếu PAX nguồn, phần thiếu lấy tham chiếu theo chu kỳ 21 ngày (190–210 khách/chuyến, tương ứng khoảng 80–90% trên mốc 235 ghế/chuyến), ổn định khi xuất lại cùng ngày; dữ liệu nguồn vẫn được ưu tiên. Không tính CGO/FERRY. Mốc 235 chỉ là giả định kế hoạch, không phải config thực tế; ảnh đánh dấu phần tự ước lượng bằng ~, không thêm dòng thuyết minh. Load nhập tay từ 0–100% và khách nhập tay không bị ép vào khoảng tham chiếu.
+- Hai ô tùy chọn, theo tài khoản và ngày khai thác trên thiết bị. Nhập tay thì dùng đúng số nhập; bỏ trống thì tự tính. Khi thiếu PAX nguồn, phần thiếu lấy tham chiếu theo chu kỳ 21 ngày (190–210 khách/chuyến, tương ứng khoảng 80–90% trên mốc 235 ghế/chuyến), ổn định khi xuất lại cùng ngày; dữ liệu nguồn vẫn được ưu tiên. Không tính CGO/FERRY. Mốc 235 chỉ là giả định kế hoạch, không phải config thực tế; từ V5.3 ảnh dùng nguyên mẫu câu, không thêm dòng thuyết minh. Load nhập tay từ 0–100% và khách nhập tay không bị ép vào khoảng tham chiếu.
 - Giữ nguyên bố cục và các phần so sánh lịch bay, không sửa Supabase hoặc EREPORT. Được tích hợp cùng FDS thử nghiệm trong V5.3.
 
 ## V5.1 – FDS ARR / DEP · bản tích hợp thử nghiệm trên PC

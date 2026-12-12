@@ -66,9 +66,9 @@
   if(stats.domPassengerCount===0)return '- Booking các chuyến bay QN đi: không có chuyến chở khách.';
   const m=bookingMetrics(stats,day,raw);
   if(!m)return '- Booking các chuyến bay QN đi: chưa đủ dữ liệu.';
-  const avg=(m.estimated?'~':'')+m.mean;
-  const load=m.load===null?'':', load '+(m.manualLoad?'':'~')+m.load.toFixed(1).replace('.',',')+'%';
-  return '- Booking QN đi trung bình '+avg+' khách/chuyến'+load+'.';
+  const avg=m.mean;
+  const load=m.load===null?'—':String(m.load).replace('.',',');
+  return '- Booking các chuyến bay QN đi trung bình '+avg+' khách/chuyến, tương ứng load khách khoảng '+load+'% config.';
  }
  function bookingNote(){return ''}
  function movementText(now,prev,day){
