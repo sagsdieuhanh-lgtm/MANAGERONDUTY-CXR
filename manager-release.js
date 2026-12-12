@@ -7,7 +7,7 @@
  function compare(local,sha,remote){if(!validate(remote))return 'unknown';if(local!==remote.version)return 'update';if(!validSha(sha))return 'unknown';return sha===remote.commit?'current':'update'}
  function install(win){
   const doc=win.document,$=id=>doc.getElementById(id),button=$('managerReleaseOpen'),dlg=$('managerReleaseDialog');if(!button||!dlg)return;
-  const local=typeof APP_VERSION==='string'?APP_VERSION:'V5.7',sha=doc.querySelector('meta[name=manager-build-sha]')?.content||'';
+  const local=typeof APP_VERSION==='string'?APP_VERSION:'V5.8',sha=doc.querySelector('meta[name=manager-build-sha]')?.content||'';
   const set=(id,v)=>{$(id).textContent=v};
   let sequence=0;
   function ping(){return new Promise(resolve=>{if(!win.crypto?.randomUUID){resolve(null);return}const id=win.crypto.randomUUID(),origin=win.location.origin;let timer;const done=v=>{clearTimeout(timer);win.removeEventListener('message',receive);resolve(v)};function receive(e){if(e.source===win&&e.origin===origin&&e.data?.channel==='SAGS-FDS-RESPONSE'&&e.data.id===id)done(e.data.response?.ok?e.data.response.version:null)}win.addEventListener('message',receive);timer=setTimeout(()=>done(null),2200);win.postMessage({channel:'SAGS-FDS-REQUEST',id,op:'ping'},origin)})}
