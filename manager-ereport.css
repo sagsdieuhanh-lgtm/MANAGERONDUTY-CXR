@@ -226,3 +226,13 @@
 .er500-recovery>button{display:block;width:100%;margin:6px 0}
 @media screen and (max-width:767px){.er500-save-line{padding:6px;gap:5px}.er500-save-line>span{font-size:11px}.er500-save-line button{min-height:36px!important}.er500-popup-status{display:block;margin:6px 0}}
 @media print{.er500-save-line,.er500-popup-status,.er500-durability,.er500-storage{display:none!important}}
+
+/* V5.1: optional FDS PC queue; no changes to paper output */
+.er510-fds{border:1px solid #cbdce7;background:#f5f9fb;border-radius:9px;margin:6px 0;padding:8px 10px;font-size:12px}
+.er510-fds summary{cursor:pointer;font-weight:750;color:#173c60;min-height:24px;line-height:24px}
+.er510-fds>div{display:grid;gap:7px;padding:8px 0 3px}
+.er510-fds label{display:flex;align-items:center;gap:7px}
+.er510-fds input[type=checkbox]{width:19px;height:19px;flex:none}
+.er510-fds p{margin:0;color:#526b7c}
+.er510-fds a{color:#075768;text-decoration:underline;font-weight:700}
+@media print{.er510-fds{display:none!important}}
