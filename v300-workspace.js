@@ -880,10 +880,10 @@
   $('v300Page').innerHTML=wrapPanel('Nguy cơ cần chuẩn bị trước ca',
    'Chỉ hiển thị các điểm có thể ảnh hưởng khai thác theo lịch D+1; ưu tiên cao điểm và điều chuyển nguồn lực.',
    html||'<p class="v300-empty">Chưa xác định nguy cơ đủ căn cứ từ lịch đã có.</p>')+
-   wrapPanel('Kiểm soát thông tin chưa đủ', 'Thông tin thiếu cần được xác nhận, không được xem là sẵn sàng.',
+   wrapPanel('Thông tin cần xác nhận', 'Thiếu dữ liệu không đồng nghĩa đã sẵn sàng.',
     list.filter(x=>x.type==='pending').map(x=>'<p>'+H(x.desc)+'</p>').join('')||
      '<p>Không ghi nhận thiếu xác nhận ở cấp phòng theo dữ liệu đã lưu.</p>')+
-   '<div class="v300-cta"><div><strong>Từ dự báo sang phương án</strong><span>Chọn các nguy cơ trọng tâm trước khi xuất báo cáo.</span></div>'+
+   '<div class="v300-cta v409-radar-link"><div><strong>Báo cáo điều hành D+1</strong></div>'+
    (canOpen('report')?'<button class="v300-cta-btn" data-v300-route="report">XEM BẢN DỰ BÁO →</button>':'')+'</div>';
    const radar=$('tab-radar-report');if(radar){$('v300Page').appendChild(radar);radar.classList.remove('hidden');radar.classList.add('v300-embedded');root.SagsRadarReportV28?.preview?.().catch?.(e=>status(e.message,true));}
  }
