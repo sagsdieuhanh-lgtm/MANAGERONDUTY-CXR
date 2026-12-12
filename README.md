@@ -1,3 +1,12 @@
+## V5.3 – EREPORT chữ IN HOA
+
+Mọi nội dung chữ nhập mới trên biểu mẫu, nhập nhanh, BBBT và tạo chuyến thủ công được chuyển thành chữ hoa có dấu ngay khi nhập hoặc dán, lưu đúng chữ hoa và xuất PDF như hiển thị. Không đổi giờ, số, ảnh, chữ ký, dấu kiểm hay dữ liệu hồ sơ đã lưu trước đó. Hỗ trợ nhập tiếng Việt qua IME; không chuyển đổi trong lúc đang ghép ký tự. Bản cộng dồn gồm Viber V5.2 và tiện ích FDS V5.1 có xác nhận, chưa kiểm chứng FDS thật.
+
+## V5.2 – Báo cáo Viber: khách trung bình / load
+
+- Hai ô tùy chọn, theo tài khoản và ngày khai thác trên thiết bị. Nhập tay thì dùng đúng số nhập; bỏ trống thì tự tính. Khi thiếu PAX nguồn, phần thiếu lấy tham chiếu theo chu kỳ 21 ngày (190–210 khách/chuyến, tương ứng khoảng 80–90% trên mốc 235 ghế/chuyến), ổn định khi xuất lại cùng ngày; dữ liệu nguồn vẫn được ưu tiên. Không tính CGO/FERRY. Mốc 235 chỉ là giả định kế hoạch, không phải config thực tế; ảnh đánh dấu phần tự ước lượng bằng ~, không thêm dòng thuyết minh. Load nhập tay từ 0–100% và khách nhập tay không bị ép vào khoảng tham chiếu.
+- Giữ nguyên bố cục và các phần so sánh lịch bay, không sửa Supabase hoặc EREPORT. Được tích hợp cùng FDS thử nghiệm trong V5.3.
+
 ## V5.1 – FDS ARR / DEP · bản tích hợp thử nghiệm trên PC
 
 - PDF xuất từ EREPORT vẫn tải xuống bình thường. Người dùng PC có thể bật FDS trong biểu mẫu, cài tiện ích Chrome/Edge và đưa cùng PDF vào hai đích ARR/DEP nếu chuyến có đủ dữ liệu. Dùng ngày khai thác để lọc, ngày thực tế theo STA/STD và +1 để đối chiếu tiêu đề; không suy đoán ngày chuyến thủ công qua đêm.
