@@ -57,9 +57,10 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   const next=await send({op:'autoNext',id:j.id},detail),dep=await send({op:'autoContext'},base);
   await send({op:'autoStop',id:dep.job.id,reason:'Test: unknown DOM'},base);
   const stopped=await send({op:'autoContext'},base);
-  return {start,duplicate,ctx,unrelated,invalid,review,early,claim,repeat,wrongName,verified,next,dep,stopped,tabs:window.__autoTabs};
+  const reopened=await send({op:'enqueue',payload},manager,1),resumed=await send({op:'autoContext'},base);
+  return {start,duplicate,ctx,unrelated,invalid,review,early,claim,repeat,wrongName,verified,next,dep,stopped,reopened,resumed,tabs:window.__autoTabs};
  },{source,pdf,manager,base,detail});
- assert.equal(auto.start.auto.started,true);assert.equal(auto.duplicate.auto.started,false);assert.deepEqual(auto.tabs,[{url:'about:blank',active:true},{id:2,url:base}]);
+ assert.equal(auto.start.auto.started,true);assert.equal(auto.duplicate.auto.queued,true);assert.equal(auto.reopened.auto.started,true);assert.equal(auto.resumed.job.target.kind,'DEP');assert.deepEqual(auto.tabs,[{url:'about:blank',active:true},{id:2,url:base},{id:2,active:true},{url:'about:blank',active:true},{id:2,url:base}]);
  assert.equal(auto.ctx.job.target.kind,'ARR');assert.equal(auto.unrelated.job,null);assert.equal(auto.invalid.ok,false);assert.equal(auto.review.ok,true);assert.equal(auto.early.ok,false);assert.equal(auto.claim.ok,true);assert.equal(auto.repeat.ok,false);assert.equal(auto.wrongName.ok,false);assert.equal(auto.verified.job.state,'verified');assert.equal(auto.next.done,false);assert.equal(auto.dep.job.target.kind,'DEP');assert.equal(auto.stopped.job,null);
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.

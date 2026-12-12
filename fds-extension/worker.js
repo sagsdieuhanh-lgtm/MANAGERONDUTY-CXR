@@ -8,10 +8,10 @@ const getAuto=async()=>(await chrome.storage.session.get(AUTO_KEY))[AUTO_KEY];
 const putAuto=x=>chrome.storage.session.set({[AUTO_KEY]:x});
 const fresh=x=>x&&Date.now()-x.at<600000;
 async function autoStart(ids){
- if(!ids.length)return {started:false,note:'Không có đích mới đủ dữ liệu.'};
+ if(!ids.length)return {started:false,note:'Không có đích CHỜ đủ dữ liệu; kiểm tra đăng bạ, chặng, ngày hoặc trạng thái đã gửi/đã xác minh.'};
  return exclusive(async()=>{
   let x=await getAuto();
-  if(fresh(x)){try{await chrome.tabs.get(x.tab);x={...x,ids:[...new Set([...x.ids,...ids])],at:Date.now()};await putAuto(x);return {started:true,queued:true}}catch{}}
+  if(fresh(x)){try{await chrome.tabs.get(x.tab);x={...x,ids:[...new Set([...x.ids,...ids])],at:Date.now()};await putAuto(x);await chrome.tabs.update(x.tab,{active:true});return {started:true,queued:true}}catch{}}
   const t=await chrome.tabs.create({url:'about:blank',active:true});
   x={tab:t.id,ids,index:0,phase:'mode',at:Date.now(),steps:0};
   await putAuto(x);
@@ -61,12 +61,12 @@ async function enqueue(p){
  const targets=API.targets(p.flight);if(!targets.length)throw Error('Chưa có số hiệu ARR/DEP');
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  const jobs=targets.map(t=>({id:[hash,t.kind,t.flight,t.date,t.serviceDate,t.route,t.reg].join('|'),hash,filename:p.filename,form:String(p.form||'').slice(0,80),target:t,state:t.ready?'pending':'blocked',note:t.reason||'',at:new Date().toISOString()}));
- const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const ids=[];for(const j of jobs){const q=js.get(j.id);q.onsuccess=()=>{if(!q.result){js.put(j);if(j.state==='pending')ids.push(j.id)}}}done(ids)});
+ const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const ids=[];for(const j of jobs){const q=js.get(j.id);q.onsuccess=()=>{if(!q.result){js.put(j);if(j.state==='pending')ids.push(j.id)}else if(q.result.state==='pending'){ids.push(j.id)}}}done(ids)});
  let auto={started:false};if(p.auto===true){try{auto=await autoStart(result)}catch(e){auto={started:false,note:'Không khởi động FDS: '+e.message}}}return {ok:true,count:jobs.length,targets:jobs.map(j=>({kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:j.state})),hash,auto}
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.0'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.1'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
