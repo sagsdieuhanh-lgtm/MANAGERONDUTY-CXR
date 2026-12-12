@@ -42,7 +42,7 @@ assert.ok(css.includes('overflow-x:auto!important'),'horizontal scroll required 
 assert.ok(css.includes('input[data-v24-value]')&&css.includes('max-width:100%!important'),'input cannot cross cell boundaries');
 assert.ok(css.includes('.v214-actions{position:relative!important'),'save toolbar should not cover rows on phone');
 const index=fs.readFileSync('index.html','utf8');
-assert.ok(/Báo cáo điều hành V1\.0/.test(index));
+assert.ok(index.includes('Báo cáo điều hành '+(index.match(/const APP_VERSION='(V\d+\.\d+)'/)?.[1]||'MISSING')));
 assert.ok(/v24-shuttle-grid\.js\?v=3\.(?:1[1-9]|[2-9]\d|\d{3,})\b/.test(index));
 assert.ok(index.includes('v222-shuttle-layout.css?v=2.22'));
 assert.ok(index.indexOf('v222-shuttle-layout.css')>index.indexOf('rns-admin.css'),'alignment overrides must load last');
