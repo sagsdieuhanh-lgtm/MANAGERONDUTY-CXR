@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v407/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v408/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -52,3 +52,21 @@ assert.match(html,/manager-mobile\.css\?v=4\.1/);assert.match(fs.readFileSync('e
 (async()=>{const extract=js.slice(js.indexOf(' function archiveReadDb('),js.indexOf(' function archiveTable('));const sandbox={validDay:d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)};const api=vm.runInNewContext(extract+';({archiveReadDb,archiveDates})',sandbox);const tables={ops_flights:[{service_date:'2026-12-11',arrival:'VJ999'},{service_date:'2026-12-12',arrival:'VJ888'}]};const db=api.archiveReadDb(tables);assert.equal((await db.from('ops_flights').select('*').eq('service_date','2026-12-11').maybeSingle()).data.arrival,'VJ999');assert.equal(typeof db.from('ops_flights').insert,'undefined');assert.throws(()=>db.from('missing'));assert.equal(JSON.stringify(api.archiveDates(tables,[[['working','uid','2026-12-10'],{}]])),'["2026-12-12","2026-12-11","2026-12-10"]');assert.equal(tables.ops_flights.length,2);console.log('PASS day-first backup reader and isolated read-only data adapter')})().catch(e=>{console.error(e);process.exitCode=1});
 
 assert.match(js,/function writeBackupFolder/);assert.match(js,/function flushPending/);assert.match(js,/CẤP LẠI QUYỀN GHI/);assert.match(js,/backup-pending-full/);
+
+const routeSource=js.slice(js.indexOf(' function routeFields('),js.indexOf(' function fillDraftRoutes('));
+const routeApi=vm.runInNewContext(routeSource+';({routeFields,fillMissingRoutes})');
+const eqRoute=(f,k,v)=>assert.deepEqual(JSON.parse(JSON.stringify(routeApi.routeFields(f,k))),v);
+const pair={arrival_route:'HAN-CXR',departure_route:'CXR-SGN'};
+eqRoute(pair,'fsags421',{f421_route1:'HAN',f421_route2:'CXR',f421_route3:'SGN'});
+eqRoute(pair,'fsags423',{route1:'HAN',route2:'CXR',route3:'SGN'});
+eqRoute(pair,'fsags551',{f551_route1:'HAN',f551_route3:'SGN'});
+eqRoute(pair,'fsags54',{FSAGS54_sector:'CXR-SGN'});
+eqRoute(pair,'fsags94',{clc94_sector:'CXR-SGN'});
+eqRoute(pair,'bbbt',{bbbtRoute:'HAN-CXR / CXR-SGN'});
+eqRoute(pair,'tvj_gof_035',{routing:'HAN-CXR / CXR-SGN'});
+eqRoute({arrival_route:'icn – cxr'},'fsags423',{route1:'ICN',route2:'CXR'});
+eqRoute({departure_route:'CXR → KUL'},'fsags423',{route2:'CXR',route3:'KUL'});
+eqRoute({arrival_route:'TBA',departure_route:'SGN-HAN'},'fsags423',{});
+eqRoute({},'fsags421',{});
+assert.deepEqual(JSON.parse(JSON.stringify(routeApi.fillMissingRoutes({route1:'DAD',route3:'',h5Start:'12:00'},pair,'fsags423'))),{route1:'DAD',route2:'CXR',route3:'',h5Start:'12:00'});
+console.log('PASS V4.8 route auto-fill for all seven forms, one-way/missing legs, preserved existing fields');

@@ -1,3 +1,7 @@
+## V4.8 – Tự điền Route trong EREPORT
+
+Tải lịch bay, chọn chuyến và mẫu. Route lấy trực tiếp chặng đến/đi của chuyến (ví dụ HAN-CXR và CXR-SGN → HAN / CXR / SGN). Dữ liệu có sẵn cả khi offline. Nếu lịch chưa có chặng, để trống để kiểm tra/nhập tay. Có thể chỉnh Route trên biểu mẫu; hệ thống không tự ghi đè nội dung đã nhập hoặc bản lưu lịch sử.
+
 ## V4.7 – Hướng dẫn giao diện thống nhất
 
 Đăng nhập để mở Trang chủ. Các thẻ nghiệp vụ hiển thị đúng quyền ADMIN đã cấp. Trên điện thoại, chọn Trang chủ / Nghiệp vụ / Tài khoản ở thanh dưới cùng; mở tài khoản để xem Passkey, đổi giao diện lễ hội, phiên bản và đăng xuất. Trên máy tính, dùng menu trái hoặc thẻ Trang chủ. Đổi/khôi phục mật khẩu vẫn dùng luồng xác thực hiện tại. Mọi biểu mẫu, dữ liệu nghiệp vụ và EREPORT offline giữ nguyên.
