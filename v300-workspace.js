@@ -897,15 +897,23 @@
     '<div id="v354History" class="v354-history"></div></details><div class="v300-report-preview" id="v300ReportPreview"><p class="v300-hint">Đang tổng hợp báo cáo từ dữ liệu hiện có…</p></div>');
    await previewReport();await loadReportHistory();
  }
+ const viberBookingKey=d=>'sags.manager.viber.booking.v1.'+(user()?.id||'')+'.'+d;
+ const viberBookingSession=new Map();
+ function readViberBooking(d){const key=viberBookingKey(d);try{return viberBookingSession.get(key)||JSON.parse(localStorage.getItem(key)||'{}')}catch{return viberBookingSession.get(key)||{}}}
+ function viberBookingValues(){return {pax:$('v52ViberPax')?.value??'',load:$('v52ViberLoad')?.value??''}}
+ function rememberViberBooking(d){const key=viberBookingKey(d),raw=viberBookingValues();viberBookingSession.set(key,raw);try{localStorage.setItem(key,JSON.stringify(raw))}catch{}return raw}
  function renderViberReport(){
    const dest=$('v300Page'),day=date();
    if(!canOpen('viber-report')||!dest)return;
    const api=root.SagsProductionV362;
    if(!api){dest.innerHTML=wrapPanel('Báo cáo Viber','','<p class="v300-error">Chưa nạp công cụ xuất ảnh. Vui lòng tải lại trang.</p>');return;}
+   const saved=readViberBooking(day);
    dest.innerHTML=wrapPanel('Kế hoạch sản lượng · '+H(day),'',
     '<div class="v409-actions v409-viber-actions"><button class="v300-primary" data-v300-command="production-image">XUẤT ẢNH PNG</button><button data-v300-command="copy-production-message">SAO CHÉP NỘI DUNG GỬI</button></div>'+
+    '<details class="v52-viber-booking"><summary>Khách trung bình / Load · tùy chọn</summary><div class="v52-viber-inputs"><label>Khách/chuyến<input id="v52ViberPax" type="number" min="0" max="1000" step="1" placeholder="Tự động" value="'+H(saved.pax??'')+'"></label><label>Load (%)<input id="v52ViberLoad" type="number" min="0" max="100" step="0.1" placeholder="Tự động" value="'+H(saved.load??'')+'"></label></div><small>Để trống: tự tính theo lịch và ngày. Giá trị ước lượng có dấu ~; load tự tính theo mốc tham chiếu.</small></details>'+
     '<label class="v409-message-label" for="v367ProductionMessage">Nội dung gửi kèm ảnh</label><textarea id="v367ProductionMessage" readonly rows="4" class="v409-message">'+H(api.message(day))+'</textarea>'+
     '<p class="v300-hint">Gửi ảnh và nội dung vào nhóm Viber. Không tự động gửi.</p>');
+   for(const id of ['v52ViberPax','v52ViberLoad'])$(id).addEventListener('input',()=>rememberViberBooking(day));
  }
  async function loadReportHistory(){
    const target=$('v354History'),day=date();if(!target||!root.SagsReportHistoryV354)return;
@@ -942,7 +950,8 @@
    if(view!=='viber-report'||!canOpen('viber-report')||button.disabled)return;
    const day=date();button.disabled=true;
    try{status('Đang tổng hợp lịch bay và dữ liệu so sánh…');
-     const result=await root.SagsProductionV362.exportImage(db(),day,()=>view==='viber-report'&&day===date()&&canOpen('viber-report'));
+     const override=rememberViberBooking(day);
+     const result=await root.SagsProductionV362.exportImage(db(),day,()=>view==='viber-report'&&day===date()&&canOpen('viber-report'),override);
      const field=$('v367ProductionMessage');if(field)field.value=result.message;
      status('Đã xuất '+result.filename+' · Sao chép nội dung gửi kèm ảnh bằng nút SAO CHÉP'+(result.missing.length?' · Thiếu lịch sử '+result.missing.join(', '):'')+(result.unknown?' · Một số nhóm chưa đủ căn cứ phân loại.':''));
    }catch(e){status('Chưa xuất được ảnh sản lượng: '+e.message,true);}finally{button.disabled=false;}
