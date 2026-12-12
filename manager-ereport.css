@@ -194,3 +194,21 @@
 .er386-flight-block .er399-manual-btn{width:100%;min-height:44px!important}
 @media(max-width:650px){.er389-toolbar.er399-field-tools{display:grid!important;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px!important;align-items:stretch!important}.er399-field-tools>button{grid-column:span 3;min-width:0!important;min-height:44px!important;padding:4px!important;white-space:normal!important;font-size:12px!important;line-height:1.15!important}.er399-field-tools>.er386-primary{grid-column:span 6;font-size:14px!important}.er399-field-tools>.er399-bbbt-direct{grid-column:span 4;font-size:14px!important}.er399-field-tools>.er397-calc-button{grid-column:span 2;font-size:21px!important;min-width:0!important}.er399-field-tools:not(:has(.er399-bbbt-direct))>.er386-primary{grid-column:span 10}}
 }
+
+/* V4.9: clear primary workflow, secondary manual-flight and storage controls. */
+@media screen{
+ .er386 .er409-form-heading{font-size:13px!important;color:#31576b;margin:12px 0 4px!important;letter-spacing:.03em}
+ html body .er386 .er409-download,html body #v300Root #v300Page .er386 .er409-download,
+ html body .er386 .er409-export-primary,html body #v300Root #v300Page .er386 .er409-export-primary{
+   background:#0c5262!important;color:white!important;-webkit-text-fill-color:white!important;border:1px solid #0c5262!important;font-weight:750;order:-1
+ }
+ html body .er386 .er409-secondary,html body #v300Root #v300Page .er386 .er409-secondary{
+   background:#f2f7fa!important;color:#173c60!important;-webkit-text-fill-color:#173c60!important;border:1px solid #c7dce7!important;font-weight:700
+ }
+ .er386 .er409-backup-actions{gap:8px}
+}
+@media screen and (max-width:767px){
+ html body .er386 .er409-backup-actions,html body #v300Root #v300Page .er386 .er409-backup-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ html body .er386 .er409-backup-actions .er409-export-primary{grid-column:1/-1}
+ html body .er386 .er401-date-tools>label{order:-2}
+}
