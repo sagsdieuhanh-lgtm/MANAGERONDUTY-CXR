@@ -19,7 +19,7 @@
   // Never infer a direction from a link target. Require the visible mode label
   // AND an explicit operator selection in this first-release adapter.
   const mode=t.kind==='ARR'?'ARRIVAL':'DEPARTURE';
-  const labels=[...document.querySelectorAll('a,button,input[type=button],img,span,div')].filter(n=>!host.contains(n)&&visible(n)&&trim(n.tagName==='IMG'?n.alt:n.value||n.textContent).toUpperCase()===mode&&n.children.length<=1);
+  const labels=matchingControls(mode);
   if(!labels.length)throw Error('Không nhận diện được chế độ '+mode+'. Chọn đúng ARR/DEP trên FDS.');
   const dateInputs=[...document.querySelectorAll('input:not([type=hidden])')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled&&(A.validDate(n.value)?n.value:A.parseDate(n.value))===t.serviceDate);
   if(dateInputs.length!==1)throw Error('Chọn đúng Date '+A.dateLabel(t.serviceDate)+' (chỉ một ngày) trên FDS.');
@@ -34,14 +34,17 @@
     const val=k=>trim(cells[cols[k]].textContent),date=A.actualDate(t.serviceDate,val('time'));
     const data={kind:t.kind,flight:val('flight'),route:val('route'),reg:val('reg'),serviceDate:t.serviceDate,date};
     if(!A.matchTarget(t,data))continue;
-    const links=[...cells[cols.file].querySelectorAll('a[href]')].map(a=>detailURL(a.getAttribute('href'))).filter(Boolean);
-    matches.push({row:data,status:val('status'),urls:[...new Set(links)]});
+    const fileCell=cells[cols.file], links=[...fileCell.querySelectorAll('a[href]')].filter(n=>visible(n)&&detailURL(n.getAttribute('href')));
+    const uploads=matchingControls('UPLOAD',fileCell);
+    const candidates=uploads.length?uploads.filter(n=>n.tagName==='A'&&detailURL(n.getAttribute('href'))):links;
+    matches.push({row:data,status:val('status'),controls:candidates,upload:uploads.length===1&&candidates.length===1});
    }
   }
   if(matches.length!==1)throw Error(matches.length?'Có nhiều dòng trùng hồ sơ. Dừng upload.':'Chưa tìm được đúng chuyến, chặng, đăng bạ và ngày. Lọc FlightNo rồi Refresh trên FDS.');
-  const m=matches[0];if(!A.missingCR(m.status))throw Error('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
-  if(m.urls.length!==1)throw Error('Chưa xác minh được liên kết PDF của dòng này. Không tự mở hồ sơ.');
-  return {row:m.row,status:m.status,url:m.urls[0]}
+  const m=matches[0];if(!A.missingCR(m.status)&&!(m.status===''&&m.upload))throw Error('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
+  if(m.controls.length!==1)throw Error('Chưa xác minh được nút Upload trong đúng dòng chuyến bay. Không tự mở hồ sơ.');
+  const control=m.controls[0],url=detailURL(control.getAttribute('href'));
+  return {row:m.row,status:m.status,url,upload:m.upload,control}
  }
  function heading(t){const hs=[...document.querySelectorAll('h1,h2,h3,b,strong,center,td,div,span')].filter(n=>!host.contains(n)&&visible(n)&&n.children.length<=2&&A.matchHeading(t,trim(n.textContent)));const values=[...new Set(hs.map(n=>trim(n.textContent)))];return values.length===1?values[0]:null}
  function crScope(){
@@ -92,7 +95,7 @@
   for(const j of jobs.filter(x=>x.state!=='verified').slice(0,100)){
    const card=E('div');card.style.cssText='border-top:1px solid #d0dce5;padding:8px 0';body.append(card);
    card.append(E('b',j.target.kind+' · '+j.target.flight+' · '+(j.target.date||'Chưa rõ ngày')),E('p',j.filename+' | '+j.target.route+' | '+j.target.reg));
-   if(j.state==='pending')action('ĐỐI CHIẾU '+j.target.kind+' → CR',async()=>{const m=findList(j.target);if(!confirm('Xác nhận danh sách đang ở '+j.target.kind+' và đúng hồ sơ '+j.target.flight+'?'))return;const q=await send({op:'review',id:j.id,...m});location.assign(q.url)},card);
+   if(j.state==='pending')action('ĐỐI CHIẾU '+j.target.kind+' → CR',async()=>{const m=findList(j.target);if(!confirm('Xác nhận danh sách đang ở '+j.target.kind+' và đúng hồ sơ '+j.target.flight+'?'))return;const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});if(control.isConnected&&detailURL(control.getAttribute('href'))===q.url){control.target='_self';control.click()}else throw Error('Nút Upload đã thay đổi.')},card);
    else if(j.state==='submitted'&&j.detailURL)action('KIỂM TRA CR ĐÃ GỬI',()=>location.assign(j.detailURL),card);
    else card.append(E('small',j.note||j.state));
   }
@@ -102,16 +105,18 @@
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
  async function until(fn,ms=16000){let last;const end=Date.now()+ms;do{try{const v=fn();if(v)return v}catch(e){last=e;if(/CR không được xác nhận|nhiều dòng trùng/.test(e.message))throw e}await pause(250)}while(Date.now()<end);throw last||Error('FDS không có kết quả xác minh trong thời gian cho phép.')}
  const norm=x=>trim(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
- const controls=()=>[...document.querySelectorAll('button,a,input[type=button],input[type=submit],label')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled);
- const controlText=n=>norm(n.value||n.textContent||n.getAttribute('aria-label')||n.title);
+ const controls=(root=document)=>[...root.querySelectorAll('button,a,input[type=button],input[type=submit],input[type=image],label,[role=button],img[onclick],img[usemap],[onclick]')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled);
+ const controlText=n=>norm(n.value||n.textContent||n.getAttribute('aria-label')||n.title||n.alt);
+ function semanticLabels(n){const images=[...(n.matches('img,input[type=image]')?[n]:[]),...n.querySelectorAll('img,input[type=image]')];const values=[n.value,n.textContent,n.getAttribute('aria-label'),n.title,n.id,n.name];for(const im of images){values.push(im.alt,im.title);try{const stem=new URL(im.getAttribute('src'),location.href).pathname.split('/').pop().replace(/\.[^.]+$/,'');const asset=stem.match(/^(?:btn[_-]?)?(arrival|departure|refresh|upload)(?:[_-]?(?:on|off|active|selected|hover|normal|[0-9]+))?$/i);if(asset)values.push(asset[1])}catch{}}return values.map(norm).filter(Boolean)}
+ function matchingControls(wanted,root=document){const all=controls(root).filter(n=>semanticLabels(n).includes(wanted));return all.filter(n=>!all.some(p=>p!==n&&p.contains(n)))}
  function unique(xs,what){if(xs.length!==1)throw Error('Không nhận diện duy nhất '+what+'. Dừng tự động.');return xs[0]}
- function chooseMode(t){const wanted=t.kind==='ARR'?'ARRIVAL':'DEPARTURE';const n=unique(controls().filter(n=>controlText(n)===wanted),'nút '+wanted);n.click()}
+ function chooseMode(t){const wanted=t.kind==='ARR'?'ARRIVAL':'DEPARTURE';const n=unique(matchingControls(wanted),'nút '+wanted);n.click()}
  function fields(){
   const xs=[...document.querySelectorAll('input:not([type=hidden]):not([type=button]):not([type=submit]):not([type=file]):not([type=checkbox]):not([type=radio])')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled&&!n.readOnly);
   const hints=n=>[n.id,n.name,n.placeholder,n.getAttribute('aria-label'),...(n.labels?[...n.labels].map(l=>l.textContent):[])].map(norm);
   const ds=xs.filter(n=>n.type==='date'||hints(n).some(x=>/DATE$/.test(x))||A.parseDate(n.value)||A.validDate(n.value));
   const fs=xs.filter(n=>hints(n).some(x=>/(FLIGHTNO|FLIGHTNUMBER)$/.test(x)));
-  return {date:unique(ds,'Date'),flight:unique(fs,'FlightNo'),refresh:unique(controls().filter(n=>controlText(n)==='REFRESH'),'Refresh')}
+  return {date:unique(ds,'Date'),flight:unique(fs,'FlightNo'),refresh:unique(matchingControls('REFRESH'),'Refresh')}
  }
  function setField(n,value){if(n.value===value)return;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(setter)setter.call(n,value);else n.value=value;n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}))}
  function crProof(filename){
@@ -141,7 +146,7 @@
     await step('match');q.refresh.click()
    }
    if(phase!=='match')throw Error('Trang FDS không đúng bước tự động.');
-   const m=await until(()=>findList(t));const q=await send({op:'review',id:j.id,...m});await step('detail');location.assign(q.url);return
+   const m=await until(()=>findList(t));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await step('detail');if(!control.isConnected||detailURL(control.getAttribute('href'))!==q.url)throw Error('Nút Upload đã thay đổi.');control.target='_self';control.click();return
   }
   if(!['detail','verify'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
   const h=await until(()=>heading(t),5000);

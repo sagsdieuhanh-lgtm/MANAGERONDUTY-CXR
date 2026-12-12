@@ -66,7 +66,7 @@ async function enqueue(p){
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.1'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.2'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
@@ -74,7 +74,7 @@ async function handle(m,s){
  if(['autoContext','autoPhase','autoStop','autoVerify','autoNext'].includes(m.op))return autoHandle(m,s,tab);
  if(m.op==='review'){
   const j=await get('jobs',m.id),url=safeURL(m.url);
-  if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||!API.missingCR(m.status))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');
+  if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||!(API.missingCR(m.status)||(m.status===''&&m.upload===true)))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');
   await chrome.storage.session.set({['intent:'+tab]:{id:j.id,url,at:Date.now()}});return {ok:true,url}
  }
  if(m.op==='intent'){const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k];if(!entry||entry.url!==safeURL(s.url)||Date.now()-entry.at>600000)return {ok:true,job:null};return {ok:true,job:await get('jobs',entry.id)}}
