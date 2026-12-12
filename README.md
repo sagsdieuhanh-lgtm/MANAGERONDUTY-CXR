@@ -1,3 +1,7 @@
+## V5.5 – AUTO FDS: khắc phục xuất lại PDF và trạng thái kết nối
+
+Tiện ích V2.0.1. Mở sẵn mục FDS trên PC. Bật AUTO FDS một lần (giữ lựa chọn V5.4). Cập nhật ZIP và Reload tiện ích, sau đó Ctrl+F5 Manager. Khi xuất lại đúng PDF đang CHỜ, tự khởi động lại đích chưa gửi; không gửi lại đích đã cấp file hoặc đã xác minh. Nếu đang chạy, đưa tab FDS lên trước, không tạo đích trùng. Hiển thị lý do khi FDS tắt, tiện ích cũ, chưa kết nối hoặc thiếu đích đủ dữ liệu. Không thay đổi biểu mẫu offline hay các báo cáo khác. Chưa nghiệm thu Cốc Cốc/FDS thực tế.
+
 ## V5.4 – AUTO FDS trên PC (tiện ích V2.0.0)
 
 Cập nhật tiện ích ZIP: tải lại, giải nén, thay thư mục cũ và bấm Reload trong trang Extensions (Chrome/Edge/Cốc Cốc). Dùng cùng profile đã đăng nhập FDS; trong biểu mẫu EREPORT mở FDS · ARR / DEP · CR và bật AUTO FDS một lần. Bấm xuất PDF: vẫn tải file về máy; tiện ích tự mở FDS, chọn ARRIVAL/DEPARTURE, điền Date/FlightNo, Refresh, đối chiếu đúng chặng, đăng bạ, ngày thực tế và CR thiếu; gửi đúng PDF vào CR, kiểm tra tên file sau khi tải lại, rồi chuyển đích tiếp theo. Không yêu cầu xác nhận từng bước khi DOM nhận diện đầy đủ. Nếu mất phiên đăng nhập, cần đăng nhập FDS; nếu DOM/CR không khớp, thiếu dữ liệu, không xác minh được file hoặc CR đã có file, dừng và thông báo; không ghi đè hoặc tự thử lại sau khi cấp PDF. Không lưu mật khẩu, không lưu PDF lên Supabase. Kiểm thử mô phỏng không thay thế nghiệm thu DOM FDS thật; chưa xác nhận upload thực tế.
