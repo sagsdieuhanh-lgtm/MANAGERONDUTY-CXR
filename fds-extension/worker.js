@@ -39,10 +39,19 @@ async function autoHandle(m,s,tab){
    if(x.phase!=='verify'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.filename!==j.filename)throw Error('Chưa xác minh đúng PDF tại CR.');
    return mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã kiểm tra tên PDF trong CR sau khi tải lại FDS.',verifiedAt:new Date().toISOString()}:null)
   }
-  if(m.op==='autoNext'){
-   if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
-   const index=x.index+1;if(index>=x.ids.length){await putAuto(null);return {ok:true,done:true}}
-   await putAuto({...x,index,phase:'mode',at:Date.now(),steps:0});return {ok:true,done:false}
+  if(m.op==='autoNext'||m.op==='autoUnconfirmed'){
+   const uncertain=m.op==='autoUnconfirmed';
+   if(uncertain){
+    if(j.state!=='submitted'||!['detail','verify'].includes(x.phase)||!safeURL(j.detailURL))throw Error('Không được bỏ qua đích chưa cấp file.');
+    const updated=await mutate(id,k=>k.state==='submitted'?{...k,note:'Đã cấp PDF, chưa xác minh trên FDS. Không tự gửi lại. '+String(m.reason||'').slice(0,260)}:null);
+    if(!updated.ok)throw Error(updated.error);
+   }else if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
+   const results=[...(x.results||[]),{kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:uncertain?'submitted':'verified'}];
+   let index=x.index+1;
+   // Only independently matched, pending destinations may receive a file. Do not re-claim a submitted or verified job.
+   while(index<x.ids.length){const next=await get('jobs',x.ids[index]);if(next?.state==='pending')break;if(next)results.push({kind:next.target.kind,flight:next.target.flight,date:next.target.date,state:next.state});index++}
+   if(index>=x.ids.length){await putAuto(null);return {ok:true,done:true,results}}
+   await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0});return {ok:true,done:false,results}
   }
   throw Error('Lệnh tự động không hỗ trợ.')
  })
@@ -66,12 +75,12 @@ async function enqueue(p){
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.3'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.4'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
  const tab=s.tab?.id;if(!Number.isInteger(tab))throw Error('Thiếu tab FDS');
- if(['autoContext','autoPhase','autoStop','autoVerify','autoNext'].includes(m.op))return autoHandle(m,s,tab);
+ if(['autoContext','autoPhase','autoStop','autoVerify','autoNext','autoUnconfirmed'].includes(m.op))return autoHandle(m,s,tab);
  if(m.op==='review'){
   const j=await get('jobs',m.id),url=safeURL(m.url);
   if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||!(API.missingCR(m.status)||(m.status===''&&m.upload===true)))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');

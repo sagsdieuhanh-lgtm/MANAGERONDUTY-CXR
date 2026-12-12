@@ -62,6 +62,27 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  },{source,pdf,manager,base,detail});
  assert.equal(auto.start.auto.started,true);assert.equal(auto.duplicate.auto.queued,true);assert.equal(auto.reopened.auto.started,true);assert.equal(auto.resumed.job.target.kind,'DEP');assert.deepEqual(auto.tabs,[{url:'about:blank',active:true},{id:2,url:base},{id:2,active:true},{url:'about:blank',active:true},{id:2,url:base}]);
  assert.equal(auto.ctx.job.target.kind,'ARR');assert.equal(auto.unrelated.job,null);assert.equal(auto.invalid.ok,false);assert.equal(auto.review.ok,true);assert.equal(auto.early.ok,false);assert.equal(auto.claim.ok,true);assert.equal(auto.repeat.ok,false);assert.equal(auto.wrongName.ok,false);assert.equal(auto.verified.job.state,'verified');assert.equal(auto.next.done,false);assert.equal(auto.dep.job.target.kind,'DEP');assert.equal(auto.stopped.job,null);
+ const recovery=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
+  const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
+  const old=await send({op:'autoContext'},base);if(old.job)await send({op:'autoStop',id:old.job.id,reason:'End preceding test'},base);
+  const payload={base64:btoa(atob(pdf)+'%RECOVERY'),filename:'RECOVERY.pdf',flight:source,form:'42.1',auto:true};
+  await send({op:'enqueue',payload},manager,1);
+  async function claimCurrent(url){
+   const j=(await send({op:'autoContext'},base)).job,h=j.target.flight+' / '+window.SagsFdsV51.dateLabel(j.target.date);
+   const premature=await send({op:'autoUnconfirmed',id:j.id,reason:'not yet sent'},base);
+   await send({op:'autoPhase',id:j.id,from:'mode',to:'filter'},base);await send({op:'autoPhase',id:j.id,from:'filter',to:'match'},base);
+   await send({op:'review',id:j.id,url,row:j.target,status:'Thiếu: CR'},base);await send({op:'autoPhase',id:j.id,from:'match',to:'detail'},base);
+   const claim=await send({op:'claim',id:j.id,heading:h},url);await send({op:'autoPhase',id:j.id,from:'detail',to:'verify'},url);
+   return {j,h,claim,premature}
+  }
+  const arr=await claimCurrent(detail),advance=await send({op:'autoUnconfirmed',id:arr.j.id,reason:'FDS renamed file'},detail);
+  const retry=await send({op:'claim',id:arr.j.id,heading:arr.h},detail);
+  const depURL=base+'DisplayPage.aspx?id=832922',dep=await claimCurrent(depURL);
+  const verified=await send({op:'autoVerify',id:dep.j.id,heading:dep.h,filename:dep.j.filename},depURL);
+  const done=await send({op:'autoNext',id:dep.j.id},depURL),jobs=(await send({op:'list'},base)).jobs;
+  return {arr,advance,retry,dep,verified,done,arrFinal:jobs.find(j=>j.id===arr.j.id)}
+ },{source,pdf,manager,base,detail});
+ assert.equal(recovery.arr.j.target.kind,'ARR');assert.equal(recovery.arr.premature.ok,false);assert.equal(recovery.arr.claim.ok,true);assert.equal(recovery.advance.done,false);assert.equal(recovery.retry.ok,false);assert.equal(recovery.dep.j.target.kind,'DEP');assert.equal(recovery.dep.claim.ok,true);assert.equal(recovery.verified.ok,true);assert.equal(recovery.done.done,true);assert.deepEqual(recovery.done.results.map(x=>[x.kind,x.state]),[['ARR','submitted'],['DEP','verified']]);assert.equal(recovery.arrFinal.state,'submitted');
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];
