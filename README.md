@@ -1,3 +1,7 @@
+## V5.3 – Seri BBBT ngắn
+
+Biên bản mới dùng `SAGS-CXR 123456789` (9 chữ số), cấp offline và kiểm tra trùng trong cùng kho dữ liệu trình duyệt, giữ nguyên seri của hồ sơ đã lưu. Chưa có bộ cấp seri tập trung, vì vậy không thể bảo đảm không trùng giữa các thiết bị độc lập. Không dùng seri ngắn làm khóa hồ sơ; định danh nội bộ UUID giữ nguyên.
+
 ## V5.3 – EREPORT chữ IN HOA
 
 Mọi nội dung chữ nhập mới trên biểu mẫu, nhập nhanh, BBBT và tạo chuyến thủ công được chuyển thành chữ hoa có dấu ngay khi nhập hoặc dán, lưu đúng chữ hoa và xuất PDF như hiển thị. Không đổi giờ, số, ảnh, chữ ký, dấu kiểm hay dữ liệu hồ sơ đã lưu trước đó. Hỗ trợ nhập tiếng Việt qua IME; không chuyển đổi trong lúc đang ghép ký tự. Bản cộng dồn gồm Viber V5.2 và tiện ích FDS V5.1 có xác nhận, chưa kiểm chứng FDS thật.
