@@ -51,24 +51,26 @@
   const k=Math.floor(ms/86400000);return planningPaxCycle[((k%planningPaxCycle.length)+planningPaxCycle.length)%planningPaxCycle.length];
  }
  function planningBooking(day){return Math.round(planningPax(day)/referenceSeats*1000)/10}
- function bookingMetrics(stats,day){
-  const count=stats.domPassengerCount,knownCount=stats.domPaxKnownCount,knownTotal=stats.domPaxKnownTotal;
-  if(!n(count)||!count||!n(knownCount)||knownCount>count||!n(knownTotal))return null;
-  const missing=count-knownCount,total=knownTotal+missing*planningPax(day),mean=Math.round(total/count);
-  const load=total<=count*referenceSeats?Math.round(total/(count*referenceSeats)*1000)/10:null;
-  return {count,knownCount,missing,total,mean,load,estimated:missing>0,referenceSeats};
+ function bookingOverrides(raw={}){
+  const read=(value,max,integer)=>{if(value==null||String(value).trim()==='')return null;const x=Number(value);if(!Number.isFinite(x)||x<0||x>max||(integer&&!Number.isInteger(x)))throw Error(integer?'Số khách trung bình phải là số nguyên không âm.':'Load phải từ 0 đến 100%.');return x};
+  return {pax:read(raw.pax,1000,true),load:read(raw.load,100,false)}
  }
- function bookingText(stats,day){
+ function bookingMetrics(stats,day,raw={}){
+  const manual=bookingOverrides(raw),count=stats.domPassengerCount,knownCount=stats.domPaxKnownCount,knownTotal=stats.domPaxKnownTotal;
+  if(!n(count)||!count||!n(knownCount)||knownCount>count||!n(knownTotal))return null;
+  const missing=count-knownCount,sourceTotal=knownTotal+missing*planningPax(day),total=manual.pax===null?sourceTotal:manual.pax*count,mean=Math.round(total/count);
+  const autoLoad=total<=count*referenceSeats?Math.round(total/(count*referenceSeats)*1000)/10:null;
+  return {count,knownCount,missing,total,mean,load:manual.load??autoLoad,estimated:manual.pax===null&&missing>0,manualPax:manual.pax!==null,manualLoad:manual.load!==null,referenceSeats};
+ }
+ function bookingText(stats,day,raw={}){
   if(stats.domPassengerCount===0)return '- Booking các chuyến bay QN đi: không có chuyến chở khách.';
-  const m=bookingMetrics(stats,day);
+  const m=bookingMetrics(stats,day,raw);
   if(!m)return '- Booking các chuyến bay QN đi: chưa đủ dữ liệu.';
   const avg=(m.estimated?'~':'')+m.mean;
-  const load=m.load===null?'':' · load khoảng '+m.load.toFixed(1).replace('.',',')+'% (tham chiếu '+referenceSeats+' ghế/chuyến)';
-  return '- Khách QN đi trung bình '+avg+' khách/chuyến'+load+'.';
+  const load=m.load===null?'':', load '+(m.manualLoad?'':'~')+m.load.toFixed(1).replace('.',',')+'%'+(m.manualLoad?'':' (tham chiếu '+referenceSeats+' ghế/chuyến)');
+  return '- Booking QN đi trung bình '+avg+' khách/chuyến'+load+'.';
  }
- function bookingNote(stats){
-  return n(stats.domPassengerCount)&&stats.domPassengerCount>0?'~: phần khách ước lượng; load theo mốc tham chiếu 235 ghế/chuyến.':'';
- }
+ function bookingNote(stats){return n(stats.domPassengerCount)&&stats.domPassengerCount>0?'~: ước lượng; load tự tính theo mốc tham chiếu 235 ghế/chuyến.':''}
  function movementText(now,prev,day){
   const delta=diff(now.d,prev?.d),prior=fmt(dateshift(day,-1)).slice(0,5);
   return delta===null?'- Chưa có dữ liệu ngày '+prior+' để so sánh.':delta===0?'- Tổng số chuyến bay không đổi so với hôm nay '+prior+'.':'- Tổng số chuyến bay '+(delta>0?'tăng ':'giảm ')+Math.abs(delta)+' chuyến so với hôm nay '+prior+'.';
@@ -188,7 +190,7 @@
   });
   text('Như vậy lịch bay ngày '+fmt(report.day).slice(0,5),3,y+182,15,true);
   text(movementText(now,prev,report.day),3,y+204,15,true);
-  text(bookingText(now,report.day),3,y+225,15,true,'left','#111',W-6);
+  text(bookingText(now,report.day,report.bookingOverrides),3,y+225,15,true,'left','#111',W-6);
   text('Các đơn vị sắp xếp nhân sự đảm bảo phục vụ bay.',3,y+246,15,true);
   const gaps=report.history.filter(x=>!x.stats).map(x=>fmt(x.date).slice(0,5));
   const notes=[now.unknown?'—: thiếu căn cứ phân loại chuyến theo nhóm hãng/charter.':'',gaps.length?'Thiếu lịch sử: '+gaps.join(', ')+'.':''].filter(Boolean).join(' ');
@@ -196,12 +198,12 @@
   if(notes)text(notes,3,y+(bookingStatus?279:265),11,false,'left','#9C231C',W-6);
   return cv;
  }
- async function exportImage(db,day,stillCurrent=()=>true){
-  const report=await load(db,day);if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
+ async function exportImage(db,day,stillCurrent=()=>true,overrides={}){
+  const report=await load(db,day);report.bookingOverrides=bookingOverrides(overrides);if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
   const cv=draw(report),blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));if(!blob)throw Error('Không tạo được ảnh PNG.');
   if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='KẾ HOẠCH SẢN LƯỢNG CXR NGÀY '+fmt(day).replaceAll('/','.')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
   return {filename:a.download,message:message(day),missing:report.history.filter(x=>!x.stats).map(x=>x.date),unknown:report.current.unknown};
  }
- root.SagsProductionV362={load,summarize,compareDepartures,region,draw,exportImage,dateshift,planningPax,planningBooking,bookingMetrics,bookingText,bookingNote,movementText,message};
+ root.SagsProductionV362={load,summarize,compareDepartures,region,draw,exportImage,dateshift,planningPax,planningBooking,bookingOverrides,bookingMetrics,bookingText,bookingNote,movementText,message};
 })(typeof window!=='undefined'?window:globalThis);
