@@ -1,3 +1,7 @@
+## V5.6 – AUTO FDS: nút hình ảnh ARRIVAL/DEPARTURE và Upload theo dòng
+
+Tiện ích V2.0.2 nhận diện thêm nút hình ảnh ARRIVAL/DEPARTURE theo nhãn hoặc tên ảnh chính xác; đối chiếu Date, FlightNo, chặng, đăng bạ và ngày; nhấn Upload trong đúng dòng chuyến để mở hồ sơ. Nếu Status trống, chỉ cho mở hồ sơ khi có đúng một liên kết Upload hợp lệ, không coi Status trống là bằng chứng CR chưa có file. Vẫn kiểm tra CR tại trang chi tiết trước khi cấp PDF; không tự gửi lại hoặc ghi đè. Nếu nút thực tế là JavaScript không có liên kết hồ sơ xác minh được, hoặc DOM khác mô phỏng, dừng có thông báo. Chưa nghiệm thu FDS thật. Cập nhật ZIP, Reload tiện ích, Ctrl+F5 Manager; giữ cài đặt AUTO FDS.
+
 ## V5.5 – AUTO FDS: khắc phục xuất lại PDF và trạng thái kết nối
 
 Tiện ích V2.0.1. Mở sẵn mục FDS trên PC. Bật AUTO FDS một lần (giữ lựa chọn V5.4). Cập nhật ZIP và Reload tiện ích, sau đó Ctrl+F5 Manager. Khi xuất lại đúng PDF đang CHỜ, tự khởi động lại đích chưa gửi; không gửi lại đích đã cấp file hoặc đã xác minh. Nếu đang chạy, đưa tab FDS lên trước, không tạo đích trùng. Hiển thị lý do khi FDS tắt, tiện ích cũ, chưa kết nối hoặc thiếu đích đủ dữ liệu. Không thay đổi biểu mẫu offline hay các báo cáo khác. Chưa nghiệm thu Cốc Cốc/FDS thực tế.
