@@ -67,7 +67,7 @@
       }
       putButtons(login,'login');
     }
-    putButtons(document.getElementById('accountVersionRow')||header,'workspace');
+    putButtons(document.getElementById('managerAccountActions')||document.getElementById('accountVersionRow')||header,'workspace');
     for(const item of document.querySelectorAll('[data-festive-toggle]')){
       item.textContent=active()?'☀ GIAO DIỆN THƯỜNG':'🎄 BẬT GIAO DIỆN LỄ HỘI';
       item.setAttribute('aria-pressed',String(active()));
