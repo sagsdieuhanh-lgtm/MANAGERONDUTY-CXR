@@ -1,3 +1,9 @@
+## V4.7 – Mobile UI Unified
+
+- Trang chủ chung cho mọi tài khoản, thẻ chức năng chỉ xuất hiện nếu đã được cấp quyền (kể cả chỉ TRA CỨU VĂN BẢN). Menu bên trái trên PC, thanh Trang chủ / Nghiệp vụ / Tài khoản cố định dưới màn hình điện thoại. Chọn thẻ để mở nghiệp vụ, quay Trang chủ khi cần.
+- Header nhỏ gọn. Bấm biểu tượng tài khoản để mở Sinh trắc học / Passkey, Đăng xuất, giao diện lễ hội và phiên bản. Chức năng khôi phục/đổi mật khẩu hiện có ở màn hình đăng nhập không thay đổi. Passkey vẫn phụ thuộc cấu hình Supabase; bản này không bật Passkey trên máy chủ.
+- Không thay đổi dữ liệu, phân quyền V4.6, biểu mẫu, tính toán và PDF/PNG. EREPORT offline vẫn dùng bộ tài nguyên V4.6.
+
 ## V4.6 – Phân quyền báo cáo
 
 ADMIN chọn PHÂN QUYỀN để cấp riêng từng mục bên trái. Quyền XUẤT – LƯU DỮ LIỆU cho phép sao lưu toàn bộ báo cáo đám mây. RNS được cấp riêng. Tài khoản cũ giữ quyền mặc định theo vai trò đến khi ADMIN lưu lựa chọn.
