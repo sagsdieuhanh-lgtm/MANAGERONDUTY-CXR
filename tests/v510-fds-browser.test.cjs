@@ -83,6 +83,26 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   return {arr,advance,retry,dep,verified,done,arrFinal:jobs.find(j=>j.id===arr.j.id)}
  },{source,pdf,manager,base,detail});
  assert.equal(recovery.arr.j.target.kind,'ARR');assert.equal(recovery.arr.premature.ok,false);assert.equal(recovery.arr.claim.ok,true);assert.equal(recovery.advance.done,false);assert.equal(recovery.retry.ok,false);assert.equal(recovery.dep.j.target.kind,'DEP');assert.equal(recovery.dep.claim.ok,true);assert.equal(recovery.verified.ok,true);assert.equal(recovery.done.done,true);assert.deepEqual(recovery.done.results.map(x=>[x.kind,x.state]),[['ARR','submitted'],['DEP','verified']]);assert.equal(recovery.arrFinal.state,'submitted');
+ const skipped=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
+  const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
+  await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%SKIP'),filename:'SKIP.pdf',flight:source,form:'42.1',auto:true}},manager,1);
+  const arr=(await send({op:'autoContext'},base)).job;
+  const pre=await send({op:'autoSkip',id:arr.id,reason:'not in match'},base);
+  await send({op:'autoPhase',id:arr.id,from:'mode',to:'filter'},base);await send({op:'autoPhase',id:arr.id,from:'filter',to:'match'},base);
+  const wrong=await send({op:'review',id:arr.id,url:detail,row:{...arr.target,reg:'VNA677'},status:'Thiếu: CR'},base);
+  const advance=await send({op:'autoSkip',id:arr.id,reason:'ĐĂNG BẠ EREPORT HL8379 / FDS VNA677'},base);
+  const dep=(await send({op:'autoContext'},base)).job;
+  await send({op:'autoPhase',id:dep.id,from:'mode',to:'filter'},base);await send({op:'autoPhase',id:dep.id,from:'filter',to:'match'},base);
+  const depURL=base+'DisplayPage.aspx?id=832923',review=await send({op:'review',id:dep.id,url:depURL,row:dep.target,status:'Thiếu: CR'},base);
+  const h=dep.target.flight+' / '+window.SagsFdsV51.dateLabel(dep.target.date);
+  const early=await send({op:'claim',id:dep.id,heading:h},depURL);
+  await send({op:'autoPhase',id:dep.id,from:'match',to:'detail'},base);
+  const claim=await send({op:'claim',id:dep.id,heading:h},depURL);
+  await send({op:'autoPhase',id:dep.id,from:'detail',to:'verify'},depURL);
+  await send({op:'autoVerify',id:dep.id,heading:h,filename:dep.filename},depURL);
+  const done=await send({op:'autoNext',id:dep.id},depURL);return {pre,wrong,advance,review,early,claim,done}
+ },{source,pdf,manager,base,detail});
+ assert.equal(skipped.pre.ok,false);assert.equal(skipped.wrong.ok,false);assert.equal(skipped.advance.done,false);assert.equal(skipped.review.ok,true);assert.equal(skipped.early.ok,false);assert.equal(skipped.claim.ok,true);assert.deepEqual(skipped.done.results.map(x=>[x.kind,x.state]),[['ARR','pending'],['DEP','verified']]);
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];

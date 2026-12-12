@@ -22,7 +22,7 @@
   if(listMode()!==t.kind)throw Error('Danh sách FDS chưa đúng '+mode+' (C.ON/C.OFF). Dừng để tránh nhầm chuyến.');
   const realDates=[...document.querySelectorAll('input#GMDatePicker1[name="GMDatePicker1$ctl00"]')];const dateInputs=(realDates.length?realDates:[...document.querySelectorAll('input:not([type=hidden])')]).filter(n=>!host.contains(n)&&visible(n)&&!n.disabled&&(A.validDate(n.value)?n.value:A.parseDate(n.value))===t.serviceDate);
   if(dateInputs.length!==1)throw Error('Chọn đúng Date '+A.dateLabel(t.serviceDate)+' (chỉ một ngày) trên FDS.');
-  const matches=[];
+  const matches=[],near=[];
   for(const table of document.querySelectorAll('table')){
    if(host.contains(table))continue;
    const rows=[...table.rows];let cols=null,header=-1;
@@ -32,6 +32,7 @@
     if(!visible(row))continue;const cells=[...row.cells];if(cells.length<=Math.max(...Object.values(cols)))continue;
     const val=k=>trim(cells[cols[k]].textContent),date=A.actualDate(t.serviceDate,val('time'));
     const data={kind:t.kind,flight:val('flight'),route:val('route'),reg:val('reg'),serviceDate:t.serviceDate,date};
+    if(A.flight(data.flight)===t.flight)near.push(data);
     if(!A.matchTarget(t,data))continue;
     const fileCell=cells[cols.file], imageUploads=[...fileCell.querySelectorAll('img[onclick]')].filter(n=>visible(n)&&assetName(n)==='selection_up.png');
     const links=[...fileCell.querySelectorAll('a[href]')].filter(n=>visible(n)&&uploadURL(n));
@@ -40,9 +41,13 @@
     matches.push({row:data,status:val('status'),controls:candidates,upload:uploads.length===1&&candidates.length===1});
    }
   }
-  if(matches.length!==1)throw Error(matches.length?'Có nhiều dòng trùng hồ sơ. Dừng upload.':'Chưa tìm được đúng chuyến, chặng, đăng bạ và ngày. Lọc FlightNo rồi Refresh trên FDS.');
-  const m=matches[0];if(!A.missingCR(m.status)&&!(m.status===''&&m.upload))throw Error('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
-  if(m.controls.length!==1)throw Error('Chưa xác minh được nút Upload trong đúng dòng chuyến bay. Không tự mở hồ sơ.');
+  if(matches.length!==1){
+   if(matches.length>1)throw targetError('Có nhiều dòng trùng hồ sơ. Không upload.');
+   if(near.length){const differences=near.slice(0,4).map(r=>[A.route(r.route)!==t.route?'CHẶNG EREPORT '+t.route+' / FDS '+r.route:'',A.reg(r.reg)!==t.reg?'ĐĂNG BẠ EREPORT '+t.reg+' / FDS '+(r.reg||'trống'):'',r.date!==t.date?'NGÀY EREPORT '+t.date+' / FDS '+(r.date||'chưa rõ'):''].filter(Boolean).join('; ')).filter(Boolean);throw targetError('FLT '+t.flight+' không khớp: '+(differences.join(' | ')||'Không xác minh được dòng duy nhất.'))}
+   throw targetError('Không tìm thấy '+t.kind+' '+t.flight+' ngày '+t.date+' sau Refresh.');
+  }
+  const m=matches[0];if(!A.missingCR(m.status)&&!(m.status===''&&m.upload))throw targetError('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
+  if(m.controls.length!==1)throw targetError('Chưa xác minh được nút Upload trong đúng dòng chuyến bay. Không tự mở hồ sơ.');
   const control=m.controls[0],url=uploadURL(control);
   return {row:m.row,status:m.status,url,upload:m.upload,control}
  }
@@ -78,14 +83,14 @@
    action('TÔI ĐÃ ĐỐI CHIẾU FILE CR',async()=>{if(!confirm('Chỉ xác nhận nếu đã kiểm tra đúng tên/nội dung PDF trong CR. Xác nhận?'))return;await send({op:'verify',id:j.id,heading:h,confirmed:true});status('Đã ghi nhận xác nhận của nhân viên.');body.replaceChildren();action('VỀ DANH SÁCH FDS',()=>location.assign(base))});return
   }
   if(j.state!=='pending'){status('Hồ sơ không còn ở trạng thái chờ.');return}
-  const input=crInput();if(!input){status('Chưa nhận diện duy nhất trường chọn file trong CR. Dừng tự động; kiểm tra DOM thật trước khi bật.');return}
+  const scope=crScope(),input=scope?.input;if(!input||!vacant(scope)){status('Không xác nhận được CR trống và trường chọn file duy nhất. Không gửi.');return}
   status('Đã khớp hồ sơ và tìm thấy trường CR. Kiểm tra trực quan trước khi gửi.');
   action('GỬI PDF VÀO CR',async()=>{
-   if(heading(j.target)!==h||crInput()!==input||!input.isConnected)throw Error('Trang đã thay đổi.');
+   if(heading(j.target)!==h||crInput()!==input||!input.isConnected||!vacant(crScope()))throw Error('Trang/CR đã thay đổi.');
    if(!confirm('Upload '+j.filename+' vào CR · '+j.target.kind+' '+j.target.flight+' / '+j.target.date+'? Chỉ gửi nếu CR chưa có file.'))return;
    const r=await send({op:'claim',id:j.id,heading:h});
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
-   if(heading(j.target)!==h||crInput()!==input||!input.isConnected)throw Error('Trang đã thay đổi sau khi cấp file. Chưa xác minh; không tự thử lại.');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+   if(heading(j.target)!==h||crInput()!==input||!input.isConnected||!vacant(crScope()))throw Error('Trang đã thay đổi sau khi cấp file. Chưa xác minh; không tự thử lại.');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
    status('Đã chuyển file vào CR. Kiểm tra kết quả trên FDS. Không tự thử lại.');
    body.replaceChildren();await showDetail({...j,state:'submitted'})
   })
@@ -108,8 +113,9 @@
   if(!jobs.length)body.append(E('p','Chưa có PDF từ EREPORT.'));
  }
  // Automated path is explicitly opted in from Manager; ordinary FDS tabs retain assisted controls.
+ const targetError=message=>Object.assign(Error(message),{targetOnly:true});
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
- async function until(fn,ms=16000){let last;const end=Date.now()+ms;do{try{const v=fn();if(v)return v}catch(e){last=e;if(/CR không được xác nhận|nhiều dòng trùng/.test(e.message))throw e}await pause(250)}while(Date.now()<end);throw last||Error('FDS không có kết quả xác minh trong thời gian cho phép.')}
+ async function until(fn,ms=16000){let last;const end=Date.now()+ms;do{try{const v=fn();if(v)return v}catch(e){last=e;if(/CR không được xác nhận|nhiều dòng trùng|ĐĂNG BẠ EREPORT|CHẶNG EREPORT|NGÀY EREPORT/.test(e.message))throw e}await pause(250)}while(Date.now()<end);throw last||Error('FDS không có kết quả xác minh trong thời gian cho phép.')}
  const norm=x=>trim(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
  const controls=(root=document)=>[...root.querySelectorAll('button,a,input[type=button],input[type=submit],input[type=image],label,[role=button],img[onclick],img[usemap],[onclick]')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled);
  const controlText=n=>norm(n.value||n.textContent||n.getAttribute('aria-label')||n.title||n.alt);
@@ -131,9 +137,9 @@
   if(!n.done){status('AUTO FDS: chuyển sang đầu chuyến tiếp theo…');location.assign(base);return}
   body.replaceChildren();
   const results=n.results||[];
-  if(results.length&&results.some(x=>x.state!=='verified'))status('AUTO FDS: đã xử lý hàng đợi; còn đầu chuyến CHƯA XÁC MINH. Không tự gửi lại.');
+  if(results.length&&results.some(x=>x.state!=='verified'))status('AUTO FDS: đã xử lý hàng đợi; có đầu chuyến chưa hoàn tất. Không tự gửi lại.');
   else status('AUTO FDS: đã xác minh toàn bộ đích.');
-  for(const x of results)body.append(E('p',x.kind+' · '+x.flight+' · '+x.date+' — '+(x.state==='verified'?'ĐÃ XÁC MINH':x.state==='submitted'?'ĐÃ CẤP PDF / CHƯA XÁC MINH':x.state)));
+  for(const x of results)body.append(E('p',x.kind+' · '+x.flight+' · '+x.date+' — '+(x.state==='verified'?'ĐÃ XÁC MINH':x.state==='submitted'?'ĐÃ CẤP PDF / CHƯA XÁC MINH':x.state==='pending'?'CHƯA UPLOAD':x.state)+(x.note?' · '+x.note:'')));
   if(results.some(x=>x.state!=='verified'))action('MỞ HÀNG ĐỢI KIỂM TRA',render)
  }
  function crProof(filename){
@@ -179,10 +185,10 @@
    const m=await until(()=>findList(t));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await step('detail');openMatchedUpload(control,q.url);return
   }
   if(!['detail','verify'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
-  const h=await until(()=>heading(t),5000);
+  let h;try{h=await until(()=>heading(t),5000)}catch{throw targetError('Tiêu đề hồ sơ không khớp '+t.flight+' / '+t.date+'. Không cấp PDF.');}
   if(j.state==='pending'){
    if(phase!=='detail')throw Error('Trạng thái gửi không khớp.');
-   const scope=await until(crScope,5000);if(!vacant(scope))throw Error('CR có dấu hiệu đã có file hoặc không xác nhận được ô trống.');
+   let scope;try{scope=await until(crScope,5000)}catch{throw targetError('Không nhận diện duy nhất trường CR. Không cấp PDF.');}if(!vacant(scope))throw targetError('CR có dấu hiệu đã có file hoặc không xác nhận được ô trống.');
    const r=await send({op:'claim',id:j.id,heading:h});
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
    const current=crScope();if(heading(t)!==h||current?.input!==scope.input||!vacant(current)||!scope.input.isConnected)throw Error('Trang/CR đã thay đổi sau khi cấp file. Không gửi lại.');
@@ -201,7 +207,7 @@
  async function start(){let a;try{a=await send({op:'autoContext'})}catch{}if(!a?.job){await render();return}
   try{await autoRun(a)}catch(e){
    // If a claim was persisted before a navigation/error, keep it unverified and allow the distinct remaining destination.
-   try{const current=await send({op:'autoContext'});if(current?.job?.id===a.job.id&&current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}}catch{}
+   try{const current=await send({op:'autoContext'});if(current?.job?.id===a.job.id){if(current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}if(e.targetOnly&&current.job.state==='pending'&&['match','detail'].includes(current.phase)){showBatch(await send({op:'autoSkip',id:a.job.id,reason:String(e.message||e)}));return}}}catch{}
    status('AUTO FDS DỪNG: '+(e.message||e)+' · Không tự gửi lại.');try{await send({op:'autoStop',id:a.job.id,reason:String(e.message||e)})}catch{}action('MỞ HÀNG ĐỢI THỦ CÔNG',render)
   }
  }
