@@ -1,0 +1,49 @@
+/* V4.9 – consistent task-oriented report controls. Screen only. */
+@media screen{
+ #v300Root .v409-actions{display:flex;flex-wrap:wrap;align-items:stretch;gap:8px;margin:0 0 12px}
+ #v300Root .v409-actions button{min-height:44px;border-radius:10px;font-weight:750;font-size:14px!important;padding:9px 14px}
+ #v300Root .v409-actions .v300-primary{background:#0c5262!important;border:1px solid #0c5262!important;color:white!important;-webkit-text-fill-color:white!important}
+ #v300Root :is(.v409-options,.v409-unit-menu){border:1px solid #d2e0e8;border-radius:10px;background:#f7fafc;min-width:0}
+ #v300Root :is(.v409-options,.v409-unit-menu)>summary{cursor:pointer;min-height:44px;padding:10px 12px;font-weight:750;line-height:1.35;color:#23485e;list-style-position:inside}
+ #v300Root .v409-options[open]{padding:0 10px 10px;margin-bottom:12px}
+ #v300Root .v409-options:not([open]){margin-bottom:10px}
+ #v300Root .v409-options[open]>summary{padding-inline:2px}
+ #v300Root .v409-options .v315-pdf-toggle{margin:4px 8px 8px 0}
+ #v300Root .v409-unit-menu>summary{display:flex;justify-content:space-between;gap:8px;align-items:center}
+ #v300Root .v409-unit-menu>summary::before{content:'▸';flex:none}
+ #v300Root .v409-unit-menu[open]>summary::before{content:'▾'}
+ #v300Root .v409-unit-menu>summary>span:first-of-type{flex:1;min-width:0}
+ #v300Root .v409-unit-menu .v370-nav-buttons{padding:0 8px 8px}
+ #v300Root .v409-count{font-size:12px;color:#526c7d;font-weight:600}
+ #v300Root .v409-message-label{display:block;font-size:13px;font-weight:750;color:#31576b;margin:4px 0 6px}
+ #v300Root .v409-message{min-height:96px;width:100%;resize:vertical;border:1px solid #c8dae5;border-radius:10px;padding:12px;font-size:14px;line-height:1.5;background:#f7fafc;color:#173047}
+ #v300Root .v409-radar-link:has(button){padding:10px 12px;min-height:0}
+ #v300Root .v409-radar-link:not(:has(button)){display:none}
+ #v300Root [data-v380-view="shuttle"] .v24-heading h2{font-size:18px!important}
+ #v300Root [data-v380-view="shuttle"] .v24-route-title{margin-bottom:4px}
+ #v300Root [data-v380-view="shuttle"] .v24-direction{padding:10px!important;margin-bottom:10px!important}
+ #v300Root [data-v380-view="shuttle"] .v214-actions button{background:#0c5262!important;border-color:#0c5262!important;color:#fff!important;-webkit-text-fill-color:white!important}
+ #v300Root [data-v380-view="analysis"] .v300-risk{padding:12px!important;gap:8px!important}
+ #v300Root [data-v380-view="analysis"] #tab-radar-report .btnbar{gap:6px;display:flex;flex-wrap:wrap}
+ #v300Root [data-v380-view="analysis"] #tab-radar-report .btnbar button{min-height:44px}
+ #v300Root [data-v380-view="quick-shift-report"] .v300-top .v300-kicker,
+ #v300Root [data-v380-view="quick-shift-report"] .v300-top p{display:none!important}
+ #v300Root [data-v380-view="quick-shift-report"] .v300-top h1{font-size:20px!important}
+ #v300Root [data-v380-view="quick-shift-report"] .v300-foot{display:none!important}
+}
+@media screen and (max-width:767px){
+ html body #v300Root .v300-main:not([data-v380-view="home-dashboard"]) .v300-top{margin-bottom:8px!important;gap:6px!important}
+ html body #v300Root .v300-main .v300-top h1{font-size:20px!important}
+ html body #v300Root .v300-main:not([data-v380-view="home-dashboard"]) .v300-top p{font-size:12px!important;margin:0!important}
+ html body #v300Root .v300-main .v300-top .v300-kicker{font-size:10px!important}
+ html body #v300Root .v409-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ html body #v300Root .v409-actions:has(>[data-v300-command="preview"])>[data-v300-command="preview"]{grid-column:1/-1}
+ html body #v300Root .v409-actions button{min-width:0;min-height:44px;white-space:normal;line-height:1.25}
+ html body #v300Root .v409-unit-menu .v370-nav-buttons{padding:0 6px 6px}
+ html body #v300Root .v409-count{font-size:11px;white-space:nowrap}
+ html body #v300Root [data-v380-view="shuttle"] .v214-actions{display:grid;grid-template-columns:minmax(0,1fr);gap:5px}
+ html body #v300Root [data-v380-view="shuttle"] .v214-actions button{min-height:44px}
+ html body #v300Root [data-v380-view="analysis"] #tab-radar-report .btnbar{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ html body #v300Root [data-v380-view="analysis"] #r28Refresh{grid-column:1/-1}
+}
+@media print{.v409-actions,.v409-options{display:none!important}}
