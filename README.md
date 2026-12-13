@@ -1,3 +1,7 @@
+## V5.31 – MANUAL mở thẳng bảng nhập chuyến
+
+Bấm MANUAL mở trực tiếp bảng tạo chuyến thủ công, kể cả khi đang chọn nguồn MANUAL. Bỏ nút TẠO CHUYẾN THỦ CÔNG trùng chức năng ở màn hình chọn chuyến. Hủy bảng nhập không đổi hồ sơ/nguồn đang chọn. Khi tạo thành công giữ luồng mở biểu mẫu người dùng chọn; dữ liệu vẫn lưu offline. Sửa smoke test Manager theo nút TẢI ROSTER mới; giữ nguyên kiểm thử hồi quy. FDS V2.0.9 không thay đổi.
+
 ## V5.30 – EREPORT chỉ nhận chuyến ROSTER hoặc MANUAL
 
 Bỏ nguồn LỊCH BAY và nút Tải lịch bay trong EREPORT. Mặc định THEO ROSTER; TẢI ROSTER chỉ đọc ops_ereport_roster theo ngày, lưu offline. MANUAL lọc chuyến thủ công, nút TẠO CHUYẾN THỦ CÔNG vẫn mở nhập tay. ROSTER chọn chuyến rồi tự chọn mẫu, không tạo sẵn. Các hồ sơ đã lưu theo nguồn lịch cũ vẫn mở lại từ lịch sử hoặc phiên đang làm, không cung cấp danh sách lịch cũ để nhận chuyến mới. Không xóa hồ sơ, không đổi lịch bay hay báo cáo các module khác. Giữ FDS V2.0.9, Smart Form Check và các quy tắc tự điền kế hoạch V5.26.
