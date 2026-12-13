@@ -16,8 +16,22 @@ assert.ok(!A.targets({...source,manual:true,std_min:35})[1].ready);
 assert.equal(A.targets({...source,service_date:'2026-02-31'}).length,0);
 const manifest=JSON.parse(fs.readFileSync('fds-extension/manifest.json','utf8'));
 assert.equal(manifest.manifest_version,3);assert.deepEqual(manifest.permissions,['storage']);assert.ok(!JSON.stringify(manifest).includes('<all_urls>'));
-const js=fs.readFileSync('v371-ereport.js','utf8');assert.ok(js.includes('await queueFdsPDF(blob,a.download'));assert.ok(js.includes('localRecord(fdsPrefKey(uid))!==true'));assert.ok(js.includes('v510-fds-targets.js?v=5.16'));
-assert.ok(fs.readFileSync('index.html','utf8').includes('v510-fds-targets.js?v=5.16'));
-assert.ok(fs.readFileSync('ereport-offline/index.html','utf8').includes('v510-fds-targets.js?v=5.16'));
-assert.ok(fs.readFileSync('ereport-offline/sw.js','utf8').includes('v510-fds-targets.js?v=5.16'));
+const js=fs.readFileSync('v371-ereport.js','utf8');assert.ok(js.includes('await queueFdsPDF(blob,a.download'));assert.ok(js.includes('localRecord(fdsPrefKey(uid))!==true'));assert.ok(js.includes('v510-fds-targets.js?v=5.17'));
+assert.ok(fs.readFileSync('index.html','utf8').includes('v510-fds-targets.js?v=5.17'));
+assert.ok(fs.readFileSync('ereport-offline/index.html','utf8').includes('v510-fds-targets.js?v=5.17'));
+assert.ok(fs.readFileSync('ereport-offline/sw.js','utf8').includes('v510-fds-targets.js?v=5.17'));
 console.log('PASS V5.1 ARR/DEP independent targets, exact dates, route guard, reg warning, CR-only and offline cache');
+
+// Shared guard: UI and upload must both skip mobile even when a mouse is attached.
+{
+ const vm=require('node:vm');const src=js.slice(js.indexOf(' function isFdsPC(){'),js.indexOf(' async function fdsSettings(host){'));
+ const eligible=(navigator,fine=true)=>vm.runInNewContext(src+'\nisFdsPC()', {window:{navigator},matchMedia:()=>({matches:fine})});
+ assert.equal(eligible({userAgent:'Mozilla Windows NT 10.0',platform:'Win32',maxTouchPoints:0}),true);
+ assert.equal(eligible({userAgent:'Mozilla Windows NT 10.0',platform:'Win32',maxTouchPoints:10}),true);
+ assert.equal(eligible({userAgent:'Mozilla Android 15',platform:'Linux armv8l'}),false);
+ assert.equal(eligible({userAgent:'Mozilla iPhone',platform:'iPhone'}),false);
+ assert.equal(eligible({userAgent:'Mozilla Macintosh',platform:'MacIntel',maxTouchPoints:5}),false);
+ assert.equal(eligible({userAgent:'Mozilla Linux',userAgentData:{mobile:true}}),false);
+ assert.equal(eligible({userAgent:'Mozilla Linux'},false),false);
+ assert.equal(js.split('if(!window.SagsFdsV51||!isFdsPC())return').length,3);
+}

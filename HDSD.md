@@ -1,3 +1,7 @@
+## V5.17 – AUTO FDS chỉ dành cho PC
+
+Ẩn toàn bộ khối FDS ARR / DEP / CR trên điện thoại và tablet, kể cả khi kết nối chuột hoặc dùng chế độ desktop nếu trình duyệt còn cung cấp dấu hiệu nhận diện thiết bị. Mobile không gửi PDF vào hàng đợi FDS; xuất PDF, lưu nháp và EREPORT offline giữ nguyên. PC tiếp tục sử dụng tiện ích FDS V2.0.5 hiện có, không cần cài lại.
+
 ## V5.16 – Hybrid EREPORT UI/UX thống nhất
 
 Kết hợp cách nhập tuần tự theo vùng V1.67 với bảng nhập nhanh Manager: cùng palette trắng/xanh teal, nút chính/phụ, font, trạng thái tự lưu; giữ biểu mẫu/PDF gốc. Bộ applyFormPatch dùng chung cho nhập nhanh, wizard, popup trực tiếp và checklist; tính TOTAL khi đủ ADL/CHD/INF, không quy ô chưa biết thành 0. PCS/KG nhập dở lưu riêng trong bản nháp IndexedDB và khôi phục; không hoàn tất/xuất PDF khi còn số liệu nhập dở; có nút bỏ phần nhập dở. Lọc mốc giờ TẤT CẢ/ARR/DEP/KHÁC, giữ Start/Finish và nút lấy giờ. Checklist 54/94 tùy chỉnh trường hiển thị theo UID trên thiết bị, tác vụ ALL chỉ trên mục hiển thị. Cơ chế offline, mẫu chữ ký, FDS, báo cáo Manager giữ nguyên. Kiểm thử unit và browser; chưa đo thao tác thực tế. 
