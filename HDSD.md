@@ -1,3 +1,7 @@
+## V5.30 – EREPORT chỉ nhận chuyến ROSTER hoặc MANUAL
+
+Bỏ nguồn LỊCH BAY và nút Tải lịch bay trong EREPORT. Mặc định THEO ROSTER; TẢI ROSTER chỉ đọc ops_ereport_roster theo ngày, lưu offline. MANUAL lọc chuyến thủ công, nút TẠO CHUYẾN THỦ CÔNG vẫn mở nhập tay. ROSTER chọn chuyến rồi tự chọn mẫu, không tạo sẵn. Các hồ sơ đã lưu theo nguồn lịch cũ vẫn mở lại từ lịch sử hoặc phiên đang làm, không cung cấp danh sách lịch cũ để nhận chuyến mới. Không xóa hồ sơ, không đổi lịch bay hay báo cáo các module khác. Giữ FDS V2.0.9, Smart Form Check và các quy tắc tự điền kế hoạch V5.26.
+
 ## V5.29 – AUTO FDS V2.0.9: không mở popup thừa, đóng đúng cửa sổ
 
 Sau khi xác minh đúng hàng ARR/DEP và URL chi tiết, AUTO FDS điều hướng trực tiếp trong tab tác vụ, không bấm handler openWin của FDS, không resize/maximize cửa sổ. Nếu FDS vẫn tạo tab kết quả, cơ chế theo dõi và đóng tab liên quan V2.0.8 giữ nguyên. Với CR đã cấp PDF mà chưa xác minh tên, có nút XÁC NHẬN CR & ĐÓNG · TIẾP CHUYẾN (chỉ xác nhận sau đối chiếu đúng PDF), ĐÓNG · TIẾP CHUYẾN (CHƯA XÁC MINH), CHỈ ĐÓNG CỬA SỔ. Đóng đúng chi tiết đang hiển thị, giữ trạng thái submitted nếu chưa xác minh, không gửi lại ARR. Chỉ tiếp DEP còn chờ cùng hash/tên PDF/ngày, ưu tiên tab danh sách cha; không thay batch khác. CR màu vàng/Download không đủ chứng minh đúng tên PDF. Không bấm dấu X xóa CR. Cập nhật ZIP V2.0.9, Reload tiện ích, giữ nguyên hàng đợi. Chưa nghiệm thu FDS thật.
