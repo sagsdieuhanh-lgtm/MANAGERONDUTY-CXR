@@ -305,3 +305,6 @@ html body .er386 .er518-toolbar>.er386-primary,html body #v300Root #v300Page .er
 .er518-more .er386-actions label{flex:1 1 100%}
 }
 @media print{.er518-more{display:none!important}}
+
+/* V5.21 – deliberate independent ARR/DEP signing */
+.er521-sign-sides{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0}.er521-sign-sides p{grid-column:1/-1;margin:0 0 3px;font-weight:700;font-size:13px}.er521-sign-sides button{min-width:0!important;padding:6px 3px!important;background:var(--er-ui-primary,#075768)!important;color:white!important;font-size:13px!important}.er521-sign-sides button:disabled{opacity:.45}.er516-template-menu:has(.er521-sign-sides) .templateActions{grid-template-columns:1fr 1fr}.er516-template-menu:has(.er521-sign-sides) .templateActions button{background:var(--er-ui-soft,#eef5f7)!important;color:var(--er-ui-ink,#173b4c)!important;border-color:var(--er-ui-border,#a9c2d1)!important}

@@ -1,3 +1,7 @@
+## V5.21 – Chọn ký ARR / DEP / cả hai
+
+Trên mẫu 42.1 và 42.3, nút CHỮ KÍ mở ba lựa chọn KÝ ARR, KÝ DEP, KÝ CẢ 2. Mỗi lựa chọn chỉ điền họ tên và mẫu chữ ký đã lưu vào đúng vùng được chọn, không phụ thuộc tự động vào TURNAROUND/DEPARTURE/NIGHT STOP, không sửa loại phục vụ và không thay chữ ký phía còn lại. Khi ô đã có nội dung khác, xác nhận thay thế; khi chưa có mẫu thì thiết lập một lần. Chữ ký được lưu trên thiết bị, dùng offline. Các mẫu khác giữ cách ký riêng hiện có. AUTO FDS V2.0.7 không thay đổi, không cần cài lại nếu đang dùng đúng V2.0.7.
+
 ## V5.20 – AUTO FDS V2.0.7: nhiều lần xuất PDF và thay CR
 
 Mỗi phiên bản tên PDF mới được đưa vào hàng đợi riêng kể cả nội dung giống bản cũ; chống gửi lại cùng tên và hash. AUTO FDS tìm đúng ARR/DEP như trước. Nếu CR đã có file, nhận diện đúng input image ctl22_ImageButton1 / ctl22$ImageButton1 / del.gif (title Delele) trong vùng CR duy nhất, hiện xác nhận từng đích với tên file cũ nếu FDS hiển thị, tên file mới và thông tin chuyến. Chỉ sau khi đồng ý mới bấm xóa một lần, kiểm tra lại CR trống rồi upload. Nếu không xác minh được nút xóa/trang/CR trống thì giữ trạng thái chờ kiểm tra, không tự xóa lại, chuyển đích còn lại. Không tự xóa các chứng từ khác. Cập nhật extension V2.0.7, không gỡ bản cũ. Chưa kiểm thử trên FDS thật; selector do người dùng cung cấp. Các tính năng offline, chữ ký và mobile giữ nguyên.
