@@ -55,7 +55,7 @@ async function autoHandle(m,s,tab){
   }
   if(m.op==='autoVerify'){
    if(x.phase!=='verify'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.filename!==j.filename)throw Error('Chưa xác minh đúng PDF tại CR.');
-   return mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã kiểm tra tên PDF trong CR sau khi tải lại FDS.',verifiedAt:new Date().toISOString()}:null)
+   return mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã kiểm tra tên PDF trong CR sau khi tải lại FDS.'+(m.warning?' Cảnh báo FDS: '+String(m.warning).slice(0,500):''),verifiedAt:new Date().toISOString()}:null)
   }
   if(m.op==='autoNext'||m.op==='autoUnconfirmed'||m.op==='autoSkip'){
    const uncertain=m.op==='autoUnconfirmed',skipped=m.op==='autoSkip';
@@ -67,7 +67,7 @@ async function autoHandle(m,s,tab){
     if(j.state!=='pending'||!['match','detail'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
     const updated=await mutate(id,k=>k.state==='pending'?{...k,note:'CHƯA UPLOAD: '+String(m.reason||'Không xác minh được hồ sơ').slice(0,420)}:null);if(!updated.ok)throw Error(updated.error);
    }else if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
-   const results=[...(x.results||[]),{kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:skipped?'pending':uncertain?'submitted':'verified',note:skipped||uncertain?String(m.reason||'').slice(0,420):'',regWarning:j.regWarning||''}];
+   const results=[...(x.results||[]),{kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:skipped?'pending':uncertain?'submitted':'verified',note:skipped||uncertain?String(m.reason||'').slice(0,420):String(j.note||'').slice(0,600),regWarning:j.regWarning||''}];
    let index=x.index+1;
    // Only independently matched, pending destinations may receive a file. Do not re-claim a submitted or verified job.
    while(index<x.ids.length){const next=await get('jobs',x.ids[index]);if(next?.state==='pending')break;if(next)results.push({kind:next.target.kind,flight:next.target.flight,date:next.target.date,state:next.state,regWarning:next.regWarning||''});index++}
@@ -98,7 +98,7 @@ async function enqueue(p){
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.5'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.6'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');

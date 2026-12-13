@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SAGS FDS Upload · ARR & DEP",
-  "version": "2.0.5",
+  "version": "2.0.6",
   "description": "Tự mở FDS và chuyển PDF vào CR ARR/DEP khi đã bật AUTO FDS; đối chiếu và dừng an toàn nếu không xác minh.",
   "permissions": [
     "storage"
@@ -26,6 +26,16 @@
         "bridge.js"
       ],
       "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://web.sagscxr.vn/FDS/FileDoc/*"
+      ],
+      "js": [
+        "warning.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
     },
     {
       "matches": [

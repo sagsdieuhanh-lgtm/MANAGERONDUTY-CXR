@@ -16,10 +16,10 @@ assert.ok(!A.targets({...source,manual:true,std_min:35})[1].ready);
 assert.equal(A.targets({...source,service_date:'2026-02-31'}).length,0);
 const manifest=JSON.parse(fs.readFileSync('fds-extension/manifest.json','utf8'));
 assert.equal(manifest.manifest_version,3);assert.deepEqual(manifest.permissions,['storage']);assert.ok(!JSON.stringify(manifest).includes('<all_urls>'));
-const js=fs.readFileSync('v371-ereport.js','utf8');assert.ok(js.includes('await queueFdsPDF(blob,a.download'));assert.ok(js.includes('localRecord(fdsPrefKey(uid))!==true'));assert.ok(js.includes('v510-fds-targets.js?v=5.18'));
-assert.ok(fs.readFileSync('index.html','utf8').includes('v510-fds-targets.js?v=5.18'));
-assert.ok(fs.readFileSync('ereport-offline/index.html','utf8').includes('v510-fds-targets.js?v=5.18'));
-assert.ok(fs.readFileSync('ereport-offline/sw.js','utf8').includes('v510-fds-targets.js?v=5.18'));
+const js=fs.readFileSync('v371-ereport.js','utf8');assert.ok(js.includes('await queueFdsPDF(blob,a.download'));assert.ok(js.includes('localRecord(fdsPrefKey(uid))!==true'));assert.ok(js.includes('v510-fds-targets.js?v=5.19'));
+assert.ok(fs.readFileSync('index.html','utf8').includes('v510-fds-targets.js?v=5.19'));
+assert.ok(fs.readFileSync('ereport-offline/index.html','utf8').includes('v510-fds-targets.js?v=5.19'));
+assert.ok(fs.readFileSync('ereport-offline/sw.js','utf8').includes('v510-fds-targets.js?v=5.19'));
 console.log('PASS V5.1 ARR/DEP independent targets, exact dates, route guard, reg warning, CR-only and offline cache');
 
 // Shared guard: UI and upload must both skip mobile even when a mouse is attached.
@@ -35,3 +35,15 @@ console.log('PASS V5.1 ARR/DEP independent targets, exact dates, route guard, re
  assert.equal(eligible({userAgent:'Mozilla Linux'},false),false);
  assert.equal(js.split('if(!window.SagsFdsV51||!isFdsPC())return').length,3);
 }
+
+ // Main-world warning guard: scoped to an armed upload and exact known information alert.
+ {const vm=require('node:vm'),src=fs.readFileSync('fds-extension/warning.js','utf8'),key='sags-fds-auto-warning-v206',data=new Map(),calls=[];
+ const url='https://web.sagscxr.vn/FDS/FileDoc/DisplayPage.aspx?id=123',window={alert:x=>calls.push(x)};
+ vm.runInNewContext(src,{window,URL,location:{href:url},sessionStorage:{getItem:k=>data.get(k),setItem:(k,v)=>data.set(k,v)}});
+ window.alert('Thiếu dữ liệu');assert.equal(calls.length,1);
+ data.set(key,JSON.stringify({id:'test',url,until:Date.now()+90000,warnings:[]}));
+ window.alert('Thiếu dữ liệu: GD, LS');assert.equal(calls.length,1);assert.match(JSON.parse(data.get(key)).warnings[0],/Thiếu dữ liệu/);
+ window.alert('Xác nhận xóa dữ liệu');assert.equal(calls.length,2);
+ window.alert('Lỗi kết nối');assert.equal(calls.length,3);
+ data.set(key,JSON.stringify({id:'test',url,until:0,warnings:[]}));window.alert('Thiếu dữ liệu');assert.equal(calls.length,4);
+ }

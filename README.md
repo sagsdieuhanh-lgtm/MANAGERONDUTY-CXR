@@ -1,3 +1,7 @@
+## V5.19 – AUTO FDS V2.0.6: tiếp tục sau cảnh báo thiếu dữ liệu
+
+Sau khi đã cấp PDF vào đúng CR, chỉ xử lý popup thông tin thiếu dữ liệu nhận diện được (alert gốc hoặc hộp thoại DOM chỉ có một nút đóng); lưu nội dung cảnh báo và tiếp tục xác minh CR rồi chuyển đích ARR/DEP còn chờ. Không xác nhận hộp thoại xóa/ghi đè/confirm, không sửa dữ liệu thiếu, không upload lại ARR đã cấp, không ghi đè CR. Nếu chưa xác minh được tên PDF thì giữ trạng thái đã cấp/chưa xác minh và vẫn chuyển DEP độc lập. Không thêm quyền extension. Cài đè V2.0.6 và Reload tiện ích, không gỡ cài đặt để giữ hàng đợi. Kiểm thử mô phỏng cảnh báo thiếu dữ liệu; chưa có nguyên văn popup hoặc kiểm thử FDS thật. Sửa kiểm thử cache V5.18 bị lệch phiên bản.
+
 ## V5.18 – Chữ ký tự lưu và màn hình nhập gọn
 
 Họ tên và mẫu chữ ký hợp lệ tự lưu cục bộ theo UID khi hoàn tất ký/vẽ hoặc chọn ảnh, hoặc đổi họ tên; sử dụng lại sau reload và khi offline. Chỉ chèn chữ ký vào biểu mẫu khi nhân viên xác nhận ký; dùng Đổi mẫu để thay hoặc chức năng Xóa sạch mẫu đã lưu để xóa. Không đồng bộ chữ ký EREPORT lên Supabase. Thanh nhập chỉ còn Nhập nhanh, Chữ kí, Xuất PDF, Thu nhỏ/Toàn màn hình, Thêm; Lưu nháp, Hoàn tất, BBBT, máy tính, hồ sơ đã lưu, khôi phục, in bản nháp và cấu hình FDS nằm trong Thêm, mặc định thu gọn. AUTO FDS vẫn chỉ dành cho PC. Chữ ký và hồ sơ chỉ được lưu trên thiết bị/trình duyệt đang dùng; không tự chuyển sang thiết bị khác.

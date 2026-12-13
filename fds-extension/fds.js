@@ -9,8 +9,29 @@
  const base='https://web.sagscxr.vn/FDS/FileDoc/';
  const detailURL=s=>{try{const u=new URL(s,location.href);return u.origin===location.origin&&u.pathname.toLowerCase()==='/fds/filedoc/displaypage.aspx'&&/^\d+$/.test(u.searchParams.get('id')||'')&&[...u.searchParams.keys()].length===1&&!u.hash?u.href:null}catch{return null}};
  const detail=detailURL(location.href);
+ const WARNING_KEY='sags-fds-auto-warning-v206';
+ function isMissingWarning(value){
+ const s=String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
+ if(!s||s.length>1000||/\b(?:xoa|delete|overwrite|ghi de|replace|thay the|mat du lieu|password|mat khau|confirm|xac nhan|are you sure)\b/.test(s))return false;
+ return /\b(?:thieu|chua du|chua day du|khong du|missing|incomplete|insufficient)\b.{0,90}\b(?:du lieu|thong tin|chung tu|tai lieu|ho so|file|data|information|documents?|fields?)\b/.test(s)
+ || /\b(?:du lieu|thong tin|chung tu|tai lieu|ho so|file|data|information|documents?|fields?)\b.{0,90}\b(?:thieu|chua du|chua day du|khong du|missing|incomplete|insufficient)\b/.test(s)
+ || /\bthieu\s*:\s*(?:gd|ls|pm|cm|od|pnl|adl|cr|fl)\b/.test(s);
+}
+ function warningState(){try{return JSON.parse(sessionStorage.getItem(WARNING_KEY)||'null')}catch{return null}}
+ function armWarning(j){try{sessionStorage.setItem(WARNING_KEY,JSON.stringify({id:j.id,url:detail,until:Date.now()+90000,warnings:[]}))}catch{}}
+ function clearWarning(){try{sessionStorage.removeItem(WARNING_KEY)}catch{}}
+ function warnings(j){const a=warningState();return a?.id===j.id?(a.warnings||[]).join(' | ').slice(0,500):''}
+ // Only a visible information-only modal with a single affirmative dismissal; no confirmation or submit controls.
+ function dismissMissingModal(j){
+  const a=warningState();if(a?.id!==j.id||Date.now()>=a.until||a.url!==detail)return;
+  const dialogs=[...document.querySelectorAll('dialog[open],[role=alertdialog],[role=dialog],.modal.show,.modal.in,.swal2-popup,.sweet-alert.showSweetAlert,.ui-dialog')].filter(n=>!host.contains(n)&&visible(n)&&isMissingWarning(trim(n.innerText||n.textContent)));
+  const unique=dialogs.filter(n=>!dialogs.some(p=>p!==n&&n.contains(p)));if(unique.length!==1)return;
+  const d=unique[0],buttons=[...d.querySelectorAll('button,input[type=button],[role=button]')].filter(n=>visible(n)&&!n.disabled);
+  if(buttons.length!==1||buttons[0].type==='submit'||!/^(?:OK|ĐÓNG|ĐÃ BIẾT|CLOSE)$/i.test(trim(buttons[0].value||buttons[0].textContent)))return;
+  const message=trim(d.innerText||d.textContent).slice(0,500);a.warnings=[...new Set([...(a.warnings||[]),message])].slice(-5);try{sessionStorage.setItem(WARNING_KEY,JSON.stringify(a))}catch{return}buttons[0].click();
+ }
  const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.5'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.6'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
  host.append(fold,title,msg,body);document.body.append(host);
  function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
  function status(t){msg.textContent=t}
@@ -144,6 +165,7 @@
  }
  function setField(n,value,notify=true){if(n.value===value)return;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(setter)setter.call(n,value);else n.value=value;if(notify){n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}))}}
  function showBatch(n){
+  clearWarning();
   if(!n.done){status('AUTO FDS: chuyển sang đầu chuyến tiếp theo…');if(!n.navigated)location.assign(base);return}
   body.replaceChildren();
   const results=n.results||[];
@@ -171,13 +193,13 @@
   const j=a.job,t=j.target;let phase=a.phase;
   const step=async to=>{await send({op:'autoPhase',id:j.id,from:phase,to});phase=to};
   body.replaceChildren();body.append(E('p',t.kind+' · '+t.flight+' · '+t.date+' · '+t.route+' · '+t.reg),E('p',j.filename));
-  status('AUTO FDS · '+t.kind+' '+t.flight+' · '+phase);
+  status('AUTO FDS · '+t.kind+' '+t.flight+' · '+phase);if(j.state==='pending'&&phase==='mode')clearWarning();
   if(j.state==='verified'){showBatch(await send({op:'autoNext',id:j.id}));return}
   // A successful ASP.NET file change can redirect back to the list. Recover the exact saved detail once for verification, never re-submit.
   if(j.state==='submitted'&&!detail&&['detail','verify'].includes(phase)){
    const expected=detailURL(j.detailURL);if(!expected)throw Error('Thiếu URL hồ sơ đã cấp PDF.');
    if(phase==='detail'){await step('verify');location.assign(expected);return}
-   showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'FDS quay về danh sách sau lần kiểm tra.'}));return
+   showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'FDS quay về danh sách sau lần kiểm tra.'+(warnings(j)?' Cảnh báo FDS: '+warnings(j):'')}));return
   }
   if(!detail){
    if(phase==='mode'){await step('filter');chooseMode(t);await pause(600)}
@@ -203,20 +225,20 @@
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
    const current=crScope();if(heading(t)!==h||current?.input!==scope.input||!vacant(current)||!scope.input.isConnected)throw Error('Trang/CR đã thay đổi sau khi cấp file. Không gửi lại.');
    // Native form postback should stay in the owned tab; script-generated receipt popups are handled separately by the worker.
-   if(scope.input.form)scope.input.form.target='_self';scope.input.files=dt.files;scope.input.dispatchEvent(new Event('change',{bubbles:true}));status('AUTO FDS: đã cấp PDF; đang kiểm tra kết quả CR.')
+   if(scope.input.form)scope.input.form.target='_self';armWarning(j);scope.input.files=dt.files;scope.input.dispatchEvent(new Event('change',{bubbles:true}));status('AUTO FDS: đã cấp PDF; đang kiểm tra kết quả CR.')
   }else if(j.state!=='submitted')throw Error('Tác vụ không còn ở trạng thái gửi.');
   // Verify from a fresh server page, even when the initial page displays no filename or uses a renamed receipt.
   if(phase==='detail'){
-   try{await until(()=>heading(t)===h&&crProof(j.filename),20000)}catch{}
+   try{await until(()=>{dismissMissingModal(j);return heading(t)===h&&crProof(j.filename)},20000)}catch{}
    const active=await send({op:'autoContext'});if(active.job?.id!==j.id||active.phase!=='detail')return;
    const receipt=await send({op:'autoReloadReceipt',id:j.id,heading:h});if(!receipt.navigated)location.reload();return
   }
-  try{await until(()=>heading(t)===h&&crProof(j.filename),8000)}
-  catch(e){showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'Không tìm thấy chính xác tên PDF trong CR sau tải lại.'}));return}
-  await send({op:'autoVerify',id:j.id,heading:h,filename:j.filename});
+  try{await until(()=>{dismissMissingModal(j);return heading(t)===h&&crProof(j.filename)},8000)}
+  catch(e){showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'Không tìm thấy chính xác tên PDF trong CR sau tải lại.'+(warnings(j)?' Cảnh báo FDS: '+warnings(j):'')}));return}
+  await send({op:'autoVerify',id:j.id,heading:h,filename:j.filename,warning:warnings(j)});
   showBatch(await send({op:'autoNext',id:j.id}))
  }
- async function start(){let a;try{a=await send({op:'autoContext'})}catch{}if(a?.receiptOnly){body.replaceChildren();status('Tab kết quả FDS · tự động quay về tab upload chính.');const h=heading(a.target);if(h)await send({op:'autoPopupReceipt',id:a.id,heading:h});else status('Tab kết quả chưa khớp tiêu đề; không dùng để cấp PDF.');return}if(!a?.job){await render();return}
+ async function start(){let a;try{a=await send({op:'autoContext'})}catch{}if(a?.receiptOnly){body.replaceChildren();status('Tab kết quả FDS · tự động quay về tab upload chính.');const h=heading(a.target);if(h)await send({op:'autoPopupReceipt',id:a.id,heading:h});else status('Tab kết quả chưa khớp tiêu đề; không dùng để cấp PDF.');return}if(!a?.job){clearWarning();await render();return}
   try{await autoRun(a)}catch(e){
    // If a claim was persisted before a navigation/error, keep it unverified and allow the distinct remaining destination.
    try{const current=await send({op:'autoContext'});if(current?.job?.id===a.job.id){if(current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}if(e.targetOnly&&current.job.state==='pending'&&['match','detail'].includes(current.phase)){showBatch(await send({op:'autoSkip',id:a.job.id,reason:String(e.message||e)}));return}}}catch{}
