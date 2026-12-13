@@ -1,3 +1,7 @@
+## V5.12 – Báo cáo nhanh ca trực chỉ xuất PNG V1.4
+
+Dùng duy nhất bộ dựng Canvas theo mẫu ảnh số 2: logo trái, tiêu đề phải, font Arial, 4 cột cố định, màu tình trạng xanh/đỏ, nền xen kẽ. Xem trước và xuất PNG dùng chung hàm reportPNG; Ảnh nhanh 9 mục và ảnh đầy đủ 9+10 chỉ khác phạm vi dữ liệu. Bỏ xuất Word/CSV của module ca trực; JSON chỉ giữ trong Lịch sử / IMPORT để sao lưu, tự sao lưu JSON vẫn giữ nguyên. Không thay đổi nghiệp vụ hoặc dữ liệu Supabase, FDS hay EREPORT. V5.11 offline là nhánh riêng chưa phát hành.
+
 ## V5.10 – Tự cập nhật Manager và đồng bộ LAN nhiều máy
 
 Manager tự kiểm tra bản phát hành mỗi 60 giây, khi focus hoặc kết nối lại. Chỉ tự tải lại khi ở Trang chủ, không nhập liệu/không lưu/không có popup, nghỉ 60 giây, đã xác minh HTML đúng commit. Chặn vòng lặp reload. Không tự cài ZIP FDS; V2.0.4 giữ nguyên. EREPORT offline tiếp tục chạy cục bộ. GitHub Pages tự triển khai khi main thay đổi, qua kiểm thử và xác minh live.
