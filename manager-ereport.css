@@ -316,3 +316,6 @@ html body .er386 .er518-toolbar>.er386-primary,html body #v300Root #v300Page .er
 .er524-group{display:grid;gap:6px}.er524-forms{display:grid;gap:6px;margin-top:4px}.er524-form{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;border-top:1px solid #d5e0e5;padding:8px 0}.er524-form-info{display:grid;gap:2px;min-width:0;flex:1}.er524-form button{white-space:nowrap}.er524-count{font-weight:600;margin:4px 0}@media(max-width:480px){.er524-form button{width:100%}}
 
 .er525-sources{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.er525-sources button[aria-pressed=true]{background:#075768;color:white}.er525-preview{max-height:38vh;overflow:auto;font-size:13px}.er525-roster{max-width:min(640px,calc(100vw - 24px))}
+
+/* V5.26 planning-only ROSTER reference */
+.er526-roster-ref{border:1px solid #c9d9df;border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--er-ui-paper,#fff);color:inherit}.er526-roster-ref summary{cursor:pointer;font-weight:700}.er526-roster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0}.er526-roster-grid>div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.er526-roster-grid small{opacity:.8}.er526-roster-ref>button{margin:6px 0 0}

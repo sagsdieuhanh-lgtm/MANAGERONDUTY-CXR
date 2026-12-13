@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5250/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5260/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -113,12 +113,26 @@ console.log('PASS V5.0 local transactional autosave, session recovery and bounde
  const x=groupWorkedFlights([{day:'2026-12-13',id:'A',formCode:'fsags421',at:'2026-12-13T17:01:00Z'},{day:'2026-12-13',id:'A',formCode:'fsags423',at:'2026-12-13T17:03:00Z'},{day:'2026-12-14',id:'A',formCode:'fsags421',at:'2026-12-14T01:00:00Z'}]);
  assert.equal(x.length,2);assert.equal(x[0].day,'2026-12-14');assert.equal(x[1].forms.length,2);
  assert.match(js,/if\(pdfRequested&&check\.returnToFlights\)await returnAfterPDF/);assert.match(js,/await localRecord\(sessionKey\(uid\),null\)/);assert.match(js,/returnToFlights:true/);
- console.log('PASS V5.25 history grouped by flight/service date and Vietnam activity day; return after PDF');
+ console.log('PASS V5.26 history grouped by flight/service date and Vietnam activity day; return after PDF');
 }
 
-{const a=js.indexOf(' function rosterDate('),b=js.indexOf(' async function rosterLibrary(',a);const {parseDailyRoster,rosterLabel}=vm.runInNewContext(js.slice(a,b)+';({parseDailyRoster,rosterLabel})');
+{const a=js.indexOf(' function rosterPlanSource('),b=js.indexOf(' async function rosterLibrary(',a);const {parseDailyRoster,rosterLabel}=vm.runInNewContext(js.slice(a,b)+';({parseDailyRoster,rosterLabel})');
  const headers=['FlightNo','ArrFlightDate','DepFlightDate','Route','STA','STD','ACRegNo','ACType','ParkingBay','Grnd_Cor','Grnd_Ld','Grnd_Ls'];
  const rows=[['Date: ','13-Dec-2026'],headers,['VJ1616 782','Dec 13, 26','Dec 13, 26','SGN-CXR-HAN','0415','0845','VNA670','A321','52','HOANGNMP / QUOCT, ANHNN','','TUANHH'],['N43529 3658','Dec 13, 26','Dec 13, 26','KZN-CXR-OVB','1945','2150','','','54','VIPN','',''],['TW037 038','Dec 13, 26','Dec 14, 26','TAE-CXR-TAE','2335','0035+','HL8379','B737','32','CANHNV','','HIEUPT'],['VJ5201','Dec 14, 26','','OVB-CXR','0305+','','','','','HUYENNT','','']];
  const r=parseDailyRoster(rows,'2026-12-13');assert.equal(r.issues.length,0);assert.equal(r.assignments.length,4);assert.equal(r.assignments[0].departure,'VJ782');assert.equal(r.assignments[1].departure,'N43658');assert.equal(r.assignments[2].std_min,1475);assert.equal(r.assignments[3].sta_min,1625);assert.match(rosterLabel(r.assignments[0]),/HOANGNMP \/ QUOCT, ANHNN/);assert.throws(()=>parseDailyRoster(rows,'2026-12-14'));
  console.log('PASS DAILY_ROSTER exact pair, original names, next day, numeric carrier prefix and date guard');
+}
+
+{const a=js.indexOf(' function rosterPlanSource('),b=js.indexOf(' async function rosterLibrary(',a);const {parseDailyRoster,rosterPrefill,rosterBlankPatch}=vm.runInNewContext(js.slice(a,b)+';({parseDailyRoster,rosterPrefill,rosterBlankPatch})');
+ const h=['FlightNo','ArrFlightDate','DepFlightDate','Route','STA','STD','ACRegNo','ACType','ParkingBay','Grnd_Cor','Grnd_Ld','Grnd_Ls','ETA','ETD','ChockOn','ChockOff','ACDoorClose','PushBackTime','TotalPax','Booking','Baggage','Cargo','BookingCargo','LIRCargo','Gate','FlightType'];
+ const rows=[['Date:','13-Dec-2026'],h,['VJ1616 782','Dec 13, 26','Dec 13, 26','SGN-CXR-HAN','0415','0845','VNA670','A321','52','TEST','','','0400','0840','0404','0844','0843','0845','0/216','0/0/220','0/0;156/2055','0/0;9/95','20','50','2','PAX'],['TW037 038','Dec 13, 26','Dec 14, 26','TAE-CXR-TAE','2335','0035+','HL8379','B737','32','','','','0030+','0040+','','','','','185/0','0/0/185','154/1771;0/0','0/0;0/0','','','','PAX']];
+ const [f,g]=parseDailyRoster(rows,'2026-12-13').assignments;assert.equal(f.roster_plan.eta,'04:00');assert.equal(f.roster_plan.etd,'08:40');assert.equal(f.roster_plan.flight_type,'PAX');
+ assert.equal(Object.keys(f.roster_plan).sort().join(','),'arrival_date,booking,departure_date,eta,etd,flight_type');
+ const p=rosterPrefill(f,'fsags423');assert.equal(p.sta,'04:15');assert.equal(p.std,'08:45');assert.equal(p.eta,'04:00');assert.equal(p.etd,'08:40');assert.equal(p.bookingF,'0');assert.equal(p.bookingC,'0');assert.equal(p.bookingY,'220');assert.equal(p.bayBefore,'52');assert.equal(p.bayAfter,'52');
+ const z=rosterPrefill(g,'fsags421');assert.equal(z.f421_std,'00:35+');assert.equal(z.f421_eta,'00:30+');assert.equal(z.f421_etd,'00:40+');assert.equal(rosterPrefill(g,'fsags54').FSAGS54_flightDate,'TW038 / 2026-12-14');
+ const w=rosterPrefill(g,'fsags551');assert.equal(w.f551_std,'00:35');assert.equal(w.f551_etd,'00:40');assert.equal(w.f551_bay,'32');
+ const v=rosterPrefill(f,'tvj_gof_035');assert.equal(v.etd,'08:40');assert.equal(v.parkingPosition,'52');
+ for(const form of forms)for(const key of Object.keys(rosterPrefill(f,form.id))){assert.ok(form.fields.some(d=>d.key===key),form.id+' '+key);assert.ok(!/pax|bag|cargo|h\d+Start|ata|atd|door|pushback|sig|chock/i.test(key),key)}
+ const patch=rosterBlankPatch({eta:'04:12',bookingY:'225',etd:''},f,'fsags423',[{key:'eta'},{key:'bookingY'},{key:'etd'}]);assert.equal(patch.eta,undefined);assert.equal(patch.bookingY,undefined);assert.equal(patch.etd,'08:40');
+ console.log('PASS ROSTER planning whitelist: ETA/ETD, no actual times/PAX/bag/cargo, retains edits');
 }
