@@ -31,12 +31,12 @@
   const message=trim(d.innerText||d.textContent).slice(0,500);a.warnings=[...new Set([...(a.warnings||[]),message])].slice(-5);try{sessionStorage.setItem(WARNING_KEY,JSON.stringify(a))}catch{return}buttons[0].click();
  }
  const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.6'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.7'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
  host.append(fold,title,msg,body);document.body.append(host);
  function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
  function status(t){msg.textContent=t}
  const headNames={flight:['FLIGHT NO.','FLIGHT NO','FLIGHTNO'],route:['ROUTE'],reg:['REG.','REG','REGISTRATION'],file:['FILE'],status:['STATUS']};
- function findList(t){
+ function findList(t,allowReplacement=false){
   // Never infer a direction from a link target. Require the visible mode label
   // AND an explicit operator selection in this first-release adapter.
   const mode=t.kind==='ARR'?'ARRIVAL':'DEPARTURE';
@@ -58,7 +58,7 @@
     const fileCell=cells[cols.file], imageUploads=[...fileCell.querySelectorAll('img[onclick]')].filter(n=>visible(n)&&assetName(n)==='selection_up.png');
     const links=[...fileCell.querySelectorAll('a[href]')].filter(n=>visible(n)&&uploadURL(n));
     const uploads=imageUploads.length?imageUploads:matchingControls('UPLOAD',fileCell);
-    const candidates=uploads.length?uploads.filter(n=>uploadURL(n)):links;
+    const candidates=uploads.length?uploads.filter(n=>uploadURL(n)):links.length?links:allowReplacement?[...fileCell.querySelectorAll('img[onclick]')].filter(n=>visible(n)&&uploadURL(n,true)):[];
     matches.push({row:data,status:val('status'),controls:candidates,upload:uploads.length===1&&candidates.length===1});
    }
   }
@@ -67,10 +67,10 @@
    if(near.length){const differences=near.slice(0,4).map(r=>[A.route(r.route)!==t.route?'CHẶNG EREPORT '+t.route+' / FDS '+r.route:'',r.date!==t.date?'NGÀY EREPORT '+t.date+' / FDS '+(r.date||'chưa rõ'):''].filter(Boolean).join('; ')).filter(Boolean);throw targetError('FLT '+t.flight+' không khớp: '+(differences.join(' | ')||'Không xác minh được dòng duy nhất.'))}
    throw targetError('Không tìm thấy '+t.kind+' '+t.flight+' ngày '+t.date+' sau Refresh.');
   }
-  const m=matches[0];if(!A.missingCR(m.status)&&!(m.status===''&&m.upload))throw targetError('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
+  const m=matches[0],replacement=!A.missingCR(m.status)&&!(m.status===''&&m.upload);if(replacement&&!allowReplacement)throw targetError('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
   if(m.controls.length!==1)throw targetError('Chưa xác minh được nút Upload trong đúng dòng chuyến bay. Không tự mở hồ sơ.');
-  const control=m.controls[0],url=uploadURL(control);
-  return {row:m.row,status:m.status,url,upload:m.upload,control}
+  const control=m.controls[0],url=uploadURL(control,replacement);
+  return {row:m.row,status:m.status,url,upload:m.upload,replacement,control}
  }
  async function warnRegistration(t,row){
   const warning=A.registrationWarning(t,row);if(!warning)return;
@@ -83,8 +83,8 @@
   overlay.append(panel);document.body.append(overlay);await pause(4000);overlay.remove()
  }
  function assetName(n){try{return new URL(n.getAttribute('src'),location.href).pathname.split('/').pop().toLowerCase()}catch{return ''}}
- function uploadURL(n){if(n.tagName==='A')return detailURL(n.getAttribute('href'));if(n.tagName!=='IMG'||assetName(n)!=='selection_up.png')return null;const m=String(n.getAttribute('onclick')||'').match(/^\s*(?:javascript:\s*)?openWin\(\s*(['"])(DisplayPage\.aspx\?id=\d+)\1\s*,\s*(['"])\d+\3\s*,\s*(['"])\d+\4\s*\)\s*;?\s*$/i);return m?detailURL(m[2]):null}
- function openMatchedUpload(control,url){if(!control.isConnected||!visible(control)||uploadURL(control)!==url)throw Error('Nút Upload đã thay đổi.');if(control.tagName==='A'){control.target='_self';control.click()}else{location.assign(url)}}
+ function uploadURL(n,allowExisting=false){if(n.tagName==='A')return detailURL(n.getAttribute('href'));if(n.tagName!=='IMG'||(!allowExisting&&assetName(n)!=='selection_up.png'))return null;const m=String(n.getAttribute('onclick')||'').match(/^\s*(?:javascript:\s*)?openWin\(\s*(['"])(DisplayPage\.aspx\?id=\d+)\1\s*,\s*(['"])\d+\3\s*,\s*(['"])\d+\4\s*\)\s*;?\s*$/i);return m?detailURL(m[2]):null}
+ function openMatchedUpload(control,url,replacement=false){if(!control.isConnected||!visible(control)||uploadURL(control,replacement)!==url)throw Error('Nút Upload đã thay đổi.');if(control.tagName==='A'){control.target='_self';control.click()}else{location.assign(url)}}
  function listMode(){const kinds=new Set();for(const table of document.querySelectorAll('table'))for(const row of table.rows){const names=[...row.cells].map(n=>trim(n.textContent).toUpperCase());if(!headNames.flight.some(x=>names.includes(x))||!names.includes('ROUTE')||!names.includes('FILE'))continue;const on=names.some(x=>['C.ON','C.ON.'].includes(x)),off=names.some(x=>['C.OFF','C.OFF.'].includes(x));if(on&&!off)kinds.add('ARR');else if(off&&!on)kinds.add('DEP');else if(!on&&!off){const sta=names.includes('STA'),std=names.includes('STD');if(sta!==std)kinds.add(sta?'ARR':'DEP')}}return kinds.size===1?[...kinds][0]:null}
  function heading(t){const hs=[...document.querySelectorAll('h1,h2,h3,b,strong,center,td,div,span')].filter(n=>!host.contains(n)&&visible(n)&&n.children.length<=2&&A.matchHeading(t,trim(n.textContent)));const values=[...new Set(hs.map(n=>trim(n.textContent)))];return values.length===1?values[0]:null}
  function crScope(){
@@ -182,9 +182,21 @@
    for(const link of n.querySelectorAll('a[href]')){if(!visible(link))continue;try{const u=new URL(link.getAttribute('href'),location.href);if(u.origin===location.origin&&decodeURIComponent(u.pathname.split('/').pop())===filename)return true}catch{}}
   }}return false
  }
+ // CR delete control as supplied by operator; scope to the CR-only region and never select by global ID.
+ function crDelete(){
+  const labels=[...document.querySelectorAll('td,div,span,b,strong,label,a')].filter(n=>!host.contains(n)&&visible(n)&&trim(n.textContent).toUpperCase()==='CR'),found=new Map();
+  for(const label of labels){for(let n=label,i=0;i<5&&n&&n!==document.body;i++,n=n.parentElement){
+   const nodes=[...n.querySelectorAll('td,div,span,b,strong,label,a')];if(nodes.some(x=>/^(GD|LS|PM|CM|OD|PNL|ADL|FL)$/.test(trim(x.textContent).toUpperCase())))break;
+   const deletes=[...n.querySelectorAll('input[type=image]')].filter(x=>visible(x)&&!x.disabled&&x.id==='ctl22_ImageButton1'&&x.name==='ctl22$ImageButton1'&&assetName(x)==='del.gif'&&/^(?:delele|delete)$/i.test(x.title||''));
+   if(deletes.length>1)return null;if(deletes.length!==1)continue;
+   const control=deletes[0],files=[...new Set(nodes.flatMap(x=>[trim(x.textContent),trim(x.getAttribute('title'))]).filter(x=>/^[^<>\\/]{1,220}\.pdf$/i.test(x)))];
+   if(files.length>1)return null;found.set(control,{control,oldFile:files[0]||''});break;
+  }}return found.size===1?[...found.values()][0]:null;
+ }
  function vacant(scope){
   if(!scope||!scope.input.isConnected||(!scope.linked&&!scope.region.contains(scope.input))||scope.input.value)return false;
   if(scope.linked&&(!scope.trigger?.isConnected||!scope.region.contains(scope.trigger)))return false;
+  if([...scope.region.querySelectorAll('input[type=image]')].some(x=>visible(x)&&assetName(x)==='del.gif'))return false;
   if([...scope.region.querySelectorAll('img[onclick],td[onclick],button[onclick],a[onclick]')].some(x=>visible(x)&&x!==scope.trigger&&trim(x.textContent).toUpperCase()!=='UPLOAD'))return false;
   if([...scope.region.querySelectorAll('a[href]')].some(x=>visible(x)&&controlText(x)!=='UPLOAD'))return false;
   return ![...scope.region.querySelectorAll('td,div,span,b,strong,label,a')].some(x=>visible(x)&&/\.pdf(?:\s|$)/i.test(trim(x.textContent)))
@@ -201,6 +213,7 @@
    if(phase==='detail'){await step('verify');location.assign(expected);return}
    showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'FDS quay về danh sách sau lần kiểm tra.'+(warnings(j)?' Cảnh báo FDS: '+warnings(j):'')}));return
   }
+  if(!detail&&phase==='replace'&&j.state==='pending'){const u=detailURL(j.replaceAttempt?.url);if(!u)throw targetError('Thiếu trang CR đã xác nhận xóa.');location.assign(u);return}
   if(!detail){
    if(phase==='mode'){await step('filter');chooseMode(t);await pause(600)}
    if(phase==='filter'){
@@ -214,13 +227,32 @@
     if(q.actual){await pause(15000);throw Error('Refresh FDS không tải lại danh sách. Dừng, không dùng bảng cũ.')}
    }
    if(phase!=='match')throw Error('Trang FDS không đúng bước tự động.');
-   const m=await until(()=>findList(t));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');openMatchedUpload(control,q.url);return
+   const m=await until(()=>findList(t,true));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');openMatchedUpload(control,q.url,m.replacement);return
   }
-  if(!['detail','verify'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
+  if(!['detail','verify','replace'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
   let h;try{h=await until(()=>heading(t),5000)}catch{throw targetError('Tiêu đề hồ sơ không khớp '+t.flight+' / '+t.date+'. Không cấp PDF.');}
   if(j.state==='pending'){
+   if(phase==='replace'){
+    if(detail!==detailURL(j.replaceAttempt?.url))throw targetError('Trang CR thay đổi sau xóa; không gửi.');
+    try{await until(()=>!crDelete()&&vacant(crScope()),12000)}catch{throw targetError('CR chưa trống sau yêu cầu xóa. Không tự xóa lần nữa; kiểm tra trên FDS.')}
+    await send({op:'autoReplaceReady',id:j.id,heading:h,vacant:true});phase='detail';
+   }
    if(phase!=='detail')throw Error('Trạng thái gửi không khớp.');
-   let scope;try{scope=await until(crScope,5000)}catch{throw targetError('Không nhận diện duy nhất trường CR. Không cấp PDF.');}if(!vacant(scope))throw targetError('CR có dấu hiệu đã có file hoặc không xác nhận được ô trống.');
+   let scope=crScope();
+   if(!vacant(scope)){
+    if(j.replaceAttempt)throw targetError('Đã yêu cầu xóa CR trước đó; không tự xóa lại.');
+    let old;try{old=await until(crDelete,5000)}catch{throw targetError('CR đã có file hoặc không xác định được đúng nút xóa CR. Giữ nguyên file cũ.')}
+    if(crProof(j.filename))throw targetError('CR đã có đúng tên PDF này. Không xóa hoặc gửi trùng.');
+    if(!confirm('THAY FILE CR '+t.kind+' · '+t.flight+' · '+t.date+' · '+t.route+'?\nFile cũ: '+(old.oldFile||'file hiện có trong CR (FDS không hiện tên)')+'\nFile mới: '+j.filename+'\nXác nhận xóa file CR cũ và upload PDF mới?'))throw targetError('Nhân viên không đồng ý thay file CR.');
+    const again=crDelete();if(heading(t)!==h||again?.control!==old.control||again.oldFile!==old.oldFile)throw targetError('CR hoặc file cũ đã thay đổi. Không xóa.');
+    await send({op:'autoReplaceBegin',id:j.id,heading:h,confirmed:true,control:'ctl22_ImageButton1',oldFile:old.oldFile});
+    const current=crDelete();if(heading(t)!==h||current?.control!==old.control||current.oldFile!==old.oldFile)throw Error('CR thay đổi sau xác nhận. Không xóa.');
+    status('AUTO FDS: xóa CR cũ theo xác nhận; chờ kiểm tra lại.');
+    if(old.control.form)old.control.form.target='_self';
+    old.control.click();
+    await pause(2500);const a=await send({op:'autoContext'});if(a.job?.id===j.id&&a.phase==='replace')location.reload();return;
+   }
+   if(!scope||!vacant(scope))throw targetError('Không xác minh được CR trống.');
    const r=await send({op:'claim',id:j.id,heading:h});
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
    const current=crScope();if(heading(t)!==h||current?.input!==scope.input||!vacant(current)||!scope.input.isConnected)throw Error('Trang/CR đã thay đổi sau khi cấp file. Không gửi lại.');
@@ -241,7 +273,7 @@
  async function start(){let a;try{a=await send({op:'autoContext'})}catch{}if(a?.receiptOnly){body.replaceChildren();status('Tab kết quả FDS · tự động quay về tab upload chính.');const h=heading(a.target);if(h)await send({op:'autoPopupReceipt',id:a.id,heading:h});else status('Tab kết quả chưa khớp tiêu đề; không dùng để cấp PDF.');return}if(!a?.job){clearWarning();await render();return}
   try{await autoRun(a)}catch(e){
    // If a claim was persisted before a navigation/error, keep it unverified and allow the distinct remaining destination.
-   try{const current=await send({op:'autoContext'});if(current?.job?.id===a.job.id){if(current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}if(e.targetOnly&&current.job.state==='pending'&&['match','detail'].includes(current.phase)){showBatch(await send({op:'autoSkip',id:a.job.id,reason:String(e.message||e)}));return}}}catch{}
+   try{const current=await send({op:'autoContext'});if(current?.job?.id===a.job.id){if(current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}if(e.targetOnly&&current.job.state==='pending'&&['match','detail','replace'].includes(current.phase)){showBatch(await send({op:'autoSkip',id:a.job.id,reason:String(e.message||e)}));return}}}catch{}
    status('AUTO FDS DỪNG: '+(e.message||e)+' · Không tự gửi lại.');try{await send({op:'autoStop',id:a.job.id,reason:String(e.message||e)})}catch{}action('MỞ HÀNG ĐỢI THỦ CÔNG',render)
   }
  }

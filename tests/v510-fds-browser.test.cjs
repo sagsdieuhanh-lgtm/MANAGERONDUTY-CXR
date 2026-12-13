@@ -103,6 +103,24 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   const done=await send({op:'autoNext',id:dep.id},depURL);return {pre,wrong,advance,review,early,claim,done}
  },{source,pdf,manager,base,detail});
  assert.equal(skipped.pre.ok,false);assert.equal(skipped.wrong.ok,false);assert.equal(skipped.advance.done,false);assert.equal(skipped.review.ok,true);assert.match(skipped.review.regWarning,/HL8379.*VNA677/);assert.equal(skipped.early.ok,false);assert.equal(skipped.claim.ok,true);assert.deepEqual(skipped.done.results.map(x=>[x.kind,x.state]),[['ARR','pending'],['DEP','verified']]);assert.match(skipped.done.results[1].regWarning,/HL8379.*VNA677/);
+ const replacement=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
+  const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
+  const payload={base64:pdf,filename:'42.1_TEST_V2.pdf',flight:source,form:'42.1',auto:true};
+  const result=await send({op:'enqueue',payload},manager,1);
+  const arr=(await send({op:'autoContext'},base)).job,h=arr.target.flight+' / '+window.SagsFdsV51.dateLabel(arr.target.date);
+  await send({op:'autoPhase',id:arr.id,from:'mode',to:'filter'},base);await send({op:'autoPhase',id:arr.id,from:'filter',to:'match'},base);
+  const review=await send({op:'review',id:arr.id,url:detail,row:arr.target,status:'Thiếu: LS',replacement:true},base);
+  await send({op:'autoPhase',id:arr.id,from:'match',to:'detail'},base);
+  const req={op:'autoReplaceBegin',id:arr.id,heading:h,control:'ctl22_ImageButton1',confirmed:true,oldFile:'42.1_TEST.pdf'};
+  const bad=await send({...req,confirmed:false},detail),wrong=await send({...req,control:'other'},detail);
+  const begin=await send(req,detail),repeat=await send(req,detail),early=await send({op:'claim',id:arr.id,heading:h},detail);
+  const notEmpty=await send({op:'autoReplaceReady',id:arr.id,heading:h,vacant:false},detail);
+  const ready=await send({op:'autoReplaceReady',id:arr.id,heading:h,vacant:true},detail);
+  const claim=await send({op:'claim',id:arr.id,heading:h},detail);
+  await send({op:'autoStop',id:arr.id,reason:'End replacement test'},detail);
+  return {result,arr,review,bad,wrong,begin,repeat,early,notEmpty,ready,claim}
+ },{source,pdf,manager,base,detail});
+ assert.equal(replacement.result.auto.started,true);assert.equal(replacement.arr.filename,'42.1_TEST_V2.pdf');assert.equal(replacement.arr.target.kind,'ARR');assert.equal(replacement.review.ok,true);assert.equal(replacement.bad.ok,false);assert.equal(replacement.wrong.ok,false);assert.equal(replacement.begin.ok,true);assert.equal(replacement.repeat.ok,false);assert.equal(replacement.early.ok,false);assert.equal(replacement.notEmpty.ok,false);assert.equal(replacement.ready.ok,true);assert.equal(replacement.claim.ok,true);
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];

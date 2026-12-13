@@ -11,7 +11,8 @@ async function autoStart(ids){
  if(!ids.length)return {started:false,note:'Không có đích CHỜ đủ dữ liệu; kiểm tra chặng, ngày hoặc trạng thái đã gửi/đã xác minh.'};
  return exclusive(async()=>{
   let x=await getAuto();
-  if(fresh(x)){try{await chrome.tabs.get(x.tab);x={...x,ids:[...new Set([...x.ids,...ids])],at:Date.now()};await putAuto(x);await chrome.tabs.update(x.tab,{active:true});return {started:true,queued:true}}catch{}}
+  if(fresh(x)&&Date.now()-x.at<120000){try{await chrome.tabs.get(x.tab);x={...x,ids:[...new Set([...x.ids,...ids])],at:Date.now()};await putAuto(x);await chrome.tabs.update(x.tab,{active:true});return {started:true,queued:true}}catch{}}
+  if(x?.tab!=null){await chrome.storage.session.set({['intent:'+x.tab]:null});await putAuto(null)}
   const t=await chrome.tabs.create({url:'about:blank',active:true});
   x={tab:t.id,ids,index:0,phase:'mode',at:Date.now(),steps:0};
   await putAuto(x);
@@ -48,6 +49,18 @@ async function autoHandle(m,s,tab){
    if(x.steps>=8)throw Error('Quá số bước tự động.');
    await putAuto({...x,phase:m.to,steps:x.steps+1,at:Date.now()});return {ok:true}
   }
+  if(m.op==='autoReplaceBegin'){
+   const entry=(await chrome.storage.session.get('intent:'+tab))['intent:'+tab];
+   if(x.phase!=='detail'||j.state!=='pending'||j.replaceAttempt||entry?.id!==id||safeURL(s.url)!==entry.url||!API.matchHeading(j.target,m.heading)||m.confirmed!==true||m.control!=='ctl22_ImageButton1')throw Error('Chưa xác minh quyền thay file CR hoặc đã yêu cầu xóa trước đó.');
+   const oldFile=String(m.oldFile||'').slice(0,220);
+   const changed=await mutate(id,k=>k.state==='pending'&&!k.replaceAttempt?{...k,replaceAttempt:{url:entry.url,oldFile,at:new Date().toISOString()},note:'Đã xác nhận xóa CR cũ; chờ kiểm tra CR trống.'}:null);
+   if(!changed.ok)throw Error(changed.error);
+   await putAuto({...x,phase:'replace',steps:x.steps+1,at:Date.now()});return {ok:true};
+  }
+  if(m.op==='autoReplaceReady'){
+   if(x.phase!=='replace'||j.state!=='pending'||!j.replaceAttempt||safeURL(s.url)!==j.replaceAttempt.url||!API.matchHeading(j.target,m.heading)||m.vacant!==true)throw Error('Chưa xác minh CR trống sau khi xóa.');
+   await putAuto({...x,phase:'detail',steps:x.steps+1,at:Date.now()});return {ok:true};
+  }
   if(m.op==='autoReloadReceipt'){
    if(x.phase!=='detail'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading))throw Error('Chưa xác minh được trang chờ kết quả.');
    await putAuto({...x,phase:'verify',steps:x.steps+1,at:Date.now()});
@@ -64,7 +77,7 @@ async function autoHandle(m,s,tab){
     const updated=await mutate(id,k=>k.state==='submitted'?{...k,note:'Đã cấp PDF, chưa xác minh trên FDS. Không tự gửi lại. '+String(m.reason||'').slice(0,260)}:null);
     if(!updated.ok)throw Error(updated.error);
    }else if(skipped){
-    if(j.state!=='pending'||!['match','detail'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
+    if(j.state!=='pending'||!['match','detail','replace'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
     const updated=await mutate(id,k=>k.state==='pending'?{...k,note:'CHƯA UPLOAD: '+String(m.reason||'Không xác minh được hồ sơ').slice(0,420)}:null);if(!updated.ok)throw Error(updated.error);
    }else if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
    const results=[...(x.results||[]),{kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:skipped?'pending':uncertain?'submitted':'verified',note:skipped||uncertain?String(m.reason||'').slice(0,420):String(j.note||'').slice(0,600),regWarning:j.regWarning||''}];
@@ -92,23 +105,23 @@ async function enqueue(p){
  const bytes=Uint8Array.from(atob(p.base64),c=>c.charCodeAt(0));if(bytes.length>MAX||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('Không phải PDF hợp lệ');
  const targets=API.targets(p.flight);if(!targets.length)throw Error('Chưa có số hiệu ARR/DEP');
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
- const jobs=targets.map(t=>({id:[hash,t.kind,t.flight,t.date,t.serviceDate,t.route,t.reg].join('|'),hash,filename:p.filename,form:String(p.form||'').slice(0,80),target:t,state:t.ready?'pending':'blocked',note:t.reason||'',at:new Date().toISOString()}));
- const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const ids=[];for(const j of jobs){const q=js.get(j.id);q.onsuccess=()=>{if(!q.result){js.put(j);if(j.state==='pending')ids.push(j.id)}else if(q.result.state==='pending'){ids.push(j.id)}}}done(ids)});
- let auto={started:false};if(p.auto===true){try{auto=await autoStart(result)}catch(e){auto={started:false,note:'Không khởi động FDS: '+e.message}}}return {ok:true,count:jobs.length,targets:await Promise.all(jobs.map(async j=>{const stored=await get('jobs',j.id)||j;return {kind:stored.target.kind,flight:stored.target.flight,date:stored.target.date,state:stored.state,note:stored.note,regWarning:stored.regWarning||stored.target.regWarning||''}})),hash,auto}
+ const jobs=targets.map(t=>({id:[hash,t.kind,t.flight,t.date,t.serviceDate,t.route,t.reg,p.filename].join('|'),hash,filename:p.filename,form:String(p.form||'').slice(0,80),target:t,state:t.ready?'pending':'blocked',note:t.reason||'',at:new Date().toISOString()}));
+ const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const resolved=[];jobs.forEach((j,i)=>{const q=js.get(j.id);q.onsuccess=()=>{const accept=old=>{const row=old||j;if(!old)js.put(j);resolved[i]=row};if(q.result){accept(q.result);return}const legacy=js.get(j.id.slice(0,-j.filename.length-1));legacy.onsuccess=()=>accept(legacy.result?.filename===j.filename?legacy.result:null)}});done(resolved)});
+ let auto={started:false};if(p.auto===true){try{auto=await autoStart(result.filter(j=>j.state==='pending').map(j=>j.id))}catch(e){auto={started:false,note:'Không khởi động FDS: '+e.message}}}return {ok:true,count:jobs.length,targets:await Promise.all(result.map(async j=>{const stored=await get('jobs',j.id)||j;return {kind:stored.target.kind,flight:stored.target.flight,date:stored.target.date,state:stored.state,note:stored.note,regWarning:stored.regWarning||stored.target.regWarning||''}})),hash,auto}
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.6'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.7'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
  const tab=s.tab?.id;if(!Number.isInteger(tab))throw Error('Thiếu tab FDS');
- if(['autoContext','autoPhase','autoStop','autoVerify','autoNext','autoUnconfirmed','autoSkip','autoReloadReceipt','autoPopupReceipt'].includes(m.op))return autoHandle(m,s,tab);
+ if(['autoContext','autoPhase','autoStop','autoVerify','autoNext','autoUnconfirmed','autoSkip','autoReloadReceipt','autoPopupReceipt','autoReplaceBegin','autoReplaceReady'].includes(m.op))return autoHandle(m,s,tab);
  if(m.op==='review'){
   const j=await get('jobs',m.id),url=safeURL(m.url);const active=await getAuto();if(fresh(active)&&active.tab===tab&&(active.ids[active.index]!==m.id||active.phase!=='match'))throw Error('Không đúng tác vụ đang đối chiếu.');
-  if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||!(API.missingCR(m.status)||(m.status===''&&m.upload===true)))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');
+  const empty=API.missingCR(m.status)||(m.status===''&&m.upload===true),replacement=!empty&&m.replacement===true&&fresh(active)&&active.tab===tab&&active.ids[active.index]===m.id&&active.phase==='match';if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||(!empty&&!replacement))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');
   const regWarning=API.registrationWarning(j.target,m.row);const checked=await mutate(j.id,k=>k.state==='pending'?{...k,regWarning,fdsReg:API.reg(m.row.reg)}:null);if(!checked.ok)throw Error(checked.error);
-  await chrome.storage.session.set({['intent:'+tab]:{id:j.id,url,at:Date.now()}});return {ok:true,url,regWarning}
+  await chrome.storage.session.set({['intent:'+tab]:{id:j.id,url,at:Date.now(),replacement}});return {ok:true,url,regWarning,replacement}
  }
  if(m.op==='intent'){const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k];if(!entry||entry.url!==safeURL(s.url)||Date.now()-entry.at>600000)return {ok:true,job:null};return {ok:true,job:await get('jobs',entry.id)}}
  if(m.op==='claim'){
