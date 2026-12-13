@@ -1,3 +1,0 @@
-# V3.55 – cấu hình Zalo xe giao ca
-
-Không sử dụng nhóm bàn giao bộ đàm làm mặc định. Xác nhận bot bằng getMe và chat.id có type GROUP từ sự kiện tin nhắn nhóm đã được phép, không thay webhook bot đang dùng. Trong Supabase Edge Function secrets đặt SHUTTLE_ZALO_BOT_TOKEN (hoặc dùng secret SAGS_ZALO_BOT_TOKEN/ZALO_BOT_TOKEN sẵn có nếu đúng bot), SHUTTLE_ZALO_GROUP_CHAT_ID, SHUTTLE_ZALO_GROUP_NAME. Chỉ đặt SHUTTLE_ZALO_ENABLED=true sau khi xác nhận bot đã vào đúng nhóm và được phép gửi. Không gửi token trong chat hoặc repo. API https://bot.zapps.me/docs/apis/sendFile/ hỗ trợ GIF multipart. Giới hạn nội bộ 10 MB. Trạng thái DELIVERY_UNKNOWN/SENDING phải đối chiếu nhóm, không gửi lại tự động. Bảng ops_shuttle_zalo_delivery chỉ service_role đọc/ghi. Không có lịch gửi tự động.
