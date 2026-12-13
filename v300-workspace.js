@@ -1179,7 +1179,7 @@
    if(BTGD_ROUTES.includes(k)&&(!state||stateDay!==date()))void refresh();
    if(previous!==k)root.scrollTo?.({top:0,behavior:'instant'});
  }
- root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,_test:{zone,clock,canOpen}};
+ root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,isSafeForUpdate:()=>mounted&&view==='home-dashboard'&&!saving,_test:{zone,clock,canOpen}};
  root.SagsWorkspaceV300.mountRnsOnly=mountRnsOnly;
  root.SagsWorkspaceV300.quickContext=quickContext;
  root.SagsWorkspaceV300.hasReport=hasReport;
