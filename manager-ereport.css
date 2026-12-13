@@ -236,3 +236,6 @@
 .er510-fds p{margin:0;color:#526b7c}
 .er510-fds a{color:#075768;text-decoration:underline;font-weight:700}
 @media print{.er510-fds{display:none!important}}
+
+/* V5.16: explicit bulk field actions and compact readable calculator. */
+.er516-bulk{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}.er516-bulk:empty{display:none}.er516-bulk button{flex:1 1 auto;min-height:36px!important;font-size:12px!important;padding:5px!important}.er397-calc-button{display:flex!important;align-items:center;justify-content:center;gap:5px;font-size:12px!important}.er397-calc-button svg{flex:none}.er397-calc{box-sizing:border-box;width:222px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 20px);overflow:auto;padding:8px}.er397-calc-keys button{min-height:40px!important;height:40px!important;font-size:18px!important}.er397-calc-screen{min-height:50px}.er397-calc-screen>div:first-child{font-size:19px}.er397-calc-grip{font-size:14px}.er397-calc-copy{min-height:36px!important}.er516-profile-btn{font-size:12px!important}@media(max-width:650px){.er399-field-tools>.er397-calc-button{grid-column:span 3}.er397-calc-button span{display:none}.er399-field-tools:not(:has(.er399-bbbt-direct))>.er386-primary{grid-column:span 9}.er516-profile-btn{grid-column:span 6!important}}
