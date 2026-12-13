@@ -10,7 +10,7 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  const ctx=await browser.newContext({viewport,acceptDownloads:true,locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'});
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto('http://127.0.0.1:'+server.address().port+'/bao-cao-nhanh-ca-truc.html');
- assert.ok((await p.locator('header').innerText()).includes('V1.2'));
+ assert.ok((await p.locator('header').innerText()).includes('V1.3'));
  await p.evaluate(()=>{let r=blank();r.date='2026-12-09';r.reporter='QA - DỮ LIỆU MÔ PHỎNG';load(r)});
  assert.equal(await p.evaluate(()=>current.items.filter(x=>x.status).length+current.criteria.filter(x=>x.result).length),0,'No automatic positive confirmation');
  await p.locator('[data-fast-kind="item"][data-fast-index="1"] .fast-option.exception').click();
@@ -31,6 +31,7 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  assert.ok(await p.locator('#editor').isVisible());assert.ok(await p.locator('#forecast').isVisible());
  assert.equal(await p.locator('[data-tab="forecast"]').count(),0);assert.equal(await p.locator('#pdfFile').count(),0);
  assert.ok(!(await p.locator('#v409ShiftExport').isVisible()),'No duplicate export toolbar in editor');
+ const repeat=await p.evaluate(async()=>{const a=await reportPNG(current,false,true),b=await reportPNG(current,false,true);return {same:a.canvas.toDataURL()===b.canvas.toDataURL(),rows:a.rowEnds.length,width:a.canvas.width}});assert.deepEqual(repeat,{same:true,rows:9,width:1440});
  const wordDownload=await Promise.all([p.waitForEvent('download',{timeout:15000}),p.locator('#fastWord').click()]).then(x=>x[0]);
  assert.ok(wordDownload.suggestedFilename().endsWith('.docx'));assert.equal(fs.readFileSync(await wordDownload.path()).subarray(0,4).toString('hex'),'504b0304');await p.waitForFunction(()=>!exportBusy);
  assert.ok(await p.locator('#n1').isVisible());assert.ok(!(await p.locator('#n0').isVisible()));

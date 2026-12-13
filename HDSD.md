@@ -1,3 +1,7 @@
+## V5.12 – Đồng nhất hình thức báo cáo nhanh ca trực V1.3
+
+Chuẩn hóa cùng mô hình dữ liệu, tiêu đề, logo bên trái và tiêu đề bên phải, màu chữ tình trạng xanh/đỏ, độ rộng 4 cột, nền xen kẽ và footer cho Xem trước / PNG / Word. PNG nhanh giữ nguyên 9 mục, PNG đầy đủ và Word có 9 mục + 10 tiêu chí. Word tiếp tục là bảng có thể chỉnh sửa, phân trang A4 nên không cam kết giống từng pixel PNG; nội dung, quy tắc và dữ liệu Supabase giữ nguyên. Kiểm thử xuất PNG cùng nguồn hai lần và kiểm tra XML Word. V5.11 offline vẫn là nhánh riêng chưa phát hành.
+
 ## V5.10 – Tự cập nhật Manager và đồng bộ LAN nhiều máy
 
 Manager tự kiểm tra bản phát hành mỗi 60 giây, khi focus hoặc kết nối lại. Chỉ tự tải lại khi ở Trang chủ, không nhập liệu/không lưu/không có popup, nghỉ 60 giây, đã xác minh HTML đúng commit. Chặn vòng lặp reload. Không tự cài ZIP FDS; V2.0.4 giữ nguyên. EREPORT offline tiếp tục chạy cục bộ. GitHub Pages tự triển khai khi main thay đổi, qua kiểm thử và xác minh live.
