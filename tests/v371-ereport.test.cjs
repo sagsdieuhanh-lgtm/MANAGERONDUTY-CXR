@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5230/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5240/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -25,7 +25,7 @@ const groupMap=JSON.parse(js.match(/const QUICK_GROUPS=(\{.*\});const quickGroup
 
 assert.match(js,/const TIMELINE_ROWS=/);assert.match(js,/quick\.showModal\(\)/);assert.match(js,/er392-time/);
 
-assert.match(js,/localHistory\(userId\)/);assert.match(js,/k\[1\]===userId/);assert.match(js,/save\(\{exported:true,formCheck:\{schema:'smart-form-check-v1'/);assert.match(saveBody,/form_check:options\.formCheck/);const exportStart=js.indexOf(' async function exportPDF('),exportEnd=js.indexOf(' function printPaper(',exportStart),exportBody=js.slice(exportStart,exportEnd);assert.ok(exportBody.indexOf('if(check.draft||!check.checked)return;')>0&&exportBody.indexOf('if(check.draft||!check.checked)return;')<exportBody.indexOf('await queueFdsPDF('));assert.match(exportBody,/smartFdsFlight\(exportFlight,check\.scope\)/);assert.match(js,/CHUYẾN BAY CỦA TÔI/);assert.match(js,/function markEdited\(\)/);
+assert.match(js,/localHistory\(userId\)/);assert.match(js,/k\[1\]===userId/);assert.match(js,/save\(\{exported:true,formCheck:\{schema:'smart-form-check-v1'/);assert.match(saveBody,/form_check:options\.formCheck/);const exportStart=js.indexOf(' async function exportPDF('),exportEnd=js.indexOf(' function printPaper(',exportStart),exportBody=js.slice(exportStart,exportEnd);assert.ok(exportBody.indexOf('if(check.draft||!check.checked)return;')>0&&exportBody.indexOf('if(check.draft||!check.checked)return;')<exportBody.indexOf('await queueFdsPDF('));assert.match(exportBody,/smartFdsFlight\(exportFlight,check\.scope\)/);assert.match(js,/CHUYẾN ĐÃ LÀM HÔM NAY/);assert.match(js,/function markEdited\(\)/);
 
 assert.match(js,/function tickLocalBackup\(/);assert.match(js,/owner_uid:uid/);assert.match(js,/function restoreLocalBackup/);assert.doesNotMatch(saveBody,/exportLocalBackup/);
 const slotSource=js.slice(js.indexOf(' function dueSlot('),js.indexOf(' const validBackupTime='));const slot=vm.runInNewContext(slotSource+';dueSlot');assert.equal(slot('08:00',new Date('2026-12-11T00:59:00Z')),'2026-12-10T08:00');assert.equal(slot('08:00',new Date('2026-12-11T01:00:00Z')),'2026-12-11T08:00');console.log('PASS scheduled backup Vietnam time and no per-save export');
@@ -106,4 +106,12 @@ console.log('PASS V5.0 local transactional autosave, session recovery and bounde
  assert.equal(smartFdsFlight(flight,'ARR').departure,'');assert.equal(smartFdsFlight(flight,'DEP').arrival,'');assert.equal(smartFdsFlight(flight,'BOTH').departure,'VJ781');
  for(const form of forms){const issues=smartFormCheck(form,{},flight,'BOTH');assert.ok(issues.length);for(const issue of issues)assert.ok(issue.keys.every(k=>form.fields.some(d=>d.key===k)),issue.code)}
  console.log('PASS Smart Form Check: 7 forms, ARR/DEP isolation, baggage dependencies, LIR, midnight, FDS scope');
+}
+
+{const start=js.indexOf(' function activityDay('),end=js.indexOf(' async function openWorkedForm(',start);const {activityDay,groupWorkedFlights}=vm.runInNewContext(js.slice(start,end)+';({activityDay,groupWorkedFlights})');
+ assert.equal(activityDay('2026-12-13T17:01:00Z'),'2026-12-14');assert.equal(activityDay('2026-12-13T16:59:00Z'),'2026-12-13');assert.equal(activityDay(''),'');
+ const x=groupWorkedFlights([{day:'2026-12-13',id:'A',formCode:'fsags421',at:'2026-12-13T17:01:00Z'},{day:'2026-12-13',id:'A',formCode:'fsags423',at:'2026-12-13T17:03:00Z'},{day:'2026-12-14',id:'A',formCode:'fsags421',at:'2026-12-14T01:00:00Z'}]);
+ assert.equal(x.length,2);assert.equal(x[0].day,'2026-12-14');assert.equal(x[1].forms.length,2);
+ assert.match(js,/if\(pdfRequested&&check\.returnToFlights\)await returnAfterPDF/);assert.match(js,/await localRecord\(sessionKey\(uid\),null\)/);assert.match(js,/returnToFlights:true/);
+ console.log('PASS V5.24 history grouped by flight/service date and Vietnam activity day; return after PDF');
 }

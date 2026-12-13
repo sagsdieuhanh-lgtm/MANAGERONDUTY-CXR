@@ -1,3 +1,7 @@
+## V5.24 – Xuất PDF xong chọn chuyến tiếp và CHUYẾN ĐÃ LÀM HÔM NAY
+
+Nút XUẤT PDF chính (kể cả chọn PDF NHÁP trong cửa sổ kiểm tra) chỉ trở về CHỌN CHUYẾN BAY sau khi đã tạo PDF, lưu revision cục bộ và yêu cầu trình duyệt tải file; nếu có FDS thì chờ phản hồi bàn giao hàng đợi, không chờ upload hoàn tất. Giữ nguyên ngày khai thác/lịch đã tải, bỏ chọn chuyến và xóa phiên mở lại cũ; không mất dữ liệu. Nếu chưa lưu/tạo PDF được, giữ nguyên biểu mẫu. Nút In / PDF bản nháp trong THÊM vẫn ở lại hồ sơ để xem bản nháp hoặc quay lại biểu mẫu trước khi làm BBBT. Tab CHUYẾN ĐÃ LÀM HÔM NAY gộp các mẫu theo ID chuyến + ngày khai thác, mặc định lọc hoạt động hôm nay theo giờ Việt Nam, hỗ trợ tất cả ngày/tìm kiếm/ngày khai thác/trạng thái. Mỗi mẫu mở lại đúng hồ sơ, tiếp tục sửa, lưu phiên bản mới; nhãn PDF nháp/đã kiểm tra, phạm vi ARR/DEP và số revision nếu có. Không coi tải PDF là đã xác minh FDS. Không đổi giao diện tổng thể, không đổi extension V2.0.8, dữ liệu EREPORT vẫn offline.
+
 ## V5.23 – AUTO FDS V2.0.8 và sửa lỗi ngay trong SMART FORM CHECK
 
 Sửa kiểm thử quyền extension: whitelist chính xác storage + webNavigation, hai host hiện có; không mở quyền toàn bộ URL. Mô phỏng đóng tab phải xóa tab khỏi dữ liệu mock để không tính lại cùng tab.
