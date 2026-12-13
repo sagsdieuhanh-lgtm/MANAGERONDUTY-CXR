@@ -1,3 +1,7 @@
+## V5.13 – Tự đồng bộ báo cáo nhanh ca trực V1.5
+
+Sau khi xuất PNG thành công, tự lưu báo cáo đầy đủ vào kho Supabase hiện có; cùng nội dung không tạo revision trùng, khác phiên bản từ máy khác không ghi đè. Nếu lỗi mạng hoặc xung đột, vẫn giữ PNG và JSON, báo rõ CHƯA ĐỒNG BỘ; không báo đã lưu máy chủ. Máy đang mở module tự tải dữ liệu mới mỗi 30 giây (tải gia tăng theo saved_at, tải đầy đủ khi mở/đồng bộ tay), không thay bản đang nhập, cảnh báo nếu có revision mới. Trạng thái đồng bộ hiển thị ở cả nhập liệu và Lịch sử. Chỉ áp dụng báo cáo nhanh ca trực; EREPORT offline và LAN giữ nguyên, không đưa biểu mẫu EREPORT lên Supabase. V5.11 offline vẫn chưa tích hợp.
+
 ## V5.12 – Báo cáo nhanh ca trực chỉ xuất PNG V1.4
 
 Dùng duy nhất bộ dựng Canvas theo mẫu ảnh số 2: logo trái, tiêu đề phải, font Arial, 4 cột cố định, màu tình trạng xanh/đỏ, nền xen kẽ. Xem trước và xuất PNG dùng chung hàm reportPNG; Ảnh nhanh 9 mục và ảnh đầy đủ 9+10 chỉ khác phạm vi dữ liệu. Bỏ xuất Word/CSV của module ca trực; JSON chỉ giữ trong Lịch sử / IMPORT để sao lưu, tự sao lưu JSON vẫn giữ nguyên. Không thay đổi nghiệp vụ hoặc dữ liệu Supabase, FDS hay EREPORT. V5.11 offline là nhánh riêng chưa phát hành.
