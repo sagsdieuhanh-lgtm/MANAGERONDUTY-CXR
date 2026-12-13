@@ -1,6 +1,6 @@
-## V5.12 – Đồng nhất hình thức báo cáo nhanh ca trực V1.3
+## V5.12 – Báo cáo nhanh ca trực chỉ xuất PNG V1.4
 
-Chuẩn hóa cùng mô hình dữ liệu, tiêu đề, logo bên trái và tiêu đề bên phải, màu chữ tình trạng xanh/đỏ, độ rộng 4 cột, nền xen kẽ và footer cho Xem trước / PNG / Word. PNG nhanh giữ nguyên 9 mục, PNG đầy đủ và Word có 9 mục + 10 tiêu chí. Word tiếp tục là bảng có thể chỉnh sửa, phân trang A4 nên không cam kết giống từng pixel PNG; nội dung, quy tắc và dữ liệu Supabase giữ nguyên. Kiểm thử xuất PNG cùng nguồn hai lần và kiểm tra XML Word. V5.11 offline vẫn là nhánh riêng chưa phát hành.
+Dùng duy nhất bộ dựng Canvas theo mẫu ảnh số 2: logo trái, tiêu đề phải, font Arial, 4 cột cố định, màu tình trạng xanh/đỏ, nền xen kẽ. Xem trước và xuất PNG dùng chung hàm reportPNG; Ảnh nhanh 9 mục và ảnh đầy đủ 9+10 chỉ khác phạm vi dữ liệu. Bỏ xuất Word/CSV của module ca trực; JSON chỉ giữ trong Lịch sử / IMPORT để sao lưu, tự sao lưu JSON vẫn giữ nguyên. Không thay đổi nghiệp vụ hoặc dữ liệu Supabase, FDS hay EREPORT. V5.11 offline là nhánh riêng chưa phát hành.
 
 ## V5.10 – Tự cập nhật Manager và đồng bộ LAN nhiều máy
 

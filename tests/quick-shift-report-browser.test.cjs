@@ -10,7 +10,7 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  const ctx=await browser.newContext({viewport,acceptDownloads:true,locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'});
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto('http://127.0.0.1:'+server.address().port+'/bao-cao-nhanh-ca-truc.html');
- assert.ok((await p.locator('header').innerText()).includes('V1.3'));
+ assert.ok((await p.locator('header').innerText()).includes('V1.4'));
  await p.evaluate(()=>{let r=blank();r.date='2026-12-09';r.reporter='QA - DỮ LIỆU MÔ PHỎNG';load(r)});
  assert.equal(await p.evaluate(()=>current.items.filter(x=>x.status).length+current.criteria.filter(x=>x.result).length),0,'No automatic positive confirmation');
  await p.locator('[data-fast-kind="item"][data-fast-index="1"] .fast-option.exception').click();
@@ -32,23 +32,22 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  assert.equal(await p.locator('[data-tab="forecast"]').count(),0);assert.equal(await p.locator('#pdfFile').count(),0);
  assert.ok(!(await p.locator('#v409ShiftExport').isVisible()),'No duplicate export toolbar in editor');
  const repeat=await p.evaluate(async()=>{const a=await reportPNG(current,false,true),b=await reportPNG(current,false,true);return {same:a.canvas.toDataURL()===b.canvas.toDataURL(),rows:a.rowEnds.length,width:a.canvas.width}});assert.deepEqual(repeat,{same:true,rows:9,width:1440});
- const wordDownload=await Promise.all([p.waitForEvent('download',{timeout:15000}),p.locator('#fastWord').click()]).then(x=>x[0]);
- assert.ok(wordDownload.suggestedFilename().endsWith('.docx'));assert.equal(fs.readFileSync(await wordDownload.path()).subarray(0,4).toString('hex'),'504b0304');await p.waitForFunction(()=>!exportBusy);
+ assert.equal(await p.locator('#fastWord,#word,#csv').count(),0);
  assert.ok(await p.locator('#n1').isVisible());assert.ok(!(await p.locator('#n0').isVisible()));
  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3),'Mobile layout must not overflow horizontally');
  for(const full of [false,true]){
  const target=full?'#pngFull':'#fastExport';
- if(full){await p.locator('#v409Preview').click();assert.ok(await p.locator('#v409ShiftExport').isVisible());assert.ok(!(await p.locator('#entryActions').isVisible()));}
+ if(full){await p.locator('#v409Preview').click();assert.ok(await p.locator('#v409ShiftExport').isVisible());assert.ok(!(await p.locator('#entryActions').isVisible()));await p.locator('#previewFull').click();await p.locator('#canonicalPreview').waitFor();}
  await p.locator(target).click();
  await p.locator('#imageReady').waitFor({state:'visible'});
  await p.waitForFunction(full=>!exportBusy&&document.getElementById('imagePreview').naturalWidth===1440&&document.getElementById('imageDownload').download.includes(full?'_DAY_DU_':'_NHANH_'),full);
  const download=await Promise.all([p.waitForEvent('download',{timeout:15000}),p.locator('#imageDownload').click()]).then(x=>x[0]);
  const name=download.suggestedFilename();assert.ok(name.endsWith('.png'));assert.ok(name.includes(full?'_DAY_DU_':'_NHANH_'));
- const bytes=fs.readFileSync(await download.path());assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.ok(bytes.length>1000);
+ const bytes=fs.readFileSync(await download.path());assert.equal(bytes.subarray(0,8).toString('hex'),'89504e470d0a1a0a');assert.ok(bytes.length>1000);if(full){await p.locator('#canonicalPreview').waitFor();assert.equal(await p.evaluate(async()=>{const c=document.getElementById('canonicalPreview'),img=document.getElementById('imagePreview');await img.decode();const copy=document.createElement('canvas');copy.width=img.naturalWidth;copy.height=img.naturalHeight;copy.getContext('2d').drawImage(img,0,0);return c.toDataURL()===copy.toDataURL()}),true,'Preview and exported full PNG pixels must match');}
  await p.waitForFunction(()=>!exportBusy);
  }
  assert.deepEqual(errors,[]);
  await ctx.close();
  }
- console.log('V1.1 actual Chromium Word and PNG download and preview: desktop and mobile PASS');
+ console.log('V1.4 actual Chromium PNG-only download and exact preview: desktop and mobile PASS');
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
