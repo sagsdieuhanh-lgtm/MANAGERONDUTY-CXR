@@ -1,3 +1,7 @@
+## V5.11 – EREPORT offline từ link Manager thông thường
+
+Tự tải tài nguyên offline sau khi tải lịch bay. Cấp quyền mở offline lần đầu trên thiết bị được kiểm soát bằng MỞ E-REPORT OFFLINE hoặc khi bấm Tải lịch bay. Sau đó nếu mất Internet, mở lại link Manager thông thường sẽ tự chuyển vào EREPORT offline đã lưu, kể cả URL có tham số phiên bản. Không tải dữ liệu Supabase trong trang offline. Không áp dụng offline cho module khác. Đăng xuất khóa quyền mở offline, không xóa dữ liệu báo cáo. Tài nguyên offline phải tải đủ khi còn mạng; không thể mở trên máy chưa từng chuẩn bị, trình duyệt đã xóa dữ liệu hoặc chế độ ẩn danh. Giữ cache phiên trước để tránh ảnh hưởng editor cũ. Chưa nghiệm thu trên máy Manhcuong/Cốc Cốc thật.
+
 ## V5.10 – Tự cập nhật Manager và đồng bộ LAN nhiều máy
 
 Manager tự kiểm tra bản phát hành mỗi 60 giây, khi focus hoặc kết nối lại. Chỉ tự tải lại khi ở Trang chủ, không nhập liệu/không lưu/không có popup, nghỉ 60 giây, đã xác minh HTML đúng commit. Chặn vòng lặp reload. Không tự cài ZIP FDS; V2.0.4 giữ nguyên. EREPORT offline tiếp tục chạy cục bộ. GitHub Pages tự triển khai khi main thay đổi, qua kiểm thử và xác minh live.
