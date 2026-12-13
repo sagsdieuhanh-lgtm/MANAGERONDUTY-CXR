@@ -31,7 +31,7 @@
   const message=trim(d.innerText||d.textContent).slice(0,500);a.warnings=[...new Set([...(a.warnings||[]),message])].slice(-5);try{sessionStorage.setItem(WARNING_KEY,JSON.stringify(a))}catch{return}buttons[0].click();
  }
  const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.8'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.9'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
  host.append(fold,title,msg,body);document.body.append(host);
  function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
  function status(t){msg.textContent=t}
@@ -84,7 +84,7 @@
  }
  function assetName(n){try{return new URL(n.getAttribute('src'),location.href).pathname.split('/').pop().toLowerCase()}catch{return ''}}
  function uploadURL(n,allowExisting=false){if(n.tagName==='A')return detailURL(n.getAttribute('href'));if(n.tagName!=='IMG'||(!allowExisting&&assetName(n)!=='selection_up.png'))return null;const m=String(n.getAttribute('onclick')||'').match(/^\s*(?:javascript:\s*)?openWin\(\s*(['"])(DisplayPage\.aspx\?id=\d+)\1\s*,\s*(['"])\d+\3\s*,\s*(['"])\d+\4\s*\)\s*;?\s*$/i);return m?detailURL(m[2]):null}
- function openMatchedUpload(control,url,replacement=false){if(!control.isConnected||!visible(control)||uploadURL(control,replacement)!==url)throw Error('Nút Upload đã thay đổi.');if(control.tagName==='A'){control.target='_self';control.click()}else{location.assign(url)}}
+ function openMatchedUpload(control,url,replacement=false){if(!control.isConnected||!visible(control)||uploadURL(control,replacement)!==url)throw Error('Nút Upload đã thay đổi.');location.assign(url)}
  function listMode(){const kinds=new Set();for(const table of document.querySelectorAll('table'))for(const row of table.rows){const names=[...row.cells].map(n=>trim(n.textContent).toUpperCase());if(!headNames.flight.some(x=>names.includes(x))||!names.includes('ROUTE')||!names.includes('FILE'))continue;const on=names.some(x=>['C.ON','C.ON.'].includes(x)),off=names.some(x=>['C.OFF','C.OFF.'].includes(x));if(on&&!off)kinds.add('ARR');else if(off&&!on)kinds.add('DEP');else if(!on&&!off){const sta=names.includes('STA'),std=names.includes('STD');if(sta!==std)kinds.add(sta?'ARR':'DEP')}}return kinds.size===1?[...kinds][0]:null}
  function heading(t){const hs=[...document.querySelectorAll('h1,h2,h3,b,strong,center,td,div,span')].filter(n=>!host.contains(n)&&visible(n)&&n.children.length<=2&&A.matchHeading(t,trim(n.textContent)));const values=[...new Set(hs.map(n=>trim(n.textContent)))];return values.length===1?values[0]:null}
  function crScope(){
@@ -111,7 +111,11 @@
   body.append(E('p',j.target.kind+' · '+j.target.flight+' · '+j.target.date+' · '+j.target.route+' · '+j.target.reg),E('p','File: '+j.filename));
   if(j.state==='submitted'){
    status('Chưa xác minh file trên FDS. Không tự gửi lại.');
-   action('TÔI ĐÃ ĐỐI CHIẾU FILE CR',async()=>{if(!confirm('Chỉ xác nhận nếu đã kiểm tra đúng tên/nội dung PDF trong CR. Xác nhận?'))return;await send({op:'verify',id:j.id,heading:h,confirmed:true});status('Đã ghi nhận xác nhận của nhân viên.');body.replaceChildren();action('VỀ DANH SÁCH FDS',()=>location.assign(base))});return
+   const finish=async(verified,cont)=>{if(heading(j.target)!==h||detail!==detailURL(j.detailURL))throw Error('Trang CR đã thay đổi.');if(!confirm(verified?'Xác nhận đã kiểm tra đúng PDF trong CR, đóng cửa sổ và tiếp tục đích còn chờ?':cont?'Đóng cửa sổ và tiếp tục DEP nếu còn chờ? ARR vẫn CHƯA XÁC MINH, không gửi lại.':'Đóng cửa sổ này? Giữ nguyên trạng thái CR chưa xác minh.'))return;await send({op:'closeDetail',id:j.id,heading:h,confirmed:true,verified,continue:cont})};
+   action('TÔI ĐÃ ĐỐI CHIẾU FILE CR',async()=>{if(!confirm('Chỉ xác nhận nếu đã kiểm tra đúng tên/nội dung PDF trong CR. Xác nhận?'))return;await send({op:'verify',id:j.id,heading:h,confirmed:true});status('Đã ghi nhận xác nhận của nhân viên.');body.replaceChildren();action('ĐÓNG CỬA SỔ · TIẾP CHUYẾN',()=>finish(true,true));action('VỀ DANH SÁCH FDS',()=>finish(true,false))});
+   action('XÁC NHẬN CR & ĐÓNG · TIẾP CHUYẾN',()=>finish(true,true));
+   action('ĐÓNG · TIẾP CHUYẾN (CHƯA XÁC MINH)',()=>finish(false,true));
+   action('CHỈ ĐÓNG CỬA SỔ',()=>finish(false,false));return
   }
   if(j.state!=='pending'){status('Hồ sơ không còn ở trạng thái chờ.');return}
   const scope=crScope(),input=scope?.input;if(!input||!vacant(scope)){status('Không xác nhận được CR trống và trường chọn file duy nhất. Không gửi.');return}
@@ -123,7 +127,7 @@
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
    if(heading(j.target)!==h||crInput()!==input||!input.isConnected||!vacant(crScope()))throw Error('Trang đã thay đổi sau khi cấp file. Chưa xác minh; không tự thử lại.');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
    status('Đã chuyển file vào CR. Kiểm tra kết quả trên FDS. Không tự thử lại.');
-   body.replaceChildren();await showDetail({...j,state:'submitted'})
+   body.replaceChildren();await showDetail({...j,state:'submitted',detailURL:detail})
   })
  }
  async function render(){

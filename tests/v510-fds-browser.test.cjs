@@ -136,6 +136,23 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   return {result,arr,review,bad,wrong,begin,repeat,early,notEmpty,ready,claim}
  },{source,pdf,manager,base,detail});
  assert.equal(replacement.result.auto.started,true);assert.equal(replacement.arr.filename,'42.1_TEST_V2.pdf');assert.equal(replacement.arr.target.kind,'ARR');assert.equal(replacement.review.ok,true);assert.equal(replacement.bad.ok,false);assert.equal(replacement.wrong.ok,false);assert.equal(replacement.begin.ok,true);assert.equal(replacement.repeat.ok,false);assert.equal(replacement.early.ok,false);assert.equal(replacement.notEmpty.ok,false);assert.equal(replacement.ready.ok,true);assert.equal(replacement.claim.ok,true);
+ // Explicit close of a real FDS popup must not close the CR delete control or an unrelated tab.
+ const finishPopup=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
+  const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
+  await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%CLOSEPOP'),filename:'CLOSEPOP.pdf',flight:source,form:'42.1'}},manager,1);
+  const j=(await send({op:'list'},base)).jobs.find(k=>k.filename==='CLOSEPOP.pdf'&&k.target.kind==='ARR');
+  const h=j.target.flight+' / '+window.SagsFdsV51.dateLabel(j.target.date);
+  await send({op:'review',id:j.id,url:detail,row:j.target,status:'Thiếu: CR'},base,70);
+  await send({op:'claim',id:j.id,heading:h},detail,70);
+  window.__tabInfo[71]={url:base};window.__tabInfo[70]={url:detail,openerTabId:71};
+  const close=(m)=>window.__fdsSend(m,{url:detail,tab:{id:70,openerTabId:71}});
+  const wrong=await close({op:'closeDetail',id:j.id,heading:'OTHER / 12 Dec 2026',confirmed:true,continue:true});
+  const result=await close({op:'closeDetail',id:j.id,heading:h,confirmed:true,continue:true,verified:false});
+  const dep=await send({op:'autoContext'},base,71),jobs=(await send({op:'list'},base)).jobs;
+  await send({op:'autoStop',id:dep.job.id,reason:'End close test'},base,71);
+  return {wrong,result,dep,closed:window.__closed,arr:jobs.find(k=>k.id===j.id)};
+ },{source,pdf,manager,base,detail});
+ assert.equal(finishPopup.wrong.ok,false);assert.equal(finishPopup.result.continued,true);assert.equal(finishPopup.dep.job.target.kind,'DEP');assert.equal(finishPopup.arr.state,'submitted');assert.ok(finishPopup.closed.includes(70));assert.ok(!finishPopup.closed.includes(71));
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];

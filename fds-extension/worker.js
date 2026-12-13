@@ -133,9 +133,61 @@ async function enqueue(p){
  const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const resolved=[];jobs.forEach((j,i)=>{const q=js.get(j.id);q.onsuccess=()=>{const accept=old=>{const row=old||j;if(!old)js.put(j);resolved[i]=row};if(q.result){accept(q.result);return}const legacy=js.get(j.id.slice(0,-j.filename.length-1));legacy.onsuccess=()=>accept(legacy.result?.filename===j.filename?legacy.result:null)}});done(resolved)});
  let auto={started:false};if(p.auto===true){try{auto=await autoStart(result.filter(j=>j.state==='pending').map(j=>j.id))}catch(e){auto={started:false,note:'Không khởi động FDS: '+e.message}}}return {ok:true,count:jobs.length,targets:await Promise.all(result.map(async j=>{const stored=await get('jobs',j.id)||j;return {kind:stored.target.kind,flight:stored.target.flight,date:stored.target.date,state:stored.state,note:stored.note,regWarning:stored.regWarning||stored.target.regWarning||''}})),hash,auto}
 }
+
+function isListURL(raw){try{const u=new URL(raw);return u.origin===new URL(BASE).origin&&/^\/fds\/filedoc\/(?:default\.aspx)?$/i.test(u.pathname)&&!u.hash}catch{return false}}
+async function detailDisposition(s,tab){
+ let opener=null,popup=false;
+ if(Number.isInteger(s.tab?.openerTabId)&&s.tab.openerTabId!==tab){try{const p=await chrome.tabs.get(s.tab.openerTabId);if(isListURL(p.url))opener=p}catch{}}
+ if(Number.isInteger(s.tab?.windowId)){try{popup=(await chrome.windows.get(s.tab.windowId)).type==='popup'}catch{}}
+ return {opener,popup}
+}
+async function closeDetail(m,s,tab){
+ return exclusive(async()=>{
+  const j=await get('jobs',m.id);
+  if(!j||!['submitted','verified'].includes(j.state)||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.confirmed!==true)throw Error('Chỉ đóng/tiếp tục từ đúng hồ sơ CR đã cấp PDF.');
+  const active=await getAuto(),sameJob=fresh(active)&&active.ids[active.index]===j.id;
+  const {opener,popup}=await detailDisposition(s,tab);
+  let current=j;
+  if(m.verified===true&&j.state==='submitted'){
+   const r=await mutate(j.id,k=>k.state==='submitted'?{...k,state:'verified',note:'Nhân viên đã đối chiếu file CR trước khi đóng cửa sổ.',verifiedAt:new Date().toISOString()}:null);
+   if(!r.ok)throw Error(r.error);current=r.job
+  }
+  // An explicit close may advance a distinct pending destination, never re-claim this PDF.
+  if(sameJob){
+   if(m.continue!==true){await putAuto(null);await chrome.storage.session.set({['intent:'+active.tab]:null})}
+   else {
+    const result=await advanceAuto(active,current,{op:current.state==='verified'?'autoNext':'autoUnconfirmed',reason:'Nhân viên đóng cửa sổ; CR chưa xác minh. Không gửi lại.'});
+    if(tab!==active.tab){try{const t=await chrome.tabs.get(tab);if(safeURL(t.url)===j.detailURL)await chrome.tabs.remove(tab)}catch{}}
+    else if(result.done){if(popup)await chrome.tabs.remove(tab);else await chrome.tabs.update(tab,{url:BASE})}
+    return {ok:true,continued:!result.done,closed:tab!==active.tab||result.done&&popup}
+   }
+  }
+  // A different live batch must not be replaced or redirected.
+  const otherBatch=fresh(active)&&!sameJob;
+  const pending=m.continue===true&&!otherBatch&&j.target.kind==='ARR'?(await list()).filter(k=>k.state==='pending'&&k.hash===j.hash&&k.filename===j.filename&&k.target.kind==='DEP'&&k.target.serviceDate===j.target.serviceDate):[];
+  if(pending.length===1){
+   let next=opener?.id;
+   if(!Number.isInteger(next)&&!popup)next=tab;
+   if(!Number.isInteger(next)){
+    // Open a tab in a normal browser window without resizing or maximizing any window.
+    let normal;try{normal=(await chrome.windows.getAll({windowTypes:['normal']})).find(w=>w.focused)||(await chrome.windows.getAll({windowTypes:['normal']}))[0]}catch{}
+    if(!normal)throw Error('Không tìm thấy cửa sổ trình duyệt chính. Đóng popup rồi mở hàng đợi DEP.');
+    next=(await chrome.tabs.create({windowId:normal.id,url:'about:blank',active:true})).id
+   }
+   await chrome.storage.session.set({['intent:'+next]:null});
+   await putAuto({tab:next,ids:[pending[0].id],index:0,phase:'mode',at:Date.now(),steps:0});
+   try{await chrome.tabs.update(next,{url:BASE,active:true})}catch(e){await putAuto(null);throw e}
+   if(next!==tab)await chrome.tabs.remove(tab);
+   return {ok:true,continued:true,closed:next!==tab}
+  }
+  if(popup||opener){await chrome.tabs.remove(tab);return {ok:true,closed:true,continued:false}}
+  if(!otherBatch||active.tab!==tab){await chrome.tabs.update(tab,{url:BASE});return {ok:true,closed:false,continued:false}}
+  throw Error('Tab đang thuộc tác vụ khác. Không đóng tự động.')
+ })
+}
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.8'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.9'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
@@ -157,6 +209,7 @@ async function handle(m,s){
   const result=await mutate(j.id,x=>x.state==='pending'?{...x,state:'submitted',note:'Đã cấp file cho FDS; chờ kiểm tra kết quả. Không tự gửi lại.',submittedAt:new Date().toISOString(),detailURL:entry.url}:null);
   if(!result.ok)return result;return {ok:true,base64,filename:j.filename}
  }
+ if(m.op==='closeDetail')return closeDetail(m,s,tab);
  if(m.op==='verify'){
   const j=await get('jobs',m.id);if(!j||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.confirmed!==true)throw Error('Chỉ xác nhận tại đúng hồ sơ đã gửi.');
   return mutate(j.id,x=>x.state==='submitted'?{...x,state:'verified',note:'Nhân viên đã đối chiếu file trên FDS.',verifiedAt:new Date().toISOString()}:null)

@@ -1,3 +1,7 @@
+## V5.29 – AUTO FDS V2.0.9: không mở popup thừa, đóng đúng cửa sổ
+
+Sau khi xác minh đúng hàng ARR/DEP và URL chi tiết, AUTO FDS điều hướng trực tiếp trong tab tác vụ, không bấm handler openWin của FDS, không resize/maximize cửa sổ. Nếu FDS vẫn tạo tab kết quả, cơ chế theo dõi và đóng tab liên quan V2.0.8 giữ nguyên. Với CR đã cấp PDF mà chưa xác minh tên, có nút XÁC NHẬN CR & ĐÓNG · TIẾP CHUYẾN (chỉ xác nhận sau đối chiếu đúng PDF), ĐÓNG · TIẾP CHUYẾN (CHƯA XÁC MINH), CHỈ ĐÓNG CỬA SỔ. Đóng đúng chi tiết đang hiển thị, giữ trạng thái submitted nếu chưa xác minh, không gửi lại ARR. Chỉ tiếp DEP còn chờ cùng hash/tên PDF/ngày, ưu tiên tab danh sách cha; không thay batch khác. CR màu vàng/Download không đủ chứng minh đúng tên PDF. Không bấm dấu X xóa CR. Cập nhật ZIP V2.0.9, Reload tiện ích, giữ nguyên hàng đợi. Chưa nghiệm thu FDS thật.
+
 ## V5.28 – Giữ nguyên vị trí nhập và làm rõ nguồn ROSTER
 
 Khi lưu ô, ký, lưu nháp, Xong nhập nhanh hoặc render lại cùng hồ sơ, giữ vị trí cuộn thực tế của editor toàn màn hình, cuộn ngang biểu mẫu và mức zoom; chỉ phục hồi khi cùng tài khoản/ngày/chuyến/mẫu/document. Nhập hàng loạt giữ vị trí trong danh sách, nhóm ARR/DEP/KHÁC đang mở không bị reset khi render lại. Xuất PDF chính vẫn chuyển về chọn chuyến theo V5.24. THEO ROSTER hiện số chuyến lưu trên máy và hướng dẫn nếu chưa có dữ liệu. Nguồn ROSTER: ADMIN/ĐH lưu DAILY_ROSTER vào ops_ereport_roster theo ngày, tải lịch một lần để nhận dữ liệu; không tạo biểu mẫu tự động, không đổi nguồn lịch gốc, không thêm dữ liệu thực tế. FDS giữ V2.0.8.
