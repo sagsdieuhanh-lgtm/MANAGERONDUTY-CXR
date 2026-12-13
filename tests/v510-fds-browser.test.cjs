@@ -153,6 +153,29 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   return {wrong,result,dep,closed:window.__closed,arr:jobs.find(k=>k.id===j.id)};
  },{source,pdf,manager,base,detail});
  assert.equal(finishPopup.wrong.ok,false);assert.equal(finishPopup.result.continued,true);assert.equal(finishPopup.dep.job.target.kind,'DEP');assert.equal(finishPopup.arr.state,'submitted');assert.ok(finishPopup.closed.includes(70));assert.ok(!finishPopup.closed.includes(71));
+ // Owned small popup: exact intent transferred, old list cannot claim, closes after each endpoint.
+ const small=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
+  const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
+  let winId=300,tabId=100;const created=[];window.chrome.windows={create:async opts=>{created.push(opts);const id=++tabId,w=++winId;window.__tabInfo[id]={url:'about:blank',windowId:w};return {id:w,tabs:[{id}]} }};
+  const oldUpdate=window.chrome.tabs.update;window.chrome.tabs.update=async(id,o)=>{if(o.url)window.__tabInfo[id]={...window.__tabInfo[id],url:o.url};return oldUpdate(id,o)};
+  await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%SMALL'),filename:'SMALL.pdf',flight:source,form:'42.1',auto:true}},manager,1);
+  async function open(url){
+   const j=(await send({op:'autoContext'},base)).job,h=j.target.flight+' / '+window.SagsFdsV51.dateLabel(j.target.date);
+   await send({op:'autoPhase',id:j.id,from:'mode',to:'filter'},base);await send({op:'autoPhase',id:j.id,from:'filter',to:'match'},base);
+   await send({op:'review',id:j.id,url,row:j.target,status:'Thiếu: CR'},base);await send({op:'autoPhase',id:j.id,from:'match',to:'detail'},base);
+   const bad=await send({op:'autoOpenDetail',id:j.id,url:base+'DisplayPage.aspx?id=999'},base);
+   const opened=await send({op:'autoOpenDetail',id:j.id,url},base),child=tabId;
+   const wrong=await send({op:'claim',id:j.id,heading:h},url),claim=await send({op:'claim',id:j.id,heading:h},url,child);
+   return {j,h,bad,opened,wrong,claim,child}
+  }
+  const arr=await open(detail),advance=await send({op:'autoUnconfirmed',id:arr.j.id,reason:'no filename'},detail,arr.child);
+  const depURL=base+'DisplayPage.aspx?id=832922',dep=await open(depURL);
+  await send({op:'autoPhase',id:dep.j.id,from:'detail',to:'verify'},depURL,dep.child);
+  await send({op:'autoVerify',id:dep.j.id,heading:dep.h,filename:dep.j.filename},depURL,dep.child);
+  const done=await send({op:'autoNext',id:dep.j.id},depURL,dep.child),summary=await send({op:'autoContext'},base);
+  return {created,arr,dep,advance,done,summary,closed:window.__closed}
+ },{source,pdf,manager,base,detail});
+ assert.equal(small.created.length,2);assert.ok(small.created.every(x=>x.type==='popup'&&x.width===700&&x.height===700));assert.equal(small.arr.bad.ok,false);assert.equal(small.arr.wrong.ok,false);assert.equal(small.arr.claim.ok,true);assert.equal(small.advance.done,false);assert.equal(small.dep.j.target.kind,'DEP');assert.equal(small.done.done,true);assert.ok(small.closed.includes(small.arr.child)&&small.closed.includes(small.dep.child)&&!small.closed.includes(2));assert.deepEqual(small.summary.summary.results.map(x=>x.state),['submitted','verified']);
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];
@@ -184,7 +207,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
    if(m.op==='autoContext')return {ok:true,job:j,phase};
    if(m.op==='autoPhase'){if(m.from!==phase)return {ok:false,error:'Wrong phase'};save('auto-phase',m.to);return {ok:true}}
    if(m.op==='review'){if(m.row.flight!==j.target.flight||m.row.date!==j.target.date||!(m.status===''&&m.upload===true))return {ok:false,error:'Wrong row'};return {ok:true,url:detail}}
-   if(m.op==='claim'){if(j.state!=='pending')return {ok:false,error:'Duplicate'};j.state='submitted';save('auto-job',j);save('claims',load('claims',0)+1);return {ok:true,base64:pdf,filename:j.filename}}
+   if(m.op==='autoOpenDetail'){location.assign(detail);return {ok:true,opened:true}}if(m.op==='claim'){if(j.state!=='pending')return {ok:false,error:'Duplicate'};j.state='submitted';save('auto-job',j);save('claims',load('claims',0)+1);return {ok:true,base64:pdf,filename:j.filename}}
    if(m.op==='autoReloadReceipt'){if(phase!=='detail'||j.state!=='submitted')return {ok:false,error:'Wrong receipt phase'};save('auto-phase','verify');return {ok:true,navigated:false}}
    if(m.op==='autoVerify'){if(phase!=='verify'||j.state!=='submitted'||m.filename!==j.filename||load('uploaded','')!==m.filename)return {ok:false,error:'Not verified'};j.state='verified';save('auto-job',j);save('warningSeen',m.warning);return {ok:true,job:j}}
    if(m.op==='autoNext')return {ok:true,done:true};

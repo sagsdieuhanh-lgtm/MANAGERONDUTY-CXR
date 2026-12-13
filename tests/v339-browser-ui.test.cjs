@@ -185,7 +185,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          const link=page.locator('#v300Nav [data-v300-route="'+route+'"]');await link.click();
          await page.waitForFunction(r=>document.querySelector('.v300-main')?.dataset.v380View===r,route); 
          if(route==='ereport'){
-           await page.getByRole('button',{name:'＋ TẠO CHUYẾN THỦ CÔNG',exact:true}).waitFor();
+           await page.getByRole('button',{name:'TẠO BIỂU MẪU THỦ CÔNG',exact:true}).waitFor();
            const layout=await page.evaluate(()=>{const panel=document.querySelector('.er386'),nav=panel.querySelector('.er401-nav'),dates=panel.querySelector('.er401-date-tools'),b=[...nav.querySelectorAll('button')].map(n=>n.getBoundingClientRect()),p=panel.getBoundingClientRect();return {duplicate:getComputedStyle(document.querySelector('.v300-tools')).display,columns:getComputedStyle(nav).gridTemplateColumns.split(' ').length,dates:getComputedStyle(dates).gridTemplateColumns.split(' ').length,fit:b.every(r=>r.left>=p.left-1&&r.right<=p.right+1&&r.height>=43),sameRow:Math.abs(b[0].top-b[1].top)<2,width:document.documentElement.scrollWidth,win:innerWidth}});assert.equal(layout.duplicate,'none');assert.equal(layout.columns,2);assert.equal(layout.dates,2);assert.ok(layout.fit&&layout.sameRow&&layout.width<=layout.win+3,'Mobile EREPORT grid '+JSON.stringify(layout));
          }
          if(route==='data-storage'){await page.getByRole('heading',{name:'SAO LƯU TOÀN BỘ MANAGER',exact:true}).waitFor();await page.getByRole('button',{name:'XUẤT JSON NGAY',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'E-REPORT · 7 MẪU',exact:true}).count(),0);assert.ok(await page.getByLabel('Mở file JSON để truy soát').isVisible());}

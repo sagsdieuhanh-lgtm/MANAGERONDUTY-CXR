@@ -31,7 +31,7 @@
   const message=trim(d.innerText||d.textContent).slice(0,500);a.warnings=[...new Set([...(a.warnings||[]),message])].slice(-5);try{sessionStorage.setItem(WARNING_KEY,JSON.stringify(a))}catch{return}buttons[0].click();
  }
  const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.9'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.10'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
  host.append(fold,title,msg,body);document.body.append(host);
  function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
  function status(t){msg.textContent=t}
@@ -231,7 +231,7 @@
     if(q.actual){await pause(15000);throw Error('Refresh FDS không tải lại danh sách. Dừng, không dùng bảng cũ.')}
    }
    if(phase!=='match')throw Error('Trang FDS không đúng bước tự động.');
-   const m=await until(()=>findList(t,true));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');openMatchedUpload(control,q.url,m.replacement);return
+   const m=await until(()=>findList(t,true));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');if(!control.isConnected||!visible(control)||uploadURL(control,m.replacement)!==q.url)throw Error('Nút Upload đã thay đổi.');await send({op:'autoOpenDetail',id:j.id,url:q.url});return
   }
   if(!['detail','verify','replace'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
   let h;try{h=await until(()=>heading(t),5000)}catch{throw targetError('Tiêu đề hồ sơ không khớp '+t.flight+' / '+t.date+'. Không cấp PDF.');}
@@ -279,7 +279,7 @@
  let h;try{h=await until(()=>heading(a.target),12000)}catch{status('Tab kết quả chưa khớp tiêu đề; không tự đóng khi chưa xác minh.');return}
  const j={id:a.id};if(!warningState()&&detail===a.detailURL)armWarning(j);
  let proof=false;try{await until(()=>{dismissMissingModal(j);return heading(a.target)===h&&crProof(a.filename)},8000);proof=true}catch{}
- try{await send({op:'autoPopupReceipt',id:a.id,heading:h,filename:proof?a.filename:'',warning:warnings(j)})}catch{status('Tác vụ đã chuyển sang bước khác; không tự gửi lại.')}return}if(!a?.job){clearWarning();await render();return}
+ try{await send({op:'autoPopupReceipt',id:a.id,heading:h,filename:proof?a.filename:'',warning:warnings(j)})}catch{status('Tác vụ đã chuyển sang bước khác; không tự gửi lại.')}return}if(!a?.job){clearWarning();if(a?.summary){showBatch(a.summary);return}await render();return}
   try{await autoRun(a)}catch(e){
    // If a claim was persisted before a navigation/error, keep it unverified and allow the distinct remaining destination.
    try{const current=await send({op:'autoContext'});if(current?.job?.id!==a.job.id)return;if(current?.job?.id===a.job.id){if(current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}if(e.targetOnly&&current.job.state==='pending'&&['match','detail','replace'].includes(current.phase)){showBatch(await send({op:'autoSkip',id:a.job.id,reason:String(e.message||e)}));return}}}catch{}

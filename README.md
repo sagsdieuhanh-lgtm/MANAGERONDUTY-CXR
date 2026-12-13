@@ -1,3 +1,7 @@
+## V5.33 – AUTO FDS V2.0.10: popup nhỏ riêng ARR/DEP
+
+Sau đối chiếu đúng hàng và URL, worker tạo cửa sổ popup 700×700, chuyển quyền cấp file đúng tác vụ sang tab popup, giữ tab Flight Data làm danh sách cha. Không maximize hoặc resize cửa sổ chính. Xác minh tên PDF như cũ; nếu không có tên thì giữ submitted/chưa xác minh, không gửi lại. Khi chuyển đích, điều hướng tab danh sách cha và đóng đúng tab popup đã ghi nhận; không đóng cửa sổ khác. Kết quả cuối hiển thị tại danh sách cha. Trình duyệt có thể cho phép người dùng tự maximize; extension không khóa thao tác hệ điều hành. Cập nhật ZIP 2.0.10. Sửa smoke test điện thoại còn tìm nút tạo thủ công cũ. Chưa nghiệm thu FDS thật.
+
 ## V5.32 – Một nút TẠO BIỂU MẪU THỦ CÔNG
 
 Đổi nhãn MANUAL thành TẠO BIỂU MẪU THỦ CÔNG, bấm mở ngay bảng nhập chuyến và chọn mẫu. Đồng bộ tiêu đề, hướng dẫn và kiểm thử; bỏ các nút tạo chuyến thủ công trùng lặp trong EREPORT. THEO ROSTER giữ nguyên, không đổi dữ liệu, lịch sử, tạo revision nháp của hồ sơ đang mở hoặc chức năng các module khác. FDS giữ V2.0.9.
