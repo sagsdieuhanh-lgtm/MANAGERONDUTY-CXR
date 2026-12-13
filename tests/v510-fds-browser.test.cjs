@@ -12,7 +12,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  try{
  const page=await b.newPage();await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><body>Local isolated mock</body>'}));await page.goto(manager);
  await page.addScriptTag({content:read('v510-fds-targets.js')});
- await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__autoTabs=[];window.chrome.tabs={create:async opts=>{window.__autoTabs.push(opts);return {id:2}},update:async(id,opts)=>{window.__autoTabs.push({id,...opts});return {id}},get:async id=>({id})};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
+ await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__autoTabs=[];window.__closed=[];window.__tabInfo={};window.chrome.tabs={create:async opts=>{window.__autoTabs.push(opts);return {id:2}},update:async(id,opts)=>{window.__autoTabs.push({id,...opts});return {id}},get:async id=>({id,...window.__tabInfo[id]}),remove:async id=>window.__closed.push(id)};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
  await page.addScriptTag({content:read('fds-extension/worker.js')});
  const result=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=1)=>window.__fdsSend(m,{url,tab:{id:tab}});
@@ -60,7 +60,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   const reopened=await send({op:'enqueue',payload},manager,1),resumed=await send({op:'autoContext'},base);
   return {start,duplicate,ctx,unrelated,invalid,review,early,claim,repeat,wrongName,verified,next,dep,stopped,reopened,resumed,tabs:window.__autoTabs};
  },{source,pdf,manager,base,detail});
- assert.equal(auto.start.auto.started,true);assert.equal(auto.duplicate.auto.queued,true);assert.equal(auto.reopened.auto.started,true);assert.equal(auto.resumed.job.target.kind,'DEP');assert.deepEqual(auto.tabs,[{url:'about:blank',active:true},{id:2,url:base},{id:2,active:true},{url:'about:blank',active:true},{id:2,url:base}]);
+ assert.equal(auto.start.auto.started,true);assert.equal(auto.duplicate.auto.queued,true);assert.equal(auto.reopened.auto.started,true);assert.equal(auto.resumed.job.target.kind,'DEP');assert.deepEqual(auto.tabs,[{url:'about:blank',active:true},{id:2,url:base},{id:2,active:true},{id:2,url:base,active:true},{url:'about:blank',active:true},{id:2,url:base}]);
  assert.equal(auto.ctx.job.target.kind,'ARR');assert.equal(auto.unrelated.job,null);assert.equal(auto.invalid.ok,false);assert.equal(auto.review.ok,true);assert.equal(auto.early.ok,false);assert.equal(auto.claim.ok,true);assert.equal(auto.repeat.ok,false);assert.equal(auto.wrongName.ok,false);assert.equal(auto.verified.job.state,'verified');assert.equal(auto.next.done,false);assert.equal(auto.dep.job.target.kind,'DEP');assert.equal(auto.stopped.job,null);
  const recovery=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
@@ -75,14 +75,14 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
    const claim=await send({op:'claim',id:j.id,heading:h},url);await send({op:'autoPhase',id:j.id,from:'detail',to:'verify'},url);
    return {j,h,claim,premature}
   }
-  const arr=await claimCurrent(detail),advance=await send({op:'autoUnconfirmed',id:arr.j.id,reason:'FDS renamed file'},detail);
+  const arr=await claimCurrent(detail);window.__tabInfo[77]={openerTabId:2,url:detail};const child=(m,url=detail,opener=2)=>window.__fdsSend(m,{url,tab:{id:77,openerTabId:opener}});const receipt=await child({op:'autoContext'}),badReceipt=await child({op:'autoPopupReceipt',id:arr.j.id,heading:'WRONG / 12 Dec 2026'}),wrongOpener=await child({op:'autoPopupReceipt',id:arr.j.id,heading:arr.h},detail,99),childClaim=await child({op:'claim',id:arr.j.id,heading:arr.h});const popup=await child({op:'autoPopupReceipt',id:arr.j.id,heading:arr.h});const advance=await send({op:'autoUnconfirmed',id:arr.j.id,reason:'FDS renamed file'},detail);
   const retry=await send({op:'claim',id:arr.j.id,heading:arr.h},detail);
   const depURL=base+'DisplayPage.aspx?id=832922',dep=await claimCurrent(depURL);
   const verified=await send({op:'autoVerify',id:dep.j.id,heading:dep.h,filename:dep.j.filename},depURL);
   const done=await send({op:'autoNext',id:dep.j.id},depURL),jobs=(await send({op:'list'},base)).jobs;
-  return {arr,advance,retry,dep,verified,done,arrFinal:jobs.find(j=>j.id===arr.j.id)}
+  return {arr,advance,retry,dep,verified,done,receipt,badReceipt,wrongOpener,childClaim,popup,closed:window.__closed,arrFinal:jobs.find(j=>j.id===arr.j.id)}
  },{source,pdf,manager,base,detail});
- assert.equal(recovery.arr.j.target.kind,'ARR');assert.equal(recovery.arr.premature.ok,false);assert.equal(recovery.arr.claim.ok,true);assert.equal(recovery.advance.done,false);assert.equal(recovery.retry.ok,false);assert.equal(recovery.dep.j.target.kind,'DEP');assert.equal(recovery.dep.claim.ok,true);assert.equal(recovery.verified.ok,true);assert.equal(recovery.done.done,true);assert.deepEqual(recovery.done.results.map(x=>[x.kind,x.state]),[['ARR','submitted'],['DEP','verified']]);assert.equal(recovery.arrFinal.state,'submitted');
+ assert.equal(recovery.receipt.receiptOnly,true);assert.equal(recovery.badReceipt.ok,false);assert.equal(recovery.wrongOpener.ok,false);assert.equal(recovery.childClaim.ok,false);assert.equal(recovery.popup.handled,true);assert.deepEqual(recovery.closed,[77]);assert.equal(recovery.arr.j.target.kind,'ARR');assert.equal(recovery.arr.premature.ok,false);assert.equal(recovery.arr.claim.ok,true);assert.equal(recovery.advance.done,false);assert.equal(recovery.retry.ok,false);assert.equal(recovery.dep.j.target.kind,'DEP');assert.equal(recovery.dep.claim.ok,true);assert.equal(recovery.verified.ok,true);assert.equal(recovery.done.done,true);assert.deepEqual(recovery.done.results.map(x=>[x.kind,x.state]),[['ARR','submitted'],['DEP','verified']]);assert.equal(recovery.arrFinal.state,'submitted');
  const skipped=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
   await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%SKIP'),filename:'SKIP.pdf',flight:source,form:'42.1',auto:true}},manager,1);
@@ -135,6 +135,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
    if(m.op==='autoPhase'){if(m.from!==phase)return {ok:false,error:'Wrong phase'};save('auto-phase',m.to);return {ok:true}}
    if(m.op==='review'){if(m.row.flight!==j.target.flight||m.row.date!==j.target.date||!(m.status===''&&m.upload===true))return {ok:false,error:'Wrong row'};return {ok:true,url:detail}}
    if(m.op==='claim'){if(j.state!=='pending')return {ok:false,error:'Duplicate'};j.state='submitted';save('auto-job',j);save('claims',load('claims',0)+1);return {ok:true,base64:pdf,filename:j.filename}}
+   if(m.op==='autoReloadReceipt'){if(phase!=='detail'||j.state!=='submitted')return {ok:false,error:'Wrong receipt phase'};save('auto-phase','verify');return {ok:true,navigated:false}}
    if(m.op==='autoVerify'){if(phase!=='verify'||j.state!=='submitted'||m.filename!==j.filename||load('uploaded','')!==m.filename)return {ok:false,error:'Not verified'};j.state='verified';save('auto-job',j);return {ok:true,job:j}}
    if(m.op==='autoNext')return {ok:true,done:true};
    if(m.op==='autoStop'){save('stop',m.reason);return {ok:true}}
