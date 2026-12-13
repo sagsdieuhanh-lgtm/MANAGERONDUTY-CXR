@@ -21,8 +21,21 @@ async function autoStart(ids){
 async function autoHandle(m,s,tab){
  return exclusive(async()=>{
   const x=await getAuto();
-  if(!fresh(x)||x.tab!==tab)return m.op==='autoContext'?{ok:true,job:null}:{ok:false,error:'Phiên tự động đã hết hoặc không đúng tab.'};
+  if(!fresh(x))return m.op==='autoContext'?{ok:true,job:null}:{ok:false,error:'Phiên tự động đã hết.'};
   const id=x.ids[x.index],j=await get('jobs',id);
+  if(x.tab!==tab){
+   // A popup is not an upload owner. Only an exact receipt page opened by the owned tab can signal a completed postback.
+   const receipt=s.tab?.openerTabId===x.tab&&j?.state==='submitted'&&['detail','verify'].includes(x.phase)&&safeURL(s.url)===j.detailURL;
+   if(m.op==='autoContext')return receipt?{ok:true,receiptOnly:true,target:j.target,id:j.id}:{ok:true,job:null};
+   if(m.op!=='autoPopupReceipt'||!receipt||m.id!==id||!API.matchHeading(j.target,m.heading))throw Error('Không đúng tab FDS được giao.');
+   if(x.phase==='detail'){
+    await putAuto({...x,phase:'verify',steps:x.steps+1,at:Date.now()});
+    try{await chrome.tabs.update(x.tab,{url:j.detailURL,active:true})}catch(e){await putAuto({...x,at:Date.now()});throw e}
+   }else await chrome.tabs.update(x.tab,{active:true});
+   // Close only this exact related popup, never another user tab. Verification is still performed by the original tab.
+   try{const child=await chrome.tabs.get(tab);if(child.openerTabId===x.tab&&safeURL(child.url)===j.detailURL)await chrome.tabs.remove(tab)}catch{}
+   return {ok:true,handled:true};
+  }
   if(!j)return {ok:false,error:'Không còn tác vụ trong hàng đợi.'};
   if(m.op==='autoContext')return {ok:true,job:j,phase:x.phase};
   if(m.id!==id)throw Error('Tác vụ tự động đã thay đổi.');
@@ -34,6 +47,11 @@ async function autoHandle(m,s,tab){
    if(x.phase!==m.from||transitions[x.phase]!==m.to)throw Error('Sai trình tự tự động.');
    if(x.steps>=8)throw Error('Quá số bước tự động.');
    await putAuto({...x,phase:m.to,steps:x.steps+1,at:Date.now()});return {ok:true}
+  }
+  if(m.op==='autoReloadReceipt'){
+   if(x.phase!=='detail'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading))throw Error('Chưa xác minh được trang chờ kết quả.');
+   await putAuto({...x,phase:'verify',steps:x.steps+1,at:Date.now()});
+   try{await chrome.tabs.update(x.tab,{url:j.detailURL,active:true})}catch(e){await putAuto({...x,at:Date.now()});throw e}return {ok:true,navigated:true};
   }
   if(m.op==='autoVerify'){
    if(x.phase!=='verify'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.filename!==j.filename)throw Error('Chưa xác minh đúng PDF tại CR.');
@@ -54,7 +72,9 @@ async function autoHandle(m,s,tab){
    // Only independently matched, pending destinations may receive a file. Do not re-claim a submitted or verified job.
    while(index<x.ids.length){const next=await get('jobs',x.ids[index]);if(next?.state==='pending')break;if(next)results.push({kind:next.target.kind,flight:next.target.flight,date:next.target.date,state:next.state,regWarning:next.regWarning||''});index++}
    if(index>=x.ids.length){await putAuto(null);return {ok:true,done:true,results}}
-   await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0});return {ok:true,done:false,results}
+   await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0});
+   // Return to list in the owned tab, independent of whichever popup is foreground.
+   try{await chrome.tabs.update(x.tab,{url:BASE,active:true});return {ok:true,done:false,results,navigated:true}}catch{return {ok:true,done:false,results,navigated:false}}
   }
   throw Error('Lệnh tự động không hỗ trợ.')
  })
@@ -78,12 +98,12 @@ async function enqueue(p){
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.4'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.5'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
  const tab=s.tab?.id;if(!Number.isInteger(tab))throw Error('Thiếu tab FDS');
- if(['autoContext','autoPhase','autoStop','autoVerify','autoNext','autoUnconfirmed','autoSkip'].includes(m.op))return autoHandle(m,s,tab);
+ if(['autoContext','autoPhase','autoStop','autoVerify','autoNext','autoUnconfirmed','autoSkip','autoReloadReceipt','autoPopupReceipt'].includes(m.op))return autoHandle(m,s,tab);
  if(m.op==='review'){
   const j=await get('jobs',m.id),url=safeURL(m.url);const active=await getAuto();if(fresh(active)&&active.tab===tab&&(active.ids[active.index]!==m.id||active.phase!=='match'))throw Error('Không đúng tác vụ đang đối chiếu.');
   if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||!(API.missingCR(m.status)||(m.status===''&&m.upload===true)))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');

@@ -1,3 +1,7 @@
+## V5.15 – FDS V2.0.5: Giữ một tab điều phối ARR → DEP
+
+AUTO FDS dùng tab do worker sở hữu, đặt target form upload về _self. Nếu FDS mở tab Document kết quả, chỉ nhận diện popup có opener là tab AUTO, URL đúng hồ sơ đã cấp PDF và tiêu đề đúng chuyến/ngày. Popup không được cấp PDF hoặc xác nhận thay tab chính; chuyển focus về tab chính để xác minh và chỉ đóng popup đã xác minh thuộc phiên. Worker điều hướng tab chính về danh sách khi sang DEP, kể cả ARR đã cấp PDF nhưng chưa xác minh. Không gửi lại ARR hoặc ghi đè CR. Đăng bạ vẫn chỉ cảnh báo. Giữ bản offline V5.14 và cơ chế PNG/đồng bộ V5.13. Cài đè thư mục extension V2.0.5 và Reload trong Cốc Cốc, không gỡ tiện ích để giữ hàng đợi. Không tự đóng tab khác; nếu popup không có opener/URL khớp, để nguyên. Chưa kiểm thử FDS thật.
+
 ## V5.14 – EREPORT offline mở lại từ link Manager
 
 Sửa lỗi Build #160: root Service Worker trả trực tiếp trang EREPORT offline từ Cache Storage khi không có mạng hoặc máy chủ lỗi 5xx, không phụ thuộc chuyển hướng sang phạm vi Service Worker khác. Tài nguyên biểu mẫu được tải khi tải lịch; lần đầu cấp quyền offline trên thiết bị kiểm soát. Không cache API/xác thực, không đưa dữ liệu EREPORT lên Supabase. Khi mở lại offline, nhập và xuất PDF bằng IndexedDB và tài nguyên cục bộ. Đăng xuất khóa quyền offline, không xóa dữ liệu. Chỉ EREPORT offline; các báo cáo khác giữ nguyên. Kiểm thử mở tab mới và reload khi ngắt mạng trình duyệt + máy chủ ngắt kết nối. Chưa nghiệm thu trên máy thực tế.
