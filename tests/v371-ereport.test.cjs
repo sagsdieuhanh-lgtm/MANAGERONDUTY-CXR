@@ -25,7 +25,7 @@ const groupMap=JSON.parse(js.match(/const QUICK_GROUPS=(\{.*\});const quickGroup
 
 assert.match(js,/const TIMELINE_ROWS=/);assert.match(js,/quick\.showModal\(\)/);assert.match(js,/er392-time/);
 
-assert.match(js,/localHistory\(userId\)/);assert.match(js,/k\[1\]===userId/);assert.match(js,/save\(\{exported:true\}\)/);assert.match(js,/CHUYẾN BAY CỦA TÔI/);assert.match(js,/function markEdited\(\)/);
+assert.match(js,/localHistory\(userId\)/);assert.match(js,/k\[1\]===userId/);assert.match(js,/save\(\{exported:true,formCheck:\{schema:'smart-form-check-v1'/);assert.match(saveBody,/form_check:options\.formCheck/);const exportStart=js.indexOf(' async function exportPDF('),exportEnd=js.indexOf(' function printPaper(',exportStart),exportBody=js.slice(exportStart,exportEnd);assert.ok(exportBody.indexOf('if(check.draft||!check.checked)return;')>0&&exportBody.indexOf('if(check.draft||!check.checked)return;')<exportBody.indexOf('await queueFdsPDF('));assert.match(exportBody,/smartFdsFlight\(exportFlight,check\.scope\)/);assert.match(js,/CHUYẾN BAY CỦA TÔI/);assert.match(js,/function markEdited\(\)/);
 
 assert.match(js,/function tickLocalBackup\(/);assert.match(js,/owner_uid:uid/);assert.match(js,/function restoreLocalBackup/);assert.doesNotMatch(saveBody,/exportLocalBackup/);
 const slotSource=js.slice(js.indexOf(' function dueSlot('),js.indexOf(' const validBackupTime='));const slot=vm.runInNewContext(slotSource+';dueSlot');assert.equal(slot('08:00',new Date('2026-12-11T00:59:00Z')),'2026-12-10T08:00');assert.equal(slot('08:00',new Date('2026-12-11T01:00:00Z')),'2026-12-11T08:00');console.log('PASS scheduled backup Vietnam time and no per-save export');

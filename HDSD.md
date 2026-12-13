@@ -1,5 +1,7 @@
 ## V5.22 – SMART FORM CHECK offline (giai đoạn 1)
 
+Sửa regression test lưu PDF để kiểm tra metadata form_check và đảm bảo PDF nháp không gọi FDS; giữ nguyên bộ kiểm tra nghiệp vụ.
+
 Bấm XUẤT PDF để kiểm tra đúng phạm vi ARR/DEP; chuyến có cả hai đầu hiển thị chọn ARR, DEP, ARR + DEP, gợi ý theo phạm vi phục vụ/chữ ký. Kiểm tra 7 mẫu đang dùng, gom lỗi theo nhóm và mở thẳng ô cần sửa. Rule cục bộ không gọi AI, không gửi dữ liệu biểu mẫu lên Supabase, không tự tick, ký hoặc thay dữ liệu. Lỗi thiếu dữ liệu cốt lõi (ví dụ PAX đi + bag nhưng thiếu LIR/BAG MATCHED, ARR PAX có nhưng 42.3 thiếu hành lý), sai số liệu có thể xác định và các cặp giờ bắt buộc chặn xuất PDF đã kiểm tra; tình huống hiếm, checklist chưa đủ căn cứ SOP, sự khác biệt lịch, giờ/ngoại lệ và điều kiện hãng là cảnh báo có lý do xác nhận. Không buộc công đoạn DEP khi kiểm tra ARR; qua 00:00 xử lý cặp giờ rõ ràng, cảnh báo trình tự nghi vấn. PDF NHÁP luôn được tải cục bộ, tên _NHAP, không đưa vào FDS. Lưu kết quả check (mã rule, trường, phạm vi, lý do, thời điểm) trong revision cục bộ. PDF đã kiểm tra chỉ đưa vào CR cho mẫu 42.1/42.3, đúng đích đã chọn; 55.1/54/94/TVJ/BBBT chưa xác nhận ánh xạ loại chứng từ trên FDS nên chỉ xuất PDF cục bộ, tránh thay nhầm CR. Mục checklist upload FDS chưa được coi là đã thực hiện chỉ vì xuất PDF. Bản này là triển khai theo nhóm quy tắc ưu tiên, không tuyên bố đủ 192 rule đã phê duyệt; chưa tích hợp đối chiếu chéo nhiều hồ sơ/AI, chưa nghiệm thu WI/SOP hoặc FDS thật. Extension V2.0.7 không đổi.
 
 ## V5.21 – Chọn ký ARR / DEP / cả hai
