@@ -10,7 +10,7 @@
  const detailURL=s=>{try{const u=new URL(s,location.href);return u.origin===location.origin&&u.pathname.toLowerCase()==='/fds/filedoc/displaypage.aspx'&&/^\d+$/.test(u.searchParams.get('id')||'')&&[...u.searchParams.keys()].length===1&&!u.hash?u.href:null}catch{return null}};
  const detail=detailURL(location.href);
  const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.3'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.4'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
  host.append(fold,title,msg,body);document.body.append(host);
  function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
  function status(t){msg.textContent=t}
@@ -22,7 +22,7 @@
   if(listMode()!==t.kind)throw Error('Danh sách FDS chưa đúng '+mode+' (C.ON/C.OFF). Dừng để tránh nhầm chuyến.');
   const realDates=[...document.querySelectorAll('input#GMDatePicker1[name="GMDatePicker1$ctl00"]')];const dateInputs=(realDates.length?realDates:[...document.querySelectorAll('input:not([type=hidden])')]).filter(n=>!host.contains(n)&&visible(n)&&!n.disabled&&(A.validDate(n.value)?n.value:A.parseDate(n.value))===t.serviceDate);
   if(dateInputs.length!==1)throw Error('Chọn đúng Date '+A.dateLabel(t.serviceDate)+' (chỉ một ngày) trên FDS.');
-  const matches=[];
+  const matches=[],near=[];
   for(const table of document.querySelectorAll('table')){
    if(host.contains(table))continue;
    const rows=[...table.rows];let cols=null,header=-1;
@@ -32,6 +32,7 @@
     if(!visible(row))continue;const cells=[...row.cells];if(cells.length<=Math.max(...Object.values(cols)))continue;
     const val=k=>trim(cells[cols[k]].textContent),date=A.actualDate(t.serviceDate,val('time'));
     const data={kind:t.kind,flight:val('flight'),route:val('route'),reg:val('reg'),serviceDate:t.serviceDate,date};
+    if(A.flight(data.flight)===t.flight)near.push(data);
     if(!A.matchTarget(t,data))continue;
     const fileCell=cells[cols.file], imageUploads=[...fileCell.querySelectorAll('img[onclick]')].filter(n=>visible(n)&&assetName(n)==='selection_up.png');
     const links=[...fileCell.querySelectorAll('a[href]')].filter(n=>visible(n)&&uploadURL(n));
@@ -40,11 +41,25 @@
     matches.push({row:data,status:val('status'),controls:candidates,upload:uploads.length===1&&candidates.length===1});
    }
   }
-  if(matches.length!==1)throw Error(matches.length?'Có nhiều dòng trùng hồ sơ. Dừng upload.':'Chưa tìm được đúng chuyến, chặng, đăng bạ và ngày. Lọc FlightNo rồi Refresh trên FDS.');
-  const m=matches[0];if(!A.missingCR(m.status)&&!(m.status===''&&m.upload))throw Error('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
-  if(m.controls.length!==1)throw Error('Chưa xác minh được nút Upload trong đúng dòng chuyến bay. Không tự mở hồ sơ.');
+  if(matches.length!==1){
+   if(matches.length>1)throw targetError('Có nhiều dòng trùng hồ sơ. Không upload.');
+   if(near.length){const differences=near.slice(0,4).map(r=>[A.route(r.route)!==t.route?'CHẶNG EREPORT '+t.route+' / FDS '+r.route:'',r.date!==t.date?'NGÀY EREPORT '+t.date+' / FDS '+(r.date||'chưa rõ'):''].filter(Boolean).join('; ')).filter(Boolean);throw targetError('FLT '+t.flight+' không khớp: '+(differences.join(' | ')||'Không xác minh được dòng duy nhất.'))}
+   throw targetError('Không tìm thấy '+t.kind+' '+t.flight+' ngày '+t.date+' sau Refresh.');
+  }
+  const m=matches[0];if(!A.missingCR(m.status)&&!(m.status===''&&m.upload))throw targetError('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
+  if(m.controls.length!==1)throw targetError('Chưa xác minh được nút Upload trong đúng dòng chuyến bay. Không tự mở hồ sơ.');
   const control=m.controls[0],url=uploadURL(control);
   return {row:m.row,status:m.status,url,upload:m.upload,control}
+ }
+ async function warnRegistration(t,row){
+  const warning=A.registrationWarning(t,row);if(!warning)return;
+  const overlay=E('div');overlay.id='sags-fds-registration-warning';overlay.setAttribute('role','alert');overlay.style.cssText='position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#0007;padding:20px;box-sizing:border-box;pointer-events:none;font:18px/1.5 Arial,sans-serif';
+  const panel=E('section');panel.style.cssText='width:min(600px,100%);box-sizing:border-box;background:#fff7f5;border:4px solid #b91c1c;border-radius:16px;padding:28px;color:#8b1111;text-align:center;box-shadow:0 16px 50px #0007';
+  const title=E('h2','CẢNH BÁO ĐĂNG BẠ');title.style.cssText='font:900 28px/1.2 Arial;margin:0 0 20px;color:#b91c1c';
+  const detail=E('p',t.kind+' '+t.flight+' · '+t.date+' · '+t.route);detail.style.cssText='font-weight:bold';
+  const expected=E('p','EREPORT: '+(t.reg||'CHƯA CÓ')),actual=E('p','FDS: '+(A.reg(row.reg)||'CHƯA CÓ'));expected.style.cssText=actual.style.cssText='font-size:25px;font-weight:800;margin:12px 0';
+  panel.append(title,detail,expected,actual,E('p','Đã khớp chuyến bay. AUTO FDS vẫn tiếp tục; kiểm tra lại đăng bạ khi cần.'),E('small','Tự đóng sau 4 giây · Không thay đổi dữ liệu đăng bạ'));
+  overlay.append(panel);document.body.append(overlay);await pause(4000);overlay.remove()
  }
  function assetName(n){try{return new URL(n.getAttribute('src'),location.href).pathname.split('/').pop().toLowerCase()}catch{return ''}}
  function uploadURL(n){if(n.tagName==='A')return detailURL(n.getAttribute('href'));if(n.tagName!=='IMG'||assetName(n)!=='selection_up.png')return null;const m=String(n.getAttribute('onclick')||'').match(/^\s*(?:javascript:\s*)?openWin\(\s*(['"])(DisplayPage\.aspx\?id=\d+)\1\s*,\s*(['"])\d+\3\s*,\s*(['"])\d+\4\s*\)\s*;?\s*$/i);return m?detailURL(m[2]):null}
@@ -78,14 +93,14 @@
    action('TÔI ĐÃ ĐỐI CHIẾU FILE CR',async()=>{if(!confirm('Chỉ xác nhận nếu đã kiểm tra đúng tên/nội dung PDF trong CR. Xác nhận?'))return;await send({op:'verify',id:j.id,heading:h,confirmed:true});status('Đã ghi nhận xác nhận của nhân viên.');body.replaceChildren();action('VỀ DANH SÁCH FDS',()=>location.assign(base))});return
   }
   if(j.state!=='pending'){status('Hồ sơ không còn ở trạng thái chờ.');return}
-  const input=crInput();if(!input){status('Chưa nhận diện duy nhất trường chọn file trong CR. Dừng tự động; kiểm tra DOM thật trước khi bật.');return}
+  const scope=crScope(),input=scope?.input;if(!input||!vacant(scope)){status('Không xác nhận được CR trống và trường chọn file duy nhất. Không gửi.');return}
   status('Đã khớp hồ sơ và tìm thấy trường CR. Kiểm tra trực quan trước khi gửi.');
   action('GỬI PDF VÀO CR',async()=>{
-   if(heading(j.target)!==h||crInput()!==input||!input.isConnected)throw Error('Trang đã thay đổi.');
+   if(heading(j.target)!==h||crInput()!==input||!input.isConnected||!vacant(crScope()))throw Error('Trang/CR đã thay đổi.');
    if(!confirm('Upload '+j.filename+' vào CR · '+j.target.kind+' '+j.target.flight+' / '+j.target.date+'? Chỉ gửi nếu CR chưa có file.'))return;
    const r=await send({op:'claim',id:j.id,heading:h});
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
-   if(heading(j.target)!==h||crInput()!==input||!input.isConnected)throw Error('Trang đã thay đổi sau khi cấp file. Chưa xác minh; không tự thử lại.');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
+   if(heading(j.target)!==h||crInput()!==input||!input.isConnected||!vacant(crScope()))throw Error('Trang đã thay đổi sau khi cấp file. Chưa xác minh; không tự thử lại.');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));
    status('Đã chuyển file vào CR. Kiểm tra kết quả trên FDS. Không tự thử lại.');
    body.replaceChildren();await showDetail({...j,state:'submitted'})
   })
@@ -100,16 +115,17 @@
   action('LÀM MỚI HÀNG ĐỢI',render);
   for(const j of jobs.filter(x=>x.state!=='verified').slice(0,100)){
    const card=E('div');card.style.cssText='border-top:1px solid #d0dce5;padding:8px 0';body.append(card);
-   card.append(E('b',j.target.kind+' · '+j.target.flight+' · '+(j.target.date||'Chưa rõ ngày')),E('p',j.filename+' | '+j.target.route+' | '+j.target.reg));
-   if(j.state==='pending')action('ĐỐI CHIẾU '+j.target.kind+' → CR',async()=>{const m=findList(j.target);if(!confirm('Xác nhận danh sách đang ở '+j.target.kind+' và đúng hồ sơ '+j.target.flight+'?'))return;const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});openMatchedUpload(control,q.url)},card);
+   card.append(E('b',j.target.kind+' · '+j.target.flight+' · '+(j.target.date||'Chưa rõ ngày')),E('p',j.filename+' | '+j.target.route+' | '+j.target.reg+(j.regWarning?' · ⚠ '+j.regWarning:'')));
+   if(j.state==='pending')action('ĐỐI CHIẾU '+j.target.kind+' → CR',async()=>{const m=findList(j.target);if(!confirm('Xác nhận danh sách đang ở '+j.target.kind+' và đúng hồ sơ '+j.target.flight+'?'))return;const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(j.target,m.row);openMatchedUpload(control,q.url)},card);
    else if(j.state==='submitted'&&j.detailURL)action('KIỂM TRA CR ĐÃ GỬI',()=>location.assign(j.detailURL),card);
    else card.append(E('small',j.note||j.state));
   }
   if(!jobs.length)body.append(E('p','Chưa có PDF từ EREPORT.'));
  }
  // Automated path is explicitly opted in from Manager; ordinary FDS tabs retain assisted controls.
+ const targetError=message=>Object.assign(Error(message),{targetOnly:true});
  const pause=ms=>new Promise(r=>setTimeout(r,ms));
- async function until(fn,ms=16000){let last;const end=Date.now()+ms;do{try{const v=fn();if(v)return v}catch(e){last=e;if(/CR không được xác nhận|nhiều dòng trùng/.test(e.message))throw e}await pause(250)}while(Date.now()<end);throw last||Error('FDS không có kết quả xác minh trong thời gian cho phép.')}
+ async function until(fn,ms=16000){let last;const end=Date.now()+ms;do{try{const v=fn();if(v)return v}catch(e){last=e;if(/CR không được xác nhận|nhiều dòng trùng|CHẶNG EREPORT|NGÀY EREPORT/.test(e.message))throw e}await pause(250)}while(Date.now()<end);throw last||Error('FDS không có kết quả xác minh trong thời gian cho phép.')}
  const norm=x=>trim(x).toUpperCase().replace(/[^A-Z0-9]/g,'');
  const controls=(root=document)=>[...root.querySelectorAll('button,a,input[type=button],input[type=submit],input[type=image],label,[role=button],img[onclick],img[usemap],[onclick]')].filter(n=>!host.contains(n)&&visible(n)&&!n.disabled);
  const controlText=n=>norm(n.value||n.textContent||n.getAttribute('aria-label')||n.title||n.alt);
@@ -127,11 +143,21 @@
   return {date:unique(ds,'Date'),flight:unique(fs,'FlightNo'),refresh:unique(realRefresh.length?realRefresh:matchingControls('REFRESH'),'Refresh'),actual}
  }
  function setField(n,value,notify=true){if(n.value===value)return;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(setter)setter.call(n,value);else n.value=value;if(notify){n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}))}}
+ function showBatch(n){
+  if(!n.done){status('AUTO FDS: chuyển sang đầu chuyến tiếp theo…');location.assign(base);return}
+  body.replaceChildren();
+  const results=n.results||[];
+  if(results.length&&results.some(x=>x.state!=='verified'))status('AUTO FDS: đã xử lý hàng đợi; có đầu chuyến chưa hoàn tất. Không tự gửi lại.');
+  else status('AUTO FDS: đã xác minh toàn bộ đích.');
+  for(const x of results)body.append(E('p',x.kind+' · '+x.flight+' · '+x.date+' — '+(x.state==='verified'?'ĐÃ XÁC MINH':x.state==='submitted'?'ĐÃ CẤP PDF / CHƯA XÁC MINH':x.state==='pending'?'CHƯA UPLOAD':x.state)+(x.note?' · '+x.note:'')+(x.regWarning?' · ⚠ '+x.regWarning:'')));
+  if(results.some(x=>x.state!=='verified'))action('MỞ HÀNG ĐỢI KIỂM TRA',render)
+ }
  function crProof(filename){
   const labels=[...document.querySelectorAll('td,div,span,b,strong,label,a')].filter(n=>!host.contains(n)&&visible(n)&&trim(n.textContent).toUpperCase()==='CR');
   for(const label of labels){let n=label;for(let i=0;i<5&&n&&n!==document.body;i++,n=n.parentElement){
    const nodes=[...n.querySelectorAll('td,div,span,b,strong,label,a')];if(nodes.some(x=>/^(GD|LS|PM|CM|OD|PNL|ADL|FL)$/.test(trim(x.textContent).toUpperCase())))break;
-   if(nodes.some(x=>visible(x)&&trim(x.textContent)===trim(filename)))return true
+   if(nodes.some(x=>visible(x)&&(trim(x.textContent)===trim(filename)||trim(x.getAttribute('title'))===trim(filename)||trim(x.getAttribute('aria-label'))===trim(filename))))return true;
+   for(const link of n.querySelectorAll('a[href]')){if(!visible(link))continue;try{const u=new URL(link.getAttribute('href'),location.href);if(u.origin===location.origin&&decodeURIComponent(u.pathname.split('/').pop())===filename)return true}catch{}}
   }}return false
  }
  function vacant(scope){
@@ -146,7 +172,13 @@
   const step=async to=>{await send({op:'autoPhase',id:j.id,from:phase,to});phase=to};
   body.replaceChildren();body.append(E('p',t.kind+' · '+t.flight+' · '+t.date+' · '+t.route+' · '+t.reg),E('p',j.filename));
   status('AUTO FDS · '+t.kind+' '+t.flight+' · '+phase);
-  if(j.state==='verified'){const n=await send({op:'autoNext',id:j.id});if(n.done){status('AUTO FDS: đã xác minh toàn bộ đích.');return}location.assign(base);return}
+  if(j.state==='verified'){showBatch(await send({op:'autoNext',id:j.id}));return}
+  // A successful ASP.NET file change can redirect back to the list. Recover the exact saved detail once for verification, never re-submit.
+  if(j.state==='submitted'&&!detail&&['detail','verify'].includes(phase)){
+   const expected=detailURL(j.detailURL);if(!expected)throw Error('Thiếu URL hồ sơ đã cấp PDF.');
+   if(phase==='detail'){await step('verify');location.assign(expected);return}
+   showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'FDS quay về danh sách sau lần kiểm tra.'}));return
+  }
   if(!detail){
    if(phase==='mode'){await step('filter');chooseMode(t);await pause(600)}
    if(phase==='filter'){
@@ -160,25 +192,34 @@
     if(q.actual){await pause(15000);throw Error('Refresh FDS không tải lại danh sách. Dừng, không dùng bảng cũ.')}
    }
    if(phase!=='match')throw Error('Trang FDS không đúng bước tự động.');
-   const m=await until(()=>findList(t));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await step('detail');openMatchedUpload(control,q.url);return
+   const m=await until(()=>findList(t));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');openMatchedUpload(control,q.url);return
   }
   if(!['detail','verify'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
-  const h=await until(()=>heading(t),5000);
+  let h;try{h=await until(()=>heading(t),5000)}catch{throw targetError('Tiêu đề hồ sơ không khớp '+t.flight+' / '+t.date+'. Không cấp PDF.');}
   if(j.state==='pending'){
    if(phase!=='detail')throw Error('Trạng thái gửi không khớp.');
-   const scope=await until(crScope,5000);if(!vacant(scope))throw Error('CR có dấu hiệu đã có file hoặc không xác nhận được ô trống.');
+   let scope;try{scope=await until(crScope,5000)}catch{throw targetError('Không nhận diện duy nhất trường CR. Không cấp PDF.');}if(!vacant(scope))throw targetError('CR có dấu hiệu đã có file hoặc không xác nhận được ô trống.');
    const r=await send({op:'claim',id:j.id,heading:h});
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
    const current=crScope();if(heading(t)!==h||current?.input!==scope.input||!vacant(current)||!scope.input.isConnected)throw Error('Trang/CR đã thay đổi sau khi cấp file. Không gửi lại.');
    scope.input.files=dt.files;scope.input.dispatchEvent(new Event('change',{bubbles:true}));status('AUTO FDS: đã cấp PDF; đang kiểm tra kết quả CR.')
   }else if(j.state!=='submitted')throw Error('Tác vụ không còn ở trạng thái gửi.');
-  await until(()=>heading(t)===h&&crProof(j.filename),20000);
-  if(phase==='detail'){await step('verify');location.reload();return}
+  // Verify from a fresh server page, even when the initial page displays no filename or uses a renamed receipt.
+  if(phase==='detail'){
+   try{await until(()=>heading(t)===h&&crProof(j.filename),20000)}catch{}
+   await step('verify');location.reload();return
+  }
+  try{await until(()=>heading(t)===h&&crProof(j.filename),8000)}
+  catch(e){showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'Không tìm thấy chính xác tên PDF trong CR sau tải lại.'}));return}
   await send({op:'autoVerify',id:j.id,heading:h,filename:j.filename});
-  const n=await send({op:'autoNext',id:j.id});if(n.done){status('AUTO FDS: đã xác minh toàn bộ đích.');body.replaceChildren();return}location.assign(base)
+  showBatch(await send({op:'autoNext',id:j.id}))
  }
  async function start(){let a;try{a=await send({op:'autoContext'})}catch{}if(!a?.job){await render();return}
-  try{await autoRun(a)}catch(e){status('AUTO FDS DỪNG: '+(e.message||e)+' · Không tự gửi lại.');try{await send({op:'autoStop',id:a.job.id,reason:String(e.message||e)})}catch{}action('MỞ HÀNG ĐỢI THỦ CÔNG',render)}
+  try{await autoRun(a)}catch(e){
+   // If a claim was persisted before a navigation/error, keep it unverified and allow the distinct remaining destination.
+   try{const current=await send({op:'autoContext'});if(current?.job?.id===a.job.id){if(current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}if(e.targetOnly&&current.job.state==='pending'&&['match','detail'].includes(current.phase)){showBatch(await send({op:'autoSkip',id:a.job.id,reason:String(e.message||e)}));return}}}catch{}
+   status('AUTO FDS DỪNG: '+(e.message||e)+' · Không tự gửi lại.');try{await send({op:'autoStop',id:a.job.id,reason:String(e.message||e)})}catch{}action('MỞ HÀNG ĐỢI THỦ CÔNG',render)
+  }
  }
  start().catch(e=>status(e.message));
 })();

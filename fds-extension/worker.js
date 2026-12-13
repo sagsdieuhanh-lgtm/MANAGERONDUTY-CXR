@@ -8,7 +8,7 @@ const getAuto=async()=>(await chrome.storage.session.get(AUTO_KEY))[AUTO_KEY];
 const putAuto=x=>chrome.storage.session.set({[AUTO_KEY]:x});
 const fresh=x=>x&&Date.now()-x.at<600000;
 async function autoStart(ids){
- if(!ids.length)return {started:false,note:'Không có đích CHỜ đủ dữ liệu; kiểm tra đăng bạ, chặng, ngày hoặc trạng thái đã gửi/đã xác minh.'};
+ if(!ids.length)return {started:false,note:'Không có đích CHỜ đủ dữ liệu; kiểm tra chặng, ngày hoặc trạng thái đã gửi/đã xác minh.'};
  return exclusive(async()=>{
   let x=await getAuto();
   if(fresh(x)){try{await chrome.tabs.get(x.tab);x={...x,ids:[...new Set([...x.ids,...ids])],at:Date.now()};await putAuto(x);await chrome.tabs.update(x.tab,{active:true});return {started:true,queued:true}}catch{}}
@@ -39,10 +39,22 @@ async function autoHandle(m,s,tab){
    if(x.phase!=='verify'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.filename!==j.filename)throw Error('Chưa xác minh đúng PDF tại CR.');
    return mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã kiểm tra tên PDF trong CR sau khi tải lại FDS.',verifiedAt:new Date().toISOString()}:null)
   }
-  if(m.op==='autoNext'){
-   if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
-   const index=x.index+1;if(index>=x.ids.length){await putAuto(null);return {ok:true,done:true}}
-   await putAuto({...x,index,phase:'mode',at:Date.now(),steps:0});return {ok:true,done:false}
+  if(m.op==='autoNext'||m.op==='autoUnconfirmed'||m.op==='autoSkip'){
+   const uncertain=m.op==='autoUnconfirmed',skipped=m.op==='autoSkip';
+   if(uncertain){
+    if(j.state!=='submitted'||!['detail','verify'].includes(x.phase)||!safeURL(j.detailURL))throw Error('Không được bỏ qua đích chưa cấp file.');
+    const updated=await mutate(id,k=>k.state==='submitted'?{...k,note:'Đã cấp PDF, chưa xác minh trên FDS. Không tự gửi lại. '+String(m.reason||'').slice(0,260)}:null);
+    if(!updated.ok)throw Error(updated.error);
+   }else if(skipped){
+    if(j.state!=='pending'||!['match','detail'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
+    const updated=await mutate(id,k=>k.state==='pending'?{...k,note:'CHƯA UPLOAD: '+String(m.reason||'Không xác minh được hồ sơ').slice(0,420)}:null);if(!updated.ok)throw Error(updated.error);
+   }else if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
+   const results=[...(x.results||[]),{kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:skipped?'pending':uncertain?'submitted':'verified',note:skipped||uncertain?String(m.reason||'').slice(0,420):'',regWarning:j.regWarning||''}];
+   let index=x.index+1;
+   // Only independently matched, pending destinations may receive a file. Do not re-claim a submitted or verified job.
+   while(index<x.ids.length){const next=await get('jobs',x.ids[index]);if(next?.state==='pending')break;if(next)results.push({kind:next.target.kind,flight:next.target.flight,date:next.target.date,state:next.state,regWarning:next.regWarning||''});index++}
+   if(index>=x.ids.length){await putAuto(null);return {ok:true,done:true,results}}
+   await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0});return {ok:true,done:false,results}
   }
   throw Error('Lệnh tự động không hỗ trợ.')
  })
@@ -62,24 +74,25 @@ async function enqueue(p){
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  const jobs=targets.map(t=>({id:[hash,t.kind,t.flight,t.date,t.serviceDate,t.route,t.reg].join('|'),hash,filename:p.filename,form:String(p.form||'').slice(0,80),target:t,state:t.ready?'pending':'blocked',note:t.reason||'',at:new Date().toISOString()}));
  const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const ids=[];for(const j of jobs){const q=js.get(j.id);q.onsuccess=()=>{if(!q.result){js.put(j);if(j.state==='pending')ids.push(j.id)}else if(q.result.state==='pending'){ids.push(j.id)}}}done(ids)});
- let auto={started:false};if(p.auto===true){try{auto=await autoStart(result)}catch(e){auto={started:false,note:'Không khởi động FDS: '+e.message}}}return {ok:true,count:jobs.length,targets:jobs.map(j=>({kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:j.state})),hash,auto}
+ let auto={started:false};if(p.auto===true){try{auto=await autoStart(result)}catch(e){auto={started:false,note:'Không khởi động FDS: '+e.message}}}return {ok:true,count:jobs.length,targets:await Promise.all(jobs.map(async j=>{const stored=await get('jobs',j.id)||j;return {kind:stored.target.kind,flight:stored.target.flight,date:stored.target.date,state:stored.state,note:stored.note,regWarning:stored.regWarning||stored.target.regWarning||''}})),hash,auto}
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.3'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.4'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
  const tab=s.tab?.id;if(!Number.isInteger(tab))throw Error('Thiếu tab FDS');
- if(['autoContext','autoPhase','autoStop','autoVerify','autoNext'].includes(m.op))return autoHandle(m,s,tab);
+ if(['autoContext','autoPhase','autoStop','autoVerify','autoNext','autoUnconfirmed','autoSkip'].includes(m.op))return autoHandle(m,s,tab);
  if(m.op==='review'){
-  const j=await get('jobs',m.id),url=safeURL(m.url);
+  const j=await get('jobs',m.id),url=safeURL(m.url);const active=await getAuto();if(fresh(active)&&active.tab===tab&&(active.ids[active.index]!==m.id||active.phase!=='match'))throw Error('Không đúng tác vụ đang đối chiếu.');
   if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||!(API.missingCR(m.status)||(m.status===''&&m.upload===true)))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');
-  await chrome.storage.session.set({['intent:'+tab]:{id:j.id,url,at:Date.now()}});return {ok:true,url}
+  const regWarning=API.registrationWarning(j.target,m.row);const checked=await mutate(j.id,k=>k.state==='pending'?{...k,regWarning,fdsReg:API.reg(m.row.reg)}:null);if(!checked.ok)throw Error(checked.error);
+  await chrome.storage.session.set({['intent:'+tab]:{id:j.id,url,at:Date.now()}});return {ok:true,url,regWarning}
  }
  if(m.op==='intent'){const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k];if(!entry||entry.url!==safeURL(s.url)||Date.now()-entry.at>600000)return {ok:true,job:null};return {ok:true,job:await get('jobs',entry.id)}}
  if(m.op==='claim'){
-  const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k],j=entry&&await get('jobs',entry.id);
+  const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k],j=entry&&await get('jobs',entry.id);const active=await getAuto();if(fresh(active)&&active.tab===tab&&(active.ids[active.index]!==m.id||active.phase!=='detail'))throw Error('Không đúng tác vụ đang cấp PDF.');
   if(!j||j.id!==m.id||entry.url!==safeURL(s.url)||Date.now()-entry.at>600000||!API.matchHeading(j.target,m.heading))throw Error('Không xác minh được trang chi tiết.');
   const blob=await get('pdfs',j.hash);if(!blob)throw Error('PDF không còn trong hàng đợi.');
   const bytes=new Uint8Array(await blob.arrayBuffer());let b='';for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));const base64=btoa(b);
