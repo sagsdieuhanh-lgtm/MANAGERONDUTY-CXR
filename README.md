@@ -1,3 +1,7 @@
+## V5.32 – Một nút TẠO BIỂU MẪU THỦ CÔNG
+
+Đổi nhãn MANUAL thành TẠO BIỂU MẪU THỦ CÔNG, bấm mở ngay bảng nhập chuyến và chọn mẫu. Đồng bộ tiêu đề, hướng dẫn và kiểm thử; bỏ các nút tạo chuyến thủ công trùng lặp trong EREPORT. THEO ROSTER giữ nguyên, không đổi dữ liệu, lịch sử, tạo revision nháp của hồ sơ đang mở hoặc chức năng các module khác. FDS giữ V2.0.9.
+
 ## V5.31 – MANUAL mở thẳng bảng nhập chuyến
 
 Bấm MANUAL mở trực tiếp bảng tạo chuyến thủ công, kể cả khi đang chọn nguồn MANUAL. Bỏ nút TẠO CHUYẾN THỦ CÔNG trùng chức năng ở màn hình chọn chuyến. Hủy bảng nhập không đổi hồ sơ/nguồn đang chọn. Khi tạo thành công giữ luồng mở biểu mẫu người dùng chọn; dữ liệu vẫn lưu offline. Sửa smoke test Manager theo nút TẢI ROSTER mới; giữ nguyên kiểm thử hồi quy. FDS V2.0.9 không thay đổi.
