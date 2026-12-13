@@ -1,3 +1,7 @@
+## V5.18 – Chữ ký tự lưu và màn hình nhập gọn
+
+Họ tên và mẫu chữ ký hợp lệ tự lưu cục bộ theo UID khi hoàn tất ký/vẽ hoặc chọn ảnh, hoặc đổi họ tên; sử dụng lại sau reload và khi offline. Chỉ chèn chữ ký vào biểu mẫu khi nhân viên xác nhận ký; dùng Đổi mẫu để thay hoặc chức năng Xóa sạch mẫu đã lưu để xóa. Không đồng bộ chữ ký EREPORT lên Supabase. Thanh nhập chỉ còn Nhập nhanh, Chữ kí, Xuất PDF, Thu nhỏ/Toàn màn hình, Thêm; Lưu nháp, Hoàn tất, BBBT, máy tính, hồ sơ đã lưu, khôi phục, in bản nháp và cấu hình FDS nằm trong Thêm, mặc định thu gọn. AUTO FDS vẫn chỉ dành cho PC. Chữ ký và hồ sơ chỉ được lưu trên thiết bị/trình duyệt đang dùng; không tự chuyển sang thiết bị khác.
+
 ## V5.17 – AUTO FDS chỉ dành cho PC
 
 Ẩn toàn bộ khối FDS ARR / DEP / CR trên điện thoại và tablet, kể cả khi kết nối chuột hoặc dùng chế độ desktop nếu trình duyệt còn cung cấp dấu hiệu nhận diện thiết bị. Mobile không gửi PDF vào hàng đợi FDS; xuất PDF, lưu nháp và EREPORT offline giữ nguyên. PC tiếp tục sử dụng tiện ích FDS V2.0.5 hiện có, không cần cài lại.
