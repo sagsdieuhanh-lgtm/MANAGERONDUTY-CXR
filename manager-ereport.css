@@ -319,3 +319,6 @@ html body .er386 .er518-toolbar>.er386-primary,html body #v300Root #v300Page .er
 
 /* V5.26 planning-only ROSTER reference */
 .er526-roster-ref{border:1px solid #c9d9df;border-radius:8px;padding:8px 10px;margin:6px 0;background:var(--er-ui-paper,#fff);color:inherit}.er526-roster-ref summary{cursor:pointer;font-weight:700}.er526-roster-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:6px;margin:8px 0}.er526-roster-grid>div{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}.er526-roster-grid small{opacity:.8}.er526-roster-ref>button{margin:6px 0 0}
+
+/* V5.27 – consistent quick marks, selected field and group separate. */
+.er527-marks,#sagsQuickEntry .sq-marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:5px 0}.er527-marks button,#sagsQuickEntry .sq-marks button{min-height:34px!important;font-weight:750;font-size:13px!important;padding:5px!important}.er527-selected-mark{display:grid;gap:2px;margin:4px 0}.er527-selected-mark[hidden]{display:none}.er527-selected-mark small{font-size:12px;overflow-wrap:anywhere}.er527-selected-mark .er527-marks{margin:0}.er516-bulk button{font-size:11px!important}
