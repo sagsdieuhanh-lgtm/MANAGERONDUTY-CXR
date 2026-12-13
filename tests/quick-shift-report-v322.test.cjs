@@ -32,7 +32,7 @@ console.log('Quick shift report: source, controls, logo, route, publish staging 
  assert.ok(html.includes('id="exportFiles"'));assert.ok(!html.includes('id="pdfFile"'));assert.ok(!html.includes('data-tab="forecast"'));assert.ok(html.includes('a.textContent=\'Tải lại\''));
  const sandbox={document:{getElementById:()=>({})},TextEncoder,TextDecoder,Uint8Array,DataView,atob,Blob,console};
  const script=scripts[0][1].replace(/if\(typeof document!==['"]undefined['"]\)\{start\(\);[^\n]*\}/,'');
- vm.runInNewContext(script+'\n;globalThis.qa={blank,rows,conclusion,ITEMS,C,writeCloud,latestCloud,canonical,REPORT_STYLE,reportGroups,reportStatusColor};',sandbox);
+ vm.runInNewContext(script+'\n;globalThis.qa={blank,rows,conclusion,ITEMS,C,writeCloud,latestCloud,canonical,REPORT_STYLE,reportGroups,reportStatusColor,ensureExportRevision,sameReport};',sandbox);
  const {qa}=sandbox,r=qa.blank();r.date='2026-12-10';r.reporter='QA & <test>';r.items.forEach((x,i)=>x.status=qa.ITEMS[i][2][0]);r.criteria.forEach(x=>x.result='Phù hợp');r.criteria[0].result='Không phù hợp';r.criteria[0].remark='Kiểm tra & xử lý\nDòng thứ hai';
  assert.ok(!html.includes('id="word"')&&!html.includes('id="fastWord"')&&!html.includes('id="csv"'));assert.ok(!html.includes('function wordReport(')&&!html.includes('function exportWord('));assert.equal(qa.reportGroups(r,false)[0].rows.length,9);assert.equal(qa.reportGroups(r,true)[1].rows.length,10);assert.equal(qa.reportStatusColor('Không phù hợp'),qa.REPORT_STYLE.bad);assert.equal(qa.reportStatusColor('Phù hợp'),qa.REPORT_STYLE.good);assert.equal(qa.REPORT_STYLE.columns.reduce((a,b)=>a+b,0),qa.REPORT_STYLE.width-2*qa.REPORT_STYLE.margin);assert.ok(html.includes('const {canvas}=await reportPNG(r,full,true)'));
  const shared=[];
@@ -41,7 +41,7 @@ console.log('Quick shift report: source, controls, logo, route, publish staging 
  const v1=await qa.writeCloud(machineA,r,0);assert.equal(v1.revision,1);
  const readB=await qa.latestCloud(machineB,r);assert.equal(readB.reporter,r.reporter);assert.equal(readB.revision,1);
  await assert.rejects(qa.writeCloud(machineB,r,0),/Có bản mới hơn/);
- const v2=await qa.writeCloud(machineB,{...readB,reporter:'B'},1);assert.equal(v2.revision,2);assert.equal(shared.length,2);assert.equal(shared[0].report_data.reporter,r.reporter);
+ const v2=await qa.ensureExportRevision(machineB,{...readB,reporter:'B'});assert.equal(v2.revision,2);assert.equal(shared.length,2);assert.equal(shared[0].report_data.reporter,r.reporter);assert.equal((await qa.ensureExportRevision(machineB,v2)).revision,2);assert.equal(shared.length,2);await assert.rejects(qa.ensureExportRevision(machineA,{...r,reporter:'conflicting'}),/Không ghi đè/);assert.equal(shared.length,2);
  console.log('V1.4: PNG-only, 9 + 10 rows, shared cloud client simulation, revision protection passed');
 
 })().catch(e=>{console.error(e);process.exitCode=1});
