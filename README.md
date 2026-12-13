@@ -1,3 +1,7 @@
+## V5.28 – Giữ nguyên vị trí nhập và làm rõ nguồn ROSTER
+
+Khi lưu ô, ký, lưu nháp, Xong nhập nhanh hoặc render lại cùng hồ sơ, giữ vị trí cuộn thực tế của editor toàn màn hình, cuộn ngang biểu mẫu và mức zoom; chỉ phục hồi khi cùng tài khoản/ngày/chuyến/mẫu/document. Nhập hàng loạt giữ vị trí trong danh sách, nhóm ARR/DEP/KHÁC đang mở không bị reset khi render lại. Xuất PDF chính vẫn chuyển về chọn chuyến theo V5.24. THEO ROSTER hiện số chuyến lưu trên máy và hướng dẫn nếu chưa có dữ liệu. Nguồn ROSTER: ADMIN/ĐH lưu DAILY_ROSTER vào ops_ereport_roster theo ngày, tải lịch một lần để nhận dữ liệu; không tạo biểu mẫu tự động, không đổi nguồn lịch gốc, không thêm dữ liệu thực tế. FDS giữ V2.0.8.
+
 ## V5.27 – N/A / NIL / gạch chéo nhập nhanh
 
 Bảng NHẬP NHANH có thanh ô đang chọn: chạm ô giờ/số/chữ rồi bấm N/A, NIL hoặc ╱ để lưu ngay. Nhập theo nhóm có N/A · NHÓM, NIL · NHÓM, ╱ · NHÓM, chỉ ô phù hợp còn trống, xác nhận số ô, giữ dữ liệu đã nhập kể cả 0, false và PCS/KG đang nhập dở; nhóm giờ theo ARR/DEP/KHÁC đang hiển thị. Popup từng ô và sửa lỗi SMART CHECK có ba nút lưu trực tiếp; wizard số có N/A, NIL, ╱ và giữ nút / kg để chuyển PCS sang KG. Checklist 54/94 có NIL hàng loạt và hiển thị NIL đúng. BBBT giữ chip nghiệp vụ riêng, popup ô phù hợp có dấu; không tự điền hàng loạt biên bản sự vụ. Không đánh đồng NIL với 0 hoặc ô trống, không bỏ qua Smart Form Check, không điền chữ ký/nhận diện. Giữ FDS V2.0.8 và offline.
