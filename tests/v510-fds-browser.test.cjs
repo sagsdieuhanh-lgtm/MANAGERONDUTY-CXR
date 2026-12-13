@@ -12,7 +12,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  try{
  const page=await b.newPage();await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><body>Local isolated mock</body>'}));await page.goto(manager);
  await page.addScriptTag({content:read('v510-fds-targets.js')});
- await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__autoTabs=[];window.__closed=[];window.__tabInfo={};window.chrome.tabs={create:async opts=>{window.__autoTabs.push(opts);return {id:2}},update:async(id,opts)=>{window.__autoTabs.push({id,...opts});return {id}},get:async id=>({id,...window.__tabInfo[id]}),remove:async id=>window.__closed.push(id)};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
+ await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__autoTabs=[];window.__closed=[];window.__tabInfo={};window.chrome.webNavigation={onCreatedNavigationTarget:{addListener:f=>window.__newTarget=f}};window.chrome.tabs={create:async opts=>{window.__autoTabs.push(opts);return {id:2}},update:async(id,opts)=>{window.__autoTabs.push({id,...opts});return {id}},get:async id=>({id,...window.__tabInfo[id]}),remove:async id=>window.__closed.push(id)};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
  await page.addScriptTag({content:read('fds-extension/worker.js')});
  const result=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=1)=>window.__fdsSend(m,{url,tab:{id:tab}});
@@ -83,6 +83,21 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   return {arr,advance,retry,dep,verified,done,receipt,badReceipt,wrongOpener,childClaim,popup,closed:window.__closed,arrFinal:jobs.find(j=>j.id===arr.j.id)}
  },{source,pdf,manager,base,detail});
  assert.equal(recovery.receipt.receiptOnly,true);assert.equal(recovery.badReceipt.ok,false);assert.equal(recovery.wrongOpener.ok,false);assert.equal(recovery.childClaim.ok,false);assert.equal(recovery.popup.handled,true);assert.deepEqual(recovery.closed,[77]);assert.equal(recovery.arr.j.target.kind,'ARR');assert.equal(recovery.arr.premature.ok,false);assert.equal(recovery.arr.claim.ok,true);assert.equal(recovery.advance.done,false);assert.equal(recovery.retry.ok,false);assert.equal(recovery.dep.j.target.kind,'DEP');assert.equal(recovery.dep.claim.ok,true);assert.equal(recovery.verified.ok,true);assert.equal(recovery.done.done,true);assert.deepEqual(recovery.done.results.map(x=>[x.kind,x.state]),[['ARR','submitted'],['DEP','verified']]);assert.equal(recovery.arrFinal.state,'submitted');
+ // FDS may open an exact detail in a noopener tab; browser source event is authoritative.
+ const tracked=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
+  const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
+  await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%TRACKED'),filename:'TRACKED.pdf',flight:source,form:'42.1',auto:true}},manager,1);
+  const j=(await send({op:'autoContext'},base)).job,h=j.target.flight+' / '+window.SagsFdsV51.dateLabel(j.target.date);
+  await send({op:'autoPhase',id:j.id,from:'mode',to:'filter'},base);await send({op:'autoPhase',id:j.id,from:'filter',to:'match'},base);
+  await send({op:'review',id:j.id,url:detail,row:j.target,status:'Thiếu: CR'},base);await send({op:'autoPhase',id:j.id,from:'match',to:'detail'},base);await send({op:'claim',id:j.id,heading:h},detail);
+  window.__tabInfo[88]={url:detail};window.__tabInfo[89]={url:detail};window.__newTarget({sourceFrameId:0,sourceTabId:2,tabId:88,url:detail});window.__newTarget({sourceFrameId:0,sourceTabId:99,tabId:89,url:detail});
+  const context=await send({op:'autoContext'},detail,88),unrelated=await send({op:'autoContext'},detail,89),wrong=await send({op:'autoPopupReceipt',id:j.id,heading:'OTHER / 12 Dec 2026',filename:j.filename},detail,88);
+  const receipt=await send({op:'autoPopupReceipt',id:j.id,heading:h,filename:j.filename},detail,88),dep=await send({op:'autoContext'},base);
+  const old=await send({op:'autoNext',id:j.id},detail);
+  await send({op:'autoStop',id:dep.job.id,reason:'End test'},base);
+  return {context,unrelated,wrong,receipt,dep,old,closed:window.__closed};
+ },{source,pdf,manager,base,detail});
+ assert.equal(tracked.context.receiptOnly,true);assert.equal(tracked.unrelated.job,null);assert.equal(tracked.wrong.ok,false);assert.equal(tracked.receipt.done,false);assert.equal(tracked.dep.job.target.kind,'DEP');assert.equal(tracked.old.ok,false);assert.ok(tracked.closed.includes(88));assert.ok(!tracked.closed.includes(89));
  const skipped=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
   await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%SKIP'),filename:'SKIP.pdf',flight:source,form:'42.1',auto:true}},manager,1);

@@ -1,3 +1,7 @@
+## V5.23 – AUTO FDS V2.0.8 và sửa lỗi ngay trong SMART FORM CHECK
+
+Theo dõi tab kết quả FDS do tab tự động tạo qua browser webNavigation (kể cả noopener); chỉ xác nhận đúng URL hồ sơ, đúng tiêu đề và đúng tên PDF. Tab kết quả được xác minh có thể hoàn tất đích và chuyển sang DEP trực tiếp; nếu chưa thấy tên PDF, quay lại tab chính để đối chiếu, không gửi lại. Đóng tab kết quả thuộc tác vụ đã xác minh nguồn mở và URL, không đóng tab người dùng mở riêng hoặc URL không khớp. Thêm quyền webNavigation để nhận diện nguồn mở tab. Sửa lỗi ngay từ bảng kiểm tra: mở popup đúng ô trên danh sách còn mở, lưu xong tự đóng popup, kiểm tra lại và bỏ lỗi đã khắc phục; Enter lưu ô nhập một dòng, giữ phạm vi ARR/DEP. Không cần bấm xuất PDF lại giữa các lần sửa. Không sửa quy tắc nghiệp vụ, giữ offline; chưa nghiệm thu FDS thật. Cập nhật ZIP V2.0.8 và Reload tiện ích.
+
 ## V5.22 – SMART FORM CHECK offline (giai đoạn 1)
 
 Sửa regression test lưu PDF để kiểm tra metadata form_check và đảm bảo PDF nháp không gọi FDS; giữ nguyên bộ kiểm tra nghiệp vụ.

@@ -7,11 +7,23 @@ function exclusive(fn){const p=serial.then(fn,fn);serial=p.catch(()=>{});return 
 const getAuto=async()=>(await chrome.storage.session.get(AUTO_KEY))[AUTO_KEY];
 const putAuto=x=>chrome.storage.session.set({[AUTO_KEY]:x});
 const fresh=x=>x&&Date.now()-x.at<600000;
+// Track navigation targets even when FDS creates a new tab with noopener.
+function receiptKind(url,j){try{const u=new URL(url);if(u.origin!==new URL(BASE).origin)return '';if(safeURL(url)===j.detailURL)return 'detail';if(/^\/fds\/filedoc\/(?:default\.aspx)?$/i.test(u.pathname)&&!u.search&&!u.hash)return 'list';return ''}catch{return ''}}
+async function trackReceipt(source,child,url){
+ if(!Number.isInteger(source)||!Number.isInteger(child)||source===child)return;
+ return exclusive(async()=>{const x=await getAuto();if(!fresh(x)||x.tab!==source||!['detail','verify'].includes(x.phase))return;const j=await get('jobs',x.ids[x.index]);if(j?.state!=='submitted')return;if(url&&url!=='about:blank'&&!receiptKind(url,j))return;const receipts={...(x.receipts||{}),[child]:{job:j.id,source}};await putAuto({...x,receipts,at:Date.now()})})
+}
+chrome.webNavigation?.onCreatedNavigationTarget?.addListener(e=>{if(e.sourceFrameId===0)void trackReceipt(e.sourceTabId,e.tabId,e.url).catch(()=>{})});
+chrome.tabs.onCreated?.addListener(t=>{if(Number.isInteger(t.openerTabId))void trackReceipt(t.openerTabId,t.id,t.pendingUrl||t.url).catch(()=>{})});
+async function closeReceiptTabs(x,j,extra){
+ const ids=new Set(Object.entries(x.receipts||{}).filter(([,r])=>r.job===j.id&&r.source===x.tab).map(([id])=>Number(id)));if(Number.isInteger(extra))ids.add(extra);
+ for(const id of ids){if(id===x.tab)continue;try{const child=await chrome.tabs.get(id);if(receiptKind(child.url,j)&&(x.receipts?.[id]?.job===j.id||child.openerTabId===x.tab))await chrome.tabs.remove(id)}catch{}}
+}
 async function autoStart(ids){
  if(!ids.length)return {started:false,note:'Không có đích CHỜ đủ dữ liệu; kiểm tra chặng, ngày hoặc trạng thái đã gửi/đã xác minh.'};
  return exclusive(async()=>{
   let x=await getAuto();
-  if(fresh(x)&&Date.now()-x.at<120000){try{await chrome.tabs.get(x.tab);x={...x,ids:[...new Set([...x.ids,...ids])],at:Date.now()};await putAuto(x);await chrome.tabs.update(x.tab,{active:true});return {started:true,queued:true}}catch{}}
+  if(fresh(x)){try{await chrome.tabs.get(x.tab);x={...x,ids:[...new Set([...x.ids,...ids])],at:Date.now()};await putAuto(x);await chrome.tabs.update(x.tab,{active:true});return {started:true,queued:true}}catch{}}
   if(x?.tab!=null){await chrome.storage.session.set({['intent:'+x.tab]:null});await putAuto(null)}
   const t=await chrome.tabs.create({url:'about:blank',active:true});
   x={tab:t.id,ids,index:0,phase:'mode',at:Date.now(),steps:0};
@@ -25,16 +37,23 @@ async function autoHandle(m,s,tab){
   if(!fresh(x))return m.op==='autoContext'?{ok:true,job:null}:{ok:false,error:'Phiên tự động đã hết.'};
   const id=x.ids[x.index],j=await get('jobs',id);
   if(x.tab!==tab){
-   // A popup is not an upload owner. Only an exact receipt page opened by the owned tab can signal a completed postback.
-   const receipt=s.tab?.openerTabId===x.tab&&j?.state==='submitted'&&['detail','verify'].includes(x.phase)&&safeURL(s.url)===j.detailURL;
-   if(m.op==='autoContext')return receipt?{ok:true,receiptOnly:true,target:j.target,id:j.id}:{ok:true,job:null};
-   if(m.op!=='autoPopupReceipt'||!receipt||m.id!==id||!API.matchHeading(j.target,m.heading))throw Error('Không đúng tab FDS được giao.');
-   if(x.phase==='detail'){
-    await putAuto({...x,phase:'verify',steps:x.steps+1,at:Date.now()});
-    try{await chrome.tabs.update(x.tab,{url:j.detailURL,active:true})}catch(e){await putAuto({...x,at:Date.now()});throw e}
+   const kind=j&&receiptKind(s.url,j),tracked=x.receipts?.[tab]?.job===id&&x.receipts?.[tab]?.source===x.tab;
+   const receipt=(tracked||s.tab?.openerTabId===x.tab)&&!!kind&&j?.state==='submitted'&&['detail','verify'].includes(x.phase);
+   if(m.op==='autoContext')return receipt?{ok:true,receiptOnly:true,target:j.target,id:j.id,filename:j.filename,detailURL:j.detailURL,receiptKind:kind}:{ok:true,job:null};
+   if(m.op!=='autoPopupReceipt'||!receipt||m.id!==id||(kind==='detail'&&!API.matchHeading(j.target,m.heading)))throw Error('Không đúng tab kết quả FDS.');
+   // A verified receipt can finish the current destination directly. Never claim/upload from a child.
+   if(kind==='detail'&&m.filename===j.filename){
+    const verified=await mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã xác minh đúng tên PDF tại tab kết quả FDS.'+(m.warning?' Cảnh báo: '+String(m.warning).slice(0,500):''),verifiedAt:new Date().toISOString()}:null);
+    if(!verified.ok)throw Error(verified.error);
+    await closeReceiptTabs(x,j,tab);
+    return advanceAuto(x,verified.job,{op:'autoNext'});
+   }
+   // No proof: return to the original tab and re-open the exact detail once. Do not treat a list popup as success.
+   await closeReceiptTabs(x,j,tab);
+   if(!x.receiptReloaded){
+    await putAuto({...x,phase:'verify',receiptReloaded:true,steps:x.steps+1,at:Date.now()});
+    await chrome.tabs.update(x.tab,{url:j.detailURL,active:true});
    }else await chrome.tabs.update(x.tab,{active:true});
-   // Close only this exact related popup, never another user tab. Verification is still performed by the original tab.
-   try{const child=await chrome.tabs.get(tab);if(child.openerTabId===x.tab&&safeURL(child.url)===j.detailURL)await chrome.tabs.remove(tab)}catch{}
    return {ok:true,handled:true};
   }
   if(!j)return {ok:false,error:'Không còn tác vụ trong hàng đợi.'};
@@ -71,6 +90,12 @@ async function autoHandle(m,s,tab){
    return mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã kiểm tra tên PDF trong CR sau khi tải lại FDS.'+(m.warning?' Cảnh báo FDS: '+String(m.warning).slice(0,500):''),verifiedAt:new Date().toISOString()}:null)
   }
   if(m.op==='autoNext'||m.op==='autoUnconfirmed'||m.op==='autoSkip'){
+   return advanceAuto(x,j,m);
+  }
+  throw Error('Lệnh tự động không hỗ trợ.')
+ })
+}
+async function advanceAuto(x,j,m){const id=j.id;
    const uncertain=m.op==='autoUnconfirmed',skipped=m.op==='autoSkip';
    if(uncertain){
     if(j.state!=='submitted'||!['detail','verify'].includes(x.phase)||!safeURL(j.detailURL))throw Error('Không được bỏ qua đích chưa cấp file.');
@@ -80,17 +105,16 @@ async function autoHandle(m,s,tab){
     if(j.state!=='pending'||!['match','detail','replace'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
     const updated=await mutate(id,k=>k.state==='pending'?{...k,note:'CHƯA UPLOAD: '+String(m.reason||'Không xác minh được hồ sơ').slice(0,420)}:null);if(!updated.ok)throw Error(updated.error);
    }else if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
+   await closeReceiptTabs(x,j);
    const results=[...(x.results||[]),{kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:skipped?'pending':uncertain?'submitted':'verified',note:skipped||uncertain?String(m.reason||'').slice(0,420):String(j.note||'').slice(0,600),regWarning:j.regWarning||''}];
    let index=x.index+1;
    // Only independently matched, pending destinations may receive a file. Do not re-claim a submitted or verified job.
    while(index<x.ids.length){const next=await get('jobs',x.ids[index]);if(next?.state==='pending')break;if(next)results.push({kind:next.target.kind,flight:next.target.flight,date:next.target.date,state:next.state,regWarning:next.regWarning||''});index++}
-   if(index>=x.ids.length){await putAuto(null);return {ok:true,done:true,results}}
-   await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0});
+   if(index>=x.ids.length){await chrome.storage.session.set({['intent:'+x.tab]:null});await putAuto(null);return {ok:true,done:true,results}}
+   await chrome.storage.session.set({['intent:'+x.tab]:null});
+   await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
    // Return to list in the owned tab, independent of whichever popup is foreground.
    try{await chrome.tabs.update(x.tab,{url:BASE,active:true});return {ok:true,done:false,results,navigated:true}}catch{return {ok:true,done:false,results,navigated:false}}
-  }
-  throw Error('Lệnh tự động không hỗ trợ.')
- })
 }
 const dbOpen=()=>new Promise((resolve,reject)=>{const q=indexedDB.open('sags-fds-queue-v1',1);q.onupgradeneeded=()=>{q.result.createObjectStore('pdfs');q.result.createObjectStore('jobs',{keyPath:'id'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
 async function txRun(stores,mode,fn){const db=await dbOpen();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(stores,mode);let result;fn(tx,x=>result=x);tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Không lưu được hàng đợi'))})}finally{db.close()}}
@@ -111,7 +135,7 @@ async function enqueue(p){
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.7'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.8'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
