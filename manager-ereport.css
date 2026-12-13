@@ -239,3 +239,48 @@
 
 /* V5.16: explicit bulk field actions and compact readable calculator. */
 .er516-bulk{display:flex;flex-wrap:wrap;gap:5px;margin:5px 0}.er516-bulk:empty{display:none}.er516-bulk button{flex:1 1 auto;min-height:36px!important;font-size:12px!important;padding:5px!important}.er397-calc-button{display:flex!important;align-items:center;justify-content:center;gap:5px;font-size:12px!important}.er397-calc-button svg{flex:none}.er397-calc{box-sizing:border-box;width:222px;max-width:calc(100vw - 16px);max-height:calc(100dvh - 20px);overflow:auto;padding:8px}.er397-calc-keys button{min-height:40px!important;height:40px!important;font-size:18px!important}.er397-calc-screen{min-height:50px}.er397-calc-screen>div:first-child{font-size:19px}.er397-calc-grip{font-size:14px}.er397-calc-copy{min-height:36px!important}.er516-profile-btn{font-size:12px!important}@media(max-width:650px){.er399-field-tools>.er397-calc-button{grid-column:span 3}.er397-calc-button span{display:none}.er399-field-tools:not(:has(.er399-bbbt-direct))>.er386-primary{grid-column:span 9}.er516-profile-btn{grid-column:span 6!important}}
+
+/* Ported UI tokens: E-REPORT-SAGS V1.67, quick-entry.v1 and fsags54-94.v622. */
+
+      #sagsQuickEntry{position:fixed;inset:0;z-index:2147482600;display:none;align-items:flex-end;justify-content:center;background:rgba(8,31,46,.64);padding:12px;box-sizing:border-box;font:500 15px/1.5 system-ui,Arial,sans-serif;color:#eef8ff}
+      #sagsQuickEntry.open{display:flex}
+      #sagsQuickEntry [hidden]{display:none!important}
+      #sagsQuickEntry .sq-card{width:min(100%,520px);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;background:#0b1e2c;color:#f4fbff;border-radius:20px;padding:20px;box-shadow:0 15px 40px #001f3050}
+      #sagsQuickEntry .sq-overline{font-size:12px;font-weight:750;color:#bfd3e2;letter-spacing:.03em}
+      #sagsQuickEntry .sq-title{font-size:23px;line-height:1.25;font-weight:850;margin:7px 0;color:#f4fbff}
+      #sagsQuickEntry .sq-count{font-size:13px;color:#bfd3e2;font-weight:700;margin-bottom:14px}
+      #sagsQuickEntry .sq-input{box-sizing:border-box;width:100%;min-height:58px;border:2px solid #4daac7;border-radius:12px;padding:9px 14px;font:750 25px/1.2 system-ui,Arial;text-align:center;color:#f4fbff;background:#081c2b;outline-offset:3px}
+      #sagsQuickEntry .sq-hint{font-size:12px;color:#bfd3e2;min-height:22px;margin:9px 0 2px}
+      #sagsQuickEntry .sq-error{color:#ffb4ae;font-weight:750;font-size:13px;min-height:19px}
+      #sagsQuickEntry .sq-actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:12px 0}
+      #sagsQuickEntry button{min-height:46px;border-radius:11px;border:1px solid #46667b;background:#173b50;color:#eef8ff;font:800 15px system-ui,Arial;cursor:pointer}
+      #sagsQuickEntry button.sq-na{width:100%;margin-top:8px;background:#173b50;color:#eef8ff;border-color:#46667b}
+      #sagsQuickEntry button.sq-next{background:#116b84;color:#fff;border-color:#2c96b3}
+      #sagsQuickEntry button:disabled{opacity:1;cursor:default;background:#173242;color:#bdd2df}
+      #sagsQuickEntry .sq-close{background:transparent;border:0;min-height:32px;width:100%;font-size:13px;color:#bfd3e2}
+      @media (min-width:700px){#sagsQuickEntry{align-items:center}}
+      @media (max-width:380px){#sagsQuickEntry .sq-card{padding:14px}#sagsQuickEntry .sq-title{font-size:20px}}
+    
+
+#sags5494Quick{position:fixed;inset:0;z-index:2147483200;display:none;background:rgba(8,27,39,.68);padding:10px;box-sizing:border-box;font:500 14px/1.42 system-ui,-apple-system,Segoe UI,Arial,sans-serif;color:#173b4c}
+#sags5494Quick.open{display:flex;align-items:flex-end;justify-content:center}
+#sags5494Quick .q-card{width:min(100%,680px);max-height:calc(100dvh - 20px);overflow:auto;background:#fff;border-radius:20px;box-shadow:0 20px 60px #00182466}
+#sags5494Quick .q-head{position:sticky;top:0;z-index:3;background:#fff;border-bottom:1px solid #dbe6eb;padding:14px 16px}
+#sags5494Quick .q-title{font-size:20px;font-weight:900;color:#0c5f76}
+#sags5494Quick .q-sub{font-size:12px;color:#5d7785;margin-top:3px}
+#sags5494Quick .q-body{padding:12px 14px 18px}
+#sags5494Quick .q-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+#sags5494Quick label{font-size:12px;font-weight:800;color:#44616f;display:block}
+#sags5494Quick input,#sags5494Quick textarea,#sags5494Quick select{width:100%;box-sizing:border-box;margin-top:4px;border:1.5px solid #9eb5c0;border-radius:10px;background:#f9fcfd;padding:10px 11px;font:700 15px system-ui;color:#173b4c}
+#sags5494Quick textarea{min-height:86px;resize:vertical}
+#sags5494Quick .q-tools{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+#sags5494Quick button{border:0;border-radius:10px;padding:10px 13px;font-weight:850;cursor:pointer}
+#sags5494Quick .q-primary{background:#0b6f86;color:#fff}
+#sags5494Quick .q-soft{background:#e8f4f7;color:#125b6c}
+#sags5494Quick .q-close{background:#edf1f3;color:#445d68}
+#sags5494Quick .q-row{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:9px;align-items:center;padding:8px 0;border-top:1px solid #edf2f4}
+#sags5494Quick .q-label{font-size:13px;font-weight:650;color:#294b5a}
+#sags5494Quick .q-actions{position:sticky;bottom:0;background:#fff;border-top:1px solid #dbe6eb;padding:12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:9px}
+@media(max-width:540px){#sags5494Quick .q-grid{grid-template-columns:1fr}#sags5494Quick .q-row{grid-template-columns:minmax(0,1fr) 98px}}
+
+#sagsQuickEntry,#sags5494Quick{margin:0;border:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:rgba(8,31,46,.64);color:inherit}#sagsQuickEntry::backdrop,#sags5494Quick::backdrop{background:transparent}#sagsQuickEntry:not([open]),#sags5494Quick:not([open]){display:none!important}#sagsQuickEntry .sq-card{color:#f4fbff}#sags5494Quick .q-card{color:#173b4c}.er516-template-menu{max-width:400px;text-align:center}.er516-template-menu .templateActions{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.er516-template-menu button{min-height:44px}.er516-template-menu .templateStatus{color:#32516a;font-size:13px;margin:10px 0}
