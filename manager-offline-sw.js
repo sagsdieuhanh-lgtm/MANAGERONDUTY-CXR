@@ -1,0 +1,16 @@
+'use strict';
+// Only cache the standalone EREPORT shell and pinned static assets. Never cache Manager API/auth responses.
+const base=new URL('./',self.location.href),offline=new URL('ereport-offline/index.html',base),CACHE='sags-manager-ereport-offline-v5140',PREVIOUS='sags-manager-ereport-offline-v5100';
+const pinned=['v371-ereport-forms.js?v=3.99','v510-fds-targets.js?v=5.14','v371-ereport.js?v=5.14','manager-ereport.css?v=5.14','manager-mobile.css?v=4.1','v510-fds-targets.js?v=5.10','v371-ereport.js?v=5.10','manager-ereport.css?v=5.10'].map(p=>new URL(p,base).href);
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
+self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
+async function cached(url){for(const name of [CACHE,PREVIOUS]){const c=await caches.open(name),r=await c.match(url);if(r)return r}return null}
+async function offlineShell(){const saved=await cached(offline.href);if(!saved)return new Response('EREPORT chưa được chuẩn bị offline. Kết nối mạng để tải lịch và cấp quyền một lần.',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});const html=await saved.text();return new Response(html.replace('<base href="../">','<base href="'+base.href+'">'),{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}})}
+self.addEventListener('fetch',e=>{
+ const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==base.origin)return;
+ const main=[base.pathname,new URL('index.html',base).pathname].includes(u.pathname);
+ const off=[offline.pathname,new URL('ereport-offline/',base).pathname].includes(u.pathname);
+ if(r.mode==='navigate'&&(main||off)){e.respondWith((async()=>{if(off)return offlineShell();try{if(self.navigator.onLine===false)return offlineShell();const response=await fetch(r,{signal:AbortSignal.timeout(8000)});if(response.ok)return response;if(response.status>=500)return offlineShell();return response}catch{return offlineShell()}})());return}
+ // Pinned versioned files and original template PNGs only; never fall back to a different script version.
+ if(pinned.includes(u.href)||u.pathname.startsWith(new URL('forms/',base).pathname)&&u.pathname.endsWith('.png')&&!u.search){e.respondWith((async()=>await cached(u.href)||fetch(r))())}
+});

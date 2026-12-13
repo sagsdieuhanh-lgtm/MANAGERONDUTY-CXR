@@ -1,3 +1,7 @@
+## V5.14 – EREPORT offline mở lại từ link Manager
+
+Sửa lỗi Build #160: root Service Worker trả trực tiếp trang EREPORT offline từ Cache Storage khi không có mạng hoặc máy chủ lỗi 5xx, không phụ thuộc chuyển hướng sang phạm vi Service Worker khác. Tài nguyên biểu mẫu được tải khi tải lịch; lần đầu cấp quyền offline trên thiết bị kiểm soát. Không cache API/xác thực, không đưa dữ liệu EREPORT lên Supabase. Khi mở lại offline, nhập và xuất PDF bằng IndexedDB và tài nguyên cục bộ. Đăng xuất khóa quyền offline, không xóa dữ liệu. Chỉ EREPORT offline; các báo cáo khác giữ nguyên. Kiểm thử mở tab mới và reload khi ngắt mạng trình duyệt + máy chủ ngắt kết nối. Chưa nghiệm thu trên máy thực tế.
+
 ## V5.13 – Tự đồng bộ báo cáo nhanh ca trực V1.5
 
 Sau khi xuất PNG thành công, tự lưu báo cáo đầy đủ vào kho Supabase hiện có; cùng nội dung không tạo revision trùng, khác phiên bản từ máy khác không ghi đè. Nếu lỗi mạng hoặc xung đột, vẫn giữ PNG và JSON, báo rõ CHƯA ĐỒNG BỘ; không báo đã lưu máy chủ. Máy đang mở module tự tải dữ liệu mới mỗi 30 giây (tải gia tăng theo saved_at, tải đầy đủ khi mở/đồng bộ tay), không thay bản đang nhập, cảnh báo nếu có revision mới. Trạng thái đồng bộ hiển thị ở cả nhập liệu và Lịch sử. Chỉ áp dụng báo cáo nhanh ca trực; EREPORT offline và LAN giữ nguyên, không đưa biểu mẫu EREPORT lên Supabase. V5.11 offline vẫn chưa tích hợp.
