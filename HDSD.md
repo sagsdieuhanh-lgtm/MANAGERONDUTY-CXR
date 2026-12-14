@@ -1,3 +1,7 @@
+## V5.40 – Giao diện tinh gọn và popup kết quả FDS V2.0.13
+
+EREPORT: 4 thao tác chính Nhập nhanh, Chữ ký, Xuất PDF, Thêm; nút Điền dấu và Toàn màn hình/Thu nhỏ cùng nhóm điều khiển xem biểu mẫu, thông tin bộ nhớ & sao lưu thu gọn trong mục mở rộng. PC dùng hàng ngang; mobile dùng lưới 2 cột với chữ dễ đọc. Icon SVG nét đồng nhất theo chức năng, có nhãn truy cập, không đổi quyền hoặc quy trình nghiệp vụ. Không thay mẫu/PDF. AUTO FDS tự mở popup kết quả nổi sau khi xử lý ARR/DEP, liệt kê từng đầu chuyến, nút ĐÃ BIẾT; chỉ báo UPLOAD HOÀN THÀNH khi xác minh chính xác tất cả file, phân biệt CR có tài liệu nhưng chưa thấy tên và trường hợp cần kiểm tra. Giữ cơ chế an toàn không gửi lại, không tự ghi đè. Cập nhật tiện ích V2.0.13 và cache offline V5.40.
+
 ## V5.39 – AUTO FDS V2.0.12: mở hồ sơ DEP bằng Icon-PDF.gif
 
 Nút File trong danh sách có thể là selection_up.png hoặc Icon-PDF.gif gọi openWin('DisplayPage.aspx?id=…','700','700'). Cả hai được nhận diện là nút mở hồ sơ, lấy ID động từ đúng dòng chuyến đã đối chiếu. Không suy ra CR đã có file từ icon PDF; mở popup rồi kiểm tra CR. CR trống tự upload; CR đã có đúng file không gửi trùng, thay file cũ vẫn cần xác nhận. Chờ đúng chế độ ARR/DEP trước lọc và chỉ điều hướng/reload danh sách một lần khi chuyển đầu chuyến. Giữ giao diện V5.38 và các chức năng khác.
