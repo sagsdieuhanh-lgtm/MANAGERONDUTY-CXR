@@ -40,7 +40,7 @@
      '<td>'+esc(x.rns_role?.toUpperCase()||'CHƯA CẤP')+
      (x.rns_active===true?'': ' · KHÔNG HOẠT ĐỘNG')+'</td>'+
      '<td>'+esc(x.radar_unit?roles[x.radar_unit]||x.radar_unit:'CHƯA CẤP')+
-     (x.radar_unit&&!x.radar_active?' · ĐÃ KHÓA':'')+'<small>'+esc(reportSummary(effectiveReports(x)))+'</small></td>'+
+     (x.radar_unit&&!x.radar_active?' · ĐÃ KHÓA':'')+'<small>'+esc(reportSummary(effectiveReports(x)))+'</small>'+(x.radio_manage?'<small>QUẢN LÝ BỘ ĐÀM</small>':'')+'</td>'+
      '<td>'+((x.radar_unit==='ADMIN'||x.rns_role==='admin')?'—':
        '<button type="button" class="rnsPick rnsAccessButton" data-shared-access="'+esc(x.id)+'">PHÂN QUYỀN</button>'+        '<button type="button" class="rnsPick rnsDeleteButton" data-shared-delete="'+esc(x.id)+'">XÓA TÀI KHOẢN</button>'+
        (x.id&&x.radar_unit?'<button type="button" class="rnsPick" data-rns-edit="'+esc(x.id)+'">SỬA HỒ SƠ</button>':'') )+
@@ -55,8 +55,10 @@
    mark('rnsSharedStatus','Đang tải danh sách…');
    loading=(async()=>{
      try{
-       const data=await invoke('list');
-       accounts=data.users||[];loaded=true;
+       const [data,radio]=await Promise.all([invoke('list'),sb.rpc('manager_radio_permission_list')]);
+       if(radio.error)throw Error('Không tải được quyền Quản lý bộ đàm: '+radio.error.message);
+       const radioMap=new Map((radio.data||[]).map(x=>[x.user_id,x]));
+       accounts=(data.users||[]).map(x=>{const p=radioMap.get(x.id);return {...x,radio_manage_eligible:!!p,radio_manage:p?.granted===true};});loaded=true;
        filter();
        mark('rnsSharedStatus','Đã tải danh sách.');
      }catch(e){loaded=false;drawOverview();mark('rnsSharedStatus','Chưa tải được tài khoản: '+e.message,true)}
@@ -250,6 +252,7 @@
      '<label for="sharedManagerRole">Quyền/phòng nghiệp vụ trong Báo cáo</label>'+
      '<select id="sharedManagerRole"><option value="DH">ĐIỀU HÀNH</option><option value="KTS">PVSĐ</option><option value="PVHK">PVHK</option><option value="KHO">KHO HÀNG</option><option value="QA">QA</option><option value="IT">IT</option><option value="VIEWER">CHỈ XEM</option></select>'+
      '<label class="sharedAccessLine"><input type="checkbox" id="sharedRnsCheck"><span>CHO PHÉP TRA CỨU VĂN BẢN</span></label>'+
+     '<label class="sharedAccessLine"><input type="checkbox" id="sharedRadioManage"><span>QUẢN LÝ BỘ ĐÀM · Giám sát, xuất kho, cất kho</span></label><small id="sharedRadioManageHint">Quyền độc lập với EREPORT; áp dụng cho tài khoản Manager đang hoạt động.</small>'+
      '<label for="sharedRnsRole">Quyền tra cứu</label><select id="sharedRnsRole"><option value="viewer">VIEWER</option><option value="editor">EDITOR</option></select>'+
      '<p class="sharedAccessNotice">Yêu cầu quyền ADMIN phù hợp. Không thể sửa hoặc xóa tài khoản ADMIN.</p>'+
      '<div class="sharedAccessActions"><button type="button" id="sharedAccessSave">LƯU PHÂN QUYỀN</button>'+
@@ -260,7 +263,7 @@
    document.body.appendChild(wrapper);
    $('sharedAccessClose').onclick=closeSharedAccess;
    $('sharedAccessSave').onclick=saveSharedAccess;
-   $('sharedAccessRevoke').onclick=()=>{if(!sharedTarget)return;renderReportChecks('sharedManagerReports',[],'sharedManagerRole');$('sharedRnsCheck').checked=false;saveSharedAccess();};
+   $('sharedAccessRevoke').onclick=()=>{if(!sharedTarget)return;renderReportChecks('sharedManagerReports',[],'sharedManagerRole');$('sharedRnsCheck').checked=false;$('sharedRadioManage').checked=false;saveSharedAccess();};
    $('sharedAccessDelete').onclick=()=>{if(sharedTarget&&!sharedBusy&&!accountBusy)deleteSharedAccount(sharedTarget);};
    wrapper.onclick=e=>{if(e.target===wrapper&&!sharedBusy)closeSharedAccess();};
    $('sharedRnsCheck').onchange=updateAccessControls;
@@ -283,6 +286,9 @@
    $('sharedManagerRole').value=x.radar_unit&&x.radar_unit!=='ADMIN'?x.radar_unit:'VIEWER';
    $('sharedRnsCheck').checked=x.rns_active===true;
    $('sharedRnsRole').value=['viewer','editor'].includes(x.rns_role)?x.rns_role:'viewer';
+   $('sharedRadioManage').checked=x.radio_manage===true;
+   $('sharedRadioManage').disabled=!x.radio_manage_eligible||(!x.radar_active&&!x.radio_manage);
+   $('sharedRadioManageHint').textContent=x.radio_manage_eligible?'Quyền độc lập với EREPORT. Tài khoản phải đang hoạt động để sử dụng.':'Tài khoản chưa có hồ sơ Manager; chưa thể cấp quyền này.';
    $('sharedAccessFeedback').textContent='';
    updateAccessControls();$('sharedAccessOverlay').classList.remove('hidden');
  }
@@ -291,17 +297,36 @@
    const x=accounts.find(a=>a.id===sharedTarget);if(!x)return;
    const reports=selectedReports('sharedManagerReports'),managerActive=reports.length>0,rnsActive=$('sharedRnsCheck').checked;
    const managerUnit=$('sharedManagerRole').value,rnsRole=$('sharedRnsRole').value;
+   const radioManage=$('sharedRadioManage').checked===true,oldRadio=x.radio_manage===true;
+   if(radioManage&&(!x.radio_manage_eligible||x.radar_active!==true))
+     return $('sharedAccessFeedback').textContent='Chỉ cấp QUẢN LÝ BỘ ĐÀM cho tài khoản Manager đang hoạt động.';
    const summary='BÁO CÁO: '+reportSummary(reports)+(managerActive?' · '+(roles[managerUnit]||managerUnit):'')+
-     '\\nRNS: '+(rnsActive?rnsRole.toUpperCase():'KHÔNG CHO PHÉP');
-   if(!confirm('XÁC NHẬN PHÂN QUYỀN\\n\\n'+x.email+'\\n\\n'+summary+'\\n\\nKhông thay đổi mật khẩu hoặc tài khoản đăng nhập.'))return;
+     '\\nRNS: '+(rnsActive?rnsRole.toUpperCase():'KHÔNG CHO PHÉP')+
+     '\\nQUẢN LÝ BỘ ĐÀM: '+(radioManage?'CÓ':'KHÔNG');
+   if(!confirm('XÁC NHẬN PHÂN QUYỀN\\n\\n'+x.email+'\\n\\n'+summary+'\\n\\nQuyền bộ đàm độc lập với quyền EREPORT. Không thay đổi mật khẩu hoặc tài khoản đăng nhập.'))return;
    sharedBusy=true;$('sharedAccessSave').disabled=true;$('sharedAccessRevoke').disabled=true;$('sharedAccessDelete').disabled=true;
    $('sharedAccessFeedback').textContent='Đang ghi quyền trên Supabase...';
+   let radioChanged=false;
    try{
-     const result=await invoke('set_app_access',{user_id:x.id,confirm:true,
-       manager_active:managerActive,manager_unit:managerUnit,rns_active:rnsActive,rns_role:rnsRole,report_permissions:reports});
+     if(radioManage!==oldRadio){
+       const rr=await sb.rpc('manager_radio_permission_set',{p_user:x.id,p_granted:radioManage});
+       if(rr.error)throw Error('Không cập nhật được quyền Quản lý bộ đàm: '+rr.error.message);
+       radioChanged=true;
+     }
+     let result;
+     try{
+       result=await invoke('set_app_access',{user_id:x.id,confirm:true,
+         manager_active:managerActive,manager_unit:managerUnit,rns_active:rnsActive,rns_role:rnsRole,report_permissions:reports});
+     }catch(e){
+       if(radioChanged){
+         const rollback=await sb.rpc('manager_radio_permission_set',{p_user:x.id,p_granted:oldRadio});
+         if(rollback.error)throw Error('Quyền bộ đàm đã thay đổi nhưng quyền Báo cáo/RNS chưa lưu được; hoàn tác cũng lỗi: '+rollback.error.message+'. Cần ADMIN kiểm tra lại.');
+       }
+       throw e;
+     }
      await loadShared();
-     $('sharedAccessFeedback').textContent=result.message||'Đã cập nhật từng quyền báo cáo và tra cứu.';
-     mark('rnsSharedStatus','ĐÃ LƯU: '+x.email+' · Báo cáo '+(managerActive?'ĐƯỢC PHÉP':'KHÓA')+' · RNS '+(rnsActive?'ĐƯỢC PHÉP':'KHÓA'));
+     $('sharedAccessFeedback').textContent=result.message||'Đã cập nhật quyền Báo cáo, RNS và bộ đàm.';
+     mark('rnsSharedStatus','ĐÃ LƯU: '+x.email+' · Báo cáo '+(managerActive?'ĐƯỢC PHÉP':'KHÓA')+' · RNS '+(rnsActive?'ĐƯỢC PHÉP':'KHÓA')+' · Quản lý bộ đàm '+(radioManage?'CÓ':'KHÔNG'));
    }catch(e){$('sharedAccessFeedback').textContent='Không lưu được: '+e.message;}
    finally{sharedBusy=false;$('sharedAccessSave').disabled=false;$('sharedAccessRevoke').disabled=false;$('sharedAccessDelete').disabled=false;}
  }
