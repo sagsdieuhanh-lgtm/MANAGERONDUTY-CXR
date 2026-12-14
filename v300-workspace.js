@@ -49,16 +49,18 @@
   ['norms','Cấu hình định mức','settings-2','Chỉnh khi có thay đổi','norms'],
   ['shuttle','Xe giao ca','bus-front','Nhập số người và xuất bảng xe','shuttle-report'],
   ['ereport','E-REPORT','clipboard','7 biểu mẫu · Hồ sơ chuyến bay'],
+  ['radio-custody','Ký nhận bộ đàm','radio','Nhận · trả · đổi máy'],
   ['data-storage','XUẤT – LƯU DỮ LIỆU','database','Xuất JSON · Sao lưu · Xem báo cáo theo ngày'],
   ['read-sign','TRA CỨU VĂN BẢN','book','Tìm kiếm · Văn bản gốc · Tệp đính kèm'],
   ['admin','QUẢN TRỊ HỆ THỐNG','shield','Tài khoản · Phân quyền · Nhật ký','admin']
  ];
  const NAV_ICONS={"layout-dashboard":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/>","calendar-days":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2\"/>","headset":"<path d=\"M3 14v-2a9 9 0 0 1 18 0v2m-18 0v3a2 2 0 0 0 2 2h2v-7H5a2 2 0 0 0-2 2Zm18 0v3a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2ZM17 19c0 2-2 2-5 2\"/>","truck":"<path d=\"M2 5h13v13H2zM15 10h4l3 4v4h-7\"/><circle cx=\"6\" cy=\"19\" r=\"2\"/><circle cx=\"18\" cy=\"19\" r=\"2\"/>","users":"<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2\"/>","package":"<path d=\"m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5\"/>","shield-check":"<path d=\"m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3Zm-4 9 3 3 5-6\"/>","activity":"<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>","file-text":"<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8m-8 4h8\"/>","settings-2":"<path d=\"M4 7h16M4 17h16\"/><circle cx=\"9\" cy=\"7\" r=\"3\"/><circle cx=\"15\" cy=\"17\" r=\"3\"/>","bus-front":"<rect x=\"4\" y=\"3\" width=\"16\" height=\"17\" rx=\"4\"/><path d=\"M4 11h16M7 20v2m10-2v2M8 15h.01M16 15h.01M9 7h6\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0\"/>","shield":"<path d=\"m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3Z\"/><path d=\"M12 8v5m0 3h.01\"/>","home":"<path d=\"m3 10 9-7 9 7v10H3zM9 20v-7h6v7\"/>","menu":"<rect x=\"4\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21v-2a8 8 0 0 1 16 0v2\"/>","image":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"8\" cy=\"8\" r=\"2\"/><path d=\"m3 17 5-5 4 4 4-6 5 6\"/>","clipboard":"<rect x=\"5\" y=\"5\" width=\"14\" height=\"17\" rx=\"2\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M9 12h6m-6 5h6\"/>","book":"<path d=\"M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15\"/>"};
+ NAV_ICONS.radio='<rect x="7" y="6" width="10" height="15" rx="2"/><path d="M10 6V2m4 4V4M10 10h4m-4 3h4m-4 4h4"/>';
  const keyCode=n=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(NAV_ICONS[n]||NAV_ICONS['file-text'])+'</svg>';
  const clock=n=>n==null?'—':String(Math.floor((n%1440)/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+(n>=1440?' (+1)':'');
  const zone=b=>[31,32,33,34,35,36,37,51,52,53,54,55].includes(Number(b))?'K1':
   Number(b)>=38&&Number(b)<=42?'K2':Number(b)>=56&&Number(b)<=71?'K3':'?';
- const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','shuttle','ereport','data-storage','read-sign','admin'];
+ const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','shuttle','ereport','radio-custody','data-storage','read-sign','admin'];
  const RNS_NATIVE='./rns/native.js?v=3.79';
  const BTGD_ROUTES=['overview','sources','DH','KTS','PVHK','KHO','QA_IT','analysis','report','norms'];
  let mounted=false,view='home-dashboard',state=null,loading=false, saving=false,serial=0, initialized=false,stateDay='';
@@ -75,6 +77,7 @@
    if(role()==='RNS_ONLY')return !!user()&&k==='read-sign';
    if(!user())return false;
    if(k==='no-access')return true;
+   if(k==='radio-custody')return true; // Independent Firebase login and server authorization in the isolated page.
    if(k==='admin')return role()==='ADMIN';
    if(k==='read-sign')return typeof managerRnsAllowed==='undefined'||managerRnsAllowed==null?true:managerRnsAllowed===true;
    if(['report','analysis','shuttle','ereport','data-storage','quick-shift-report','viber-report'].includes(k))return hasReport(k);
@@ -1166,6 +1169,7 @@
  }
  function go(k){
    if(!canOpen(k))return;
+   if(k==='radio-custody'){root.open(new URL('./radio/index.html',document.baseURI).href,'_blank','noopener,noreferrer');return}
    if(view==='ereport'&&k!==view&&(root.SagsEreportV371?.busy()||!root.SagsEreportV371?.canLeave()))return;
    if(view==='data-storage'&&k!==view&&root.SagsEreportV371?.busy())return;
    if(view==='read-sign'&&k!==view&&typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return status('Đang xử lý dữ liệu. Chưa chuyển màn hình.',true);
