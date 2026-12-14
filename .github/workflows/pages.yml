@@ -64,7 +64,8 @@ jobs:
           cp vendor/supabase.js _site/vendor/
           cp -r forms _site/forms
           cp -r ereport-offline _site/ereport-offline
-          cp -r radio _site/radio
+          mkdir -p _site/radio
+          cp radio/index.html radio/sign-only.js radio/sign-only.css _site/radio/
           test -s _site/radio/index.html
           test -s _site/radio/sign-only.js
           test ! -e _site/radio/firebase-config.js
