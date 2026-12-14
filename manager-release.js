@@ -8,7 +8,7 @@
  function safeToApply(s){return !!s&&s.home===true&&s.writes===0&&s.editorSafe===true&&s.visible===true&&!s.dialog&&!s.input&&s.idleMs>=60000}
  function install(win){
   const doc=win.document,$=id=>doc.getElementById(id),button=$('managerReleaseOpen'),dlg=$('managerReleaseDialog');if(!button||!dlg)return;
-  const local=typeof APP_VERSION==='string'?APP_VERSION:'V5.36',sha=doc.querySelector('meta[name=manager-build-sha]')?.content||'';
+  const local=typeof APP_VERSION==='string'?APP_VERSION:'V5.37',sha=doc.querySelector('meta[name=manager-build-sha]')?.content||'';
   const set=(id,v)=>{$(id).textContent=v};
   let sequence=0,latest=null,checking=false,applying=false,lastActivity=Date.now();
   const activity=()=>{lastActivity=Date.now()};for(const e of ['pointerdown','keydown','input','change','touchstart'])doc.addEventListener(e,activity,{capture:true,passive:true});
