@@ -1,3 +1,7 @@
+## V5.41 – Ký nhận bộ đàm riêng
+
+Trang chủ > Ký nhận bộ đàm mở trang riêng trong tab mới, không thay đổi trạng thái biểu mẫu đang mở. Đăng nhập bằng tài khoản Firebase ERP cũ (không dùng mật khẩu Manager); kiểm tra hồ sơ active và quyền trên máy chủ. Chỉ nhận/trả/đổi máy, camera và chữ ký theo nguồn E-REPORT-SAGS V1.67 commit bd4e3a0f3ac8bdbed29a6159b6aff4cc1b5aeabe. Giữ nguyên module giao dịch gốc, kho Firebase và kho ảnh gốc hiện có; giao diện không hiện các mục quản trị/kho/báo cáo. Không thay Firebase Rules, Supabase Manager, EREPORT offline, PDF hoặc AUTO FDS V2.0.13. Menu riêng xuất hiện với tài khoản Manager trừ RNS-only; quyền ký thực tế do Firebase cũ kiểm soát. Cần nghiệm thu đăng nhập, camera và giao dịch thực tế từ tên miền Manager; chưa xác minh cấu hình CORS/API key cho tên miền mới.
+
 ## V5.40 – Giao diện tinh gọn và popup kết quả FDS V2.0.13
 
 EREPORT: 4 thao tác chính Nhập nhanh, Chữ ký, Xuất PDF, Thêm; nút Điền dấu và Toàn màn hình/Thu nhỏ cùng nhóm điều khiển xem biểu mẫu, thông tin bộ nhớ & sao lưu thu gọn trong mục mở rộng. PC dùng hàng ngang; mobile dùng lưới 2 cột với chữ dễ đọc. Icon SVG nét đồng nhất theo chức năng, có nhãn truy cập, không đổi quyền hoặc quy trình nghiệp vụ. Không thay mẫu/PDF. AUTO FDS tự mở popup kết quả nổi sau khi xử lý ARR/DEP, liệt kê từng đầu chuyến, nút ĐÃ BIẾT; chỉ báo UPLOAD HOÀN THÀNH khi xác minh chính xác tất cả file, phân biệt CR có tài liệu nhưng chưa thấy tên và trường hợp cần kiểm tra. Giữ cơ chế an toàn không gửi lại, không tự ghi đè. Cập nhật tiện ích V2.0.13 và cache offline V5.40.
