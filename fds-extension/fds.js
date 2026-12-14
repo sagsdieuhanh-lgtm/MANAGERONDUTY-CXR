@@ -31,7 +31,7 @@
   const message=trim(d.innerText||d.textContent).slice(0,500);a.warnings=[...new Set([...(a.warnings||[]),message])].slice(-5);try{sessionStorage.setItem(WARNING_KEY,JSON.stringify(a))}catch{return}buttons[0].click();
  }
  const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.12'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.13'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
  host.append(fold,title,msg,body);document.body.append(host);
  function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
  function status(t){msg.textContent=t}
@@ -169,6 +169,26 @@
   return {date:unique(ds,'Date'),flight:unique(fs,'FlightNo'),refresh:unique(realRefresh.length?realRefresh:matchingControls('REFRESH'),'Refresh'),actual}
  }
  function setField(n,value,notify=true){if(n.value===value)return;const setter=Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value')?.set;if(setter)setter.call(n,value);else n.value=value;if(notify){n.dispatchEvent(new Event('input',{bubbles:true}));n.dispatchEvent(new Event('change',{bubbles:true}))}}
+ function resultPopup(results){
+  if(!results.length||document.getElementById('sags-fds-result-popup'))return;
+  const received=x=>x.state==='verified'||(x.state==='submitted'&&x.receipt==='occupied');
+  const allReceived=results.every(received),exact=results.every(x=>x.state==='verified');
+  const dlg=E('dialog');dlg.id='sags-fds-result-popup';dlg.setAttribute('aria-labelledby','sags-fds-result-heading');
+  dlg.style.cssText='box-sizing:border-box;width:min(580px,calc(100vw - 32px));max-height:90vh;overflow:auto;border:1px solid #d1dce5;border-radius:20px;padding:24px;background:white;color:#15324b;box-shadow:0 20px 75px #08243b50;font:16px/1.5 "Segoe UI",system-ui,Arial,sans-serif;text-align:left';
+  const accent=allReceived?'#087445':'#a15c07';
+  const mark=E('div',allReceived?'✓':'!');mark.style.cssText='display:grid;place-items:center;width:56px;height:56px;margin:0 auto 14px;border-radius:50%;background:'+(allReceived?'#e9f7ee':'#fff4de')+';color:'+accent+';font-size:32px;font-weight:750';
+  const h=E('h2',allReceived?'UPLOAD HOÀN THÀNH':'UPLOAD CẦN KIỂM TRA');h.id='sags-fds-result-heading';h.style.cssText='margin:0;text-align:center;font-size:clamp(21px,4vw,27px);line-height:1.25;color:'+accent;
+  const sub=E('p',exact?'Đã xác minh PDF trong CR của tất cả đầu chuyến.':allReceived?'CR đã có tài liệu trên FDS. Một số tên PDF chưa hiển thị để đối chiếu chính xác.':'Có đầu chuyến chưa upload hoặc chưa xác minh được CR.');sub.style.cssText='margin:10px 0 18px;color:#536b7d;text-align:center;font-size:15px';
+  const list=E('div');list.style.cssText='display:grid;gap:10px';
+  for(const x of results){const ok=received(x),row=E('div');row.style.cssText='border:1px solid #dce5ed;border-radius:12px;padding:12px 14px;background:#f6f8fa;overflow-wrap:anywhere';
+   const flight=E('strong',x.kind+' · '+x.flight);flight.style.cssText='display:block;font-size:20px;line-height:1.3';
+   const date=E('div',x.date||'');date.style.cssText='font-size:14px;color:#536b7d';
+   const line=E('div',x.state==='verified'?'✓ ĐÃ UPLOAD · ĐÃ XÁC MINH':ok?'✓ ĐÃ UPLOAD · CR CÓ TÀI LIỆU':x.state==='submitted'?'CHƯA XÁC MINH UPLOAD':'CHƯA UPLOAD');line.style.cssText='font-weight:700;color:'+(ok?'#087445':'#a15c07')+';margin-top:5px;font-size:15px';
+   row.append(flight,date,line);if(ok&&x.state!=='verified'){const hint=E('small','FDS không hiển thị tên PDF để xác minh chính xác.');hint.style.cssText='display:block;font-size:13px;color:#536b7d';row.append(hint)}else if(!ok&&x.note){const hint=E('small',x.note);hint.style.cssText='display:block;font-size:13px;color:#536b7d';row.append(hint)}if(x.regWarning){const hint=E('small',x.regWarning);hint.style.cssText='display:block;font-size:13px;color:#a15c07';row.append(hint)}list.append(row)
+  }
+  const close=E('button','ĐÃ BIẾT');close.type='button';close.style.cssText='width:100%;min-height:48px;border:0;border-radius:12px;background:#153b50;color:white;font:700 16px "Segoe UI",system-ui,Arial,sans-serif;margin-top:18px;cursor:pointer';
+  close.onclick=()=>dlg.close();dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.append(mark,h,sub,list,close);document.body.append(dlg);dlg.showModal();close.focus();
+ }
  function showBatch(n){
   clearWarning();
   if(!n.done){status('AUTO FDS: chuyển sang đầu chuyến tiếp theo…');if(!n.navigated)location.assign(base);return}
@@ -177,7 +197,8 @@
   if(results.length&&results.some(x=>x.state!=='verified'))status('AUTO FDS: đã xử lý hàng đợi; có đầu chuyến chưa hoàn tất. Không tự gửi lại.');
   else status('AUTO FDS: đã xác minh toàn bộ đích.');
   for(const x of results)body.append(E('p',x.kind+' · '+x.flight+' · '+x.date+' — '+(x.state==='verified'?'ĐÃ XÁC MINH':x.state==='submitted'?'ĐÃ CẤP PDF / CHƯA XÁC MINH':x.state==='pending'?'CHƯA UPLOAD':x.state)+(x.note?' · '+x.note:'')+(x.regWarning?' · ⚠ '+x.regWarning:'')));
-  if(results.some(x=>x.state!=='verified'))action('MỞ HÀNG ĐỢI KIỂM TRA',render)
+  if(results.some(x=>x.state!=='verified'))action('MỞ HÀNG ĐỢI KIỂM TRA',render);
+  resultPopup(results)
  }
  function crProof(filename){
   const labels=[...document.querySelectorAll('td,div,span,b,strong,label,a')].filter(n=>!host.contains(n)&&visible(n)&&trim(n.textContent).toUpperCase()==='CR');
