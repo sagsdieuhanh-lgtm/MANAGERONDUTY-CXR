@@ -201,8 +201,11 @@
  // This is evidence of occupancy only; never claim exact-file verification from it.
  function crOccupied(){
   const saved=crDelete();if(!saved?.region)return false;
-  const matches=[...saved.region.querySelectorAll('td,a,button,span,div,input[type=button],input[type=submit],[onclick]')].filter(n=>visible(n)&&norm(n.value||n.textContent||n.title)==='DOWNLOAD');
-  return matches.filter(n=>!matches.some(m=>m!==n&&n.contains(m))).length===1;
+  for(let n=saved.region,i=0;n&&n!==document.body&&i<4;n=n.parentElement,i++){
+   if([...n.querySelectorAll('td,div,span,b,strong,label,a')].some(x=>/^(GD|LS|PM|CM|OD|PNL|ADL|FL)$/.test(trim(x.textContent).toUpperCase())))break;
+   const matches=[...n.querySelectorAll('td,a,button,span,div,input[type=button],input[type=submit],[onclick]')].filter(x=>visible(x)&&norm(x.value||x.textContent||x.title)==='DOWNLOAD');
+   const unique=matches.filter(x=>!matches.some(y=>y!==x&&x.contains(y)));if(unique.length===1)return true;if(unique.length>1)return false;
+  }return false;
  }
  function receiptProof(filename){return crProof(filename)?'filename':crOccupied()?'occupied':''}
  function vacant(scope){
