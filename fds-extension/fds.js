@@ -177,7 +177,7 @@
   dlg.style.cssText='box-sizing:border-box;width:min(580px,calc(100vw - 32px));max-height:90vh;overflow:auto;border:1px solid #d1dce5;border-radius:20px;padding:24px;background:white;color:#15324b;box-shadow:0 20px 75px #08243b50;font:16px/1.5 "Segoe UI",system-ui,Arial,sans-serif;text-align:left';
   const accent=allReceived?'#087445':'#a15c07';
   const mark=E('div',allReceived?'✓':'!');mark.style.cssText='display:grid;place-items:center;width:56px;height:56px;margin:0 auto 14px;border-radius:50%;background:'+(allReceived?'#e9f7ee':'#fff4de')+';color:'+accent+';font-size:32px;font-weight:750';
-  const h=E('h2',allReceived?'UPLOAD HOÀN THÀNH':'UPLOAD CẦN KIỂM TRA');h.id='sags-fds-result-heading';h.style.cssText='margin:0;text-align:center;font-size:clamp(21px,4vw,27px);line-height:1.25;color:'+accent;
+  const h=E('h2',exact?'UPLOAD HOÀN THÀNH':allReceived?'ĐÃ CÓ FILE CR':'UPLOAD CẦN KIỂM TRA');h.id='sags-fds-result-heading';h.style.cssText='margin:0;text-align:center;font-size:clamp(21px,4vw,27px);line-height:1.25;color:'+accent;
   const sub=E('p',exact?'Đã xác minh PDF trong CR của tất cả đầu chuyến.':allReceived?'CR đã có tài liệu trên FDS. Một số tên PDF chưa hiển thị để đối chiếu chính xác.':'Có đầu chuyến chưa upload hoặc chưa xác minh được CR.');sub.style.cssText='margin:10px 0 18px;color:#536b7d;text-align:center;font-size:15px';
   const list=E('div');list.style.cssText='display:grid;gap:10px';
   for(const x of results){const ok=received(x),row=E('div');row.style.cssText='border:1px solid #dce5ed;border-radius:12px;padding:12px 14px;background:#f6f8fa;overflow-wrap:anywhere';
