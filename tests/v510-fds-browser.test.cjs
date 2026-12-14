@@ -12,7 +12,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  try{
  const page=await b.newPage();await page.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><body>Local isolated mock</body>'}));await page.goto(manager);
  await page.addScriptTag({content:read('v510-fds-targets.js')});
- await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__autoTabs=[];window.__closed=[];window.__tabInfo={};window.chrome.webNavigation={onCreatedNavigationTarget:{addListener:f=>window.__newTarget=f}};window.chrome.tabs={create:async opts=>{window.__autoTabs.push(opts);return {id:2}},update:async(id,opts)=>{window.__autoTabs.push({id,...opts});return {id}},get:async id=>({id,...window.__tabInfo[id]}),remove:async id=>{window.__closed.push(id);delete window.__tabInfo[id]}};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
+ await page.evaluate(()=>{window.importScripts=()=>{};let listener;const store={};window.chrome=window.chrome||{};window.chrome.runtime={getURL:p=>'chrome-extension://test/'+p,onMessage:{addListener:f=>listener=f}};window.chrome.storage={session:{set:async x=>Object.assign(store,x),get:async k=>({[k]:store[k]})}};window.__autoTabs=[];window.__closed=[];window.__tabInfo={};window.chrome.webNavigation={onCreatedNavigationTarget:{addListener:f=>window.__newTarget=f}};window.chrome.tabs={onRemoved:{addListener:f=>window.__onFdsTabRemoved=f},create:async opts=>{window.__autoTabs.push(opts);return {id:2}},update:async(id,opts)=>{window.__autoTabs.push({id,...opts});return {id}},get:async id=>({id,...window.__tabInfo[id]}),remove:async id=>{window.__closed.push(id);delete window.__tabInfo[id]}};window.__fdsSend=(message,sender)=>new Promise(resolve=>listener(message,sender,resolve))});
  await page.addScriptTag({content:read('fds-extension/worker.js')});
  const result=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=1)=>window.__fdsSend(m,{url,tab:{id:tab}});
@@ -176,6 +176,24 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   return {created,arr,dep,advance,done,summary,closed:window.__closed}
  },{source,pdf,manager,base,detail});
  assert.equal(small.created.length,2);assert.ok(small.created.every(x=>x.type==='popup'&&x.width===700&&x.height===700));assert.equal(small.arr.bad.ok,false);assert.equal(small.arr.wrong.ok,false);assert.equal(small.arr.claim.ok,true);assert.equal(small.advance.done,false);assert.equal(small.dep.j.target.kind,'DEP');assert.equal(small.done.done,true);assert.ok(small.closed.includes(small.arr.child)&&small.closed.includes(small.dep.child)&&!small.closed.includes(2));assert.deepEqual(small.summary.summary.results.map(x=>x.state),['submitted','verified']);
+ // Unexpected FDS popup close: ARR remains uncertain, DEP continues independently.
+ const recoveryClose=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
+  const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
+  await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%AUTOCLOSE'),filename:'AUTOCLOSE.pdf',flight:source,form:'42.1',auto:true}},manager,1);
+  const j=(await send({op:'autoContext'},base)).job,h=j.target.flight+' / '+window.SagsFdsV51.dateLabel(j.target.date);
+  await send({op:'autoPhase',id:j.id,from:'mode',to:'filter'},base);await send({op:'autoPhase',id:j.id,from:'filter',to:'match'},base);
+  await send({op:'review',id:j.id,url:detail,row:j.target,status:'Thiếu: CR'},base);await send({op:'autoPhase',id:j.id,from:'match',to:'detail'},base);
+  await send({op:'autoOpenDetail',id:j.id,url:detail},base);
+  const child=Number(Object.keys(window.__tabInfo).filter(k=>window.__tabInfo[k].url===detail).sort((a,b)=>Number(b)-Number(a))[0]);
+  const before=await send({op:'prepare',id:j.id,heading:h},detail,child),still=(await send({op:'list'},base)).jobs.find(k=>k.id===j.id);
+  const claim=await send({op:'claim',id:j.id,heading:h,prepared:true},detail,child);
+  delete window.__tabInfo[child];window.__onFdsTabRemoved(child);
+  const next=await send({op:'autoContext'},base);
+  const arr=(await send({op:'list'},base)).jobs.find(k=>k.id===j.id);
+  if(next.job)await send({op:'autoStop',id:next.job.id,reason:'End regression test'},base);
+  return {before,still,claim,next,arr};
+ },{source,pdf,manager,base,detail});
+ assert.equal(recoveryClose.before.ok,true);assert.equal(recoveryClose.still.state,'pending');assert.equal(recoveryClose.claim.ok,true);assert.equal(recoveryClose.claim.base64,undefined);assert.equal(recoveryClose.next.job.target.kind,'DEP');assert.equal(recoveryClose.arr.state,'submitted');
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];
@@ -207,7 +225,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
    if(m.op==='autoContext')return {ok:true,job:j,phase};
    if(m.op==='autoPhase'){if(m.from!==phase)return {ok:false,error:'Wrong phase'};save('auto-phase',m.to);return {ok:true}}
    if(m.op==='review'){if(m.row.flight!==j.target.flight||m.row.date!==j.target.date||!(m.status===''&&m.upload===true))return {ok:false,error:'Wrong row'};return {ok:true,url:detail}}
-   if(m.op==='autoOpenDetail'){location.assign(detail);return {ok:true,opened:true}}if(m.op==='claim'){if(j.state!=='pending')return {ok:false,error:'Duplicate'};j.state='submitted';save('auto-job',j);save('claims',load('claims',0)+1);return {ok:true,base64:pdf,filename:j.filename}}
+   if(m.op==='autoOpenDetail'){location.assign(detail);return {ok:true,opened:true}}if(m.op==='prepare'){if(j.state!=='pending')return {ok:false,error:'Duplicate'};return {ok:true,base64:pdf,filename:j.filename}}if(m.op==='claim'){if(j.state!=='pending')return {ok:false,error:'Duplicate'};j.state='submitted';save('auto-job',j);save('claims',load('claims',0)+1);return {ok:true,base64:pdf,filename:j.filename}}
    if(m.op==='autoReloadReceipt'){if(phase!=='detail'||j.state!=='submitted')return {ok:false,error:'Wrong receipt phase'};save('auto-phase','verify');return {ok:true,navigated:false}}
    if(m.op==='autoVerify'){if(phase!=='verify'||j.state!=='submitted'||m.filename!==j.filename||load('uploaded','')!==m.filename)return {ok:false,error:'Not verified'};j.state='verified';save('auto-job',j);save('warningSeen',m.warning);return {ok:true,job:j}}
    if(m.op==='autoNext')return {ok:true,done:true};
