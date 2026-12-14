@@ -234,16 +234,28 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        assert.equal(await radioFrame.evaluate(()=>window.__radioPrinted.images),2);
        assert.ok(await radioFrame.evaluate(()=>window.__radioFixtureCalls.some(x=>x[0]==='ilike'&&x[1]==='actor_name')));
        await context.unroute('**/radio/sign-only.js?**');
-       await page.evaluate(()=>window.SagsWorkspaceV300.go('admin'));
-       await page.locator('#rnsSharedList').waitFor();
-       // Synthetic long fields only; check actual account card style without live users.
-       const mobileAdmin=await page.evaluate(()=>{
-         const el=document.getElementById('rnsSharedList'),old=el.innerHTML;
-         el.innerHTML='<div class="tablewrap"><table class="rnsSharedTable rnsAccountTable"><thead><tr><th>ACCOUNT</th></tr></thead><tbody><tr class="rnsAccountRow"><td data-label="Tài khoản">very-long-synthetic-account@example.invalid</td><td data-label="Họ tên">Nguyễn Văn Test</td><td data-label="Thao tác" class="rnsAccountActions"><button>PHÂN QUYỀN</button><button>RESET MK 123456</button></td></tr></tbody></table></div>';
-         const t=el.querySelector('table'),r=el.querySelector('tbody tr'),a=el.querySelector('.rnsAccountActions'),result={display:getComputedStyle(r).display,actions:getComputedStyle(a).display,overflow:document.documentElement.scrollWidth-innerWidth,fit:t.getBoundingClientRect().right<=innerWidth+1};
-         el.innerHTML=old;return result;
+       // Exercise the actual account renderer with a synthetic API response.
+       // With network blocked, the empty list has no height before data arrives.
+       await page.evaluate(async()=>{
+         await window.RnsRadarAdmin.loadShared();
+         const oldRpc=sb.rpc,descriptor=Object.getOwnPropertyDescriptor(sb,'functions');
+         const account={id:'synthetic-account',email:'very-long-synthetic-account@example.invalid',display_name:'Nguyễn Văn Test',email_confirmed:true,radar_unit:'PVHK',radar_active:true,rns_active:false,report_permissions:['ereport']};
+         Object.defineProperty(sb,'functions',{configurable:true,value:{invoke:async()=>({data:{success:true,users:[account]},error:null})}});
+         sb.rpc=function(name,...args){if(name==='manager_radio_permission_list')return Promise.resolve({data:[{user_id:account.id,granted:false}],error:null});return oldRpc.call(this,name,...args)};
+         try{window.SagsWorkspaceV300.go('admin');await window.RnsRadarAdmin.loadShared();}
+         finally{sb.rpc=oldRpc;if(descriptor)Object.defineProperty(sb,'functions',descriptor);else delete sb.functions}
        });
-       assert.equal(mobileAdmin.display,'grid');assert.equal(mobileAdmin.actions,'grid');assert.ok(mobileAdmin.fit&&mobileAdmin.overflow<=3,'Mobile account cards '+JSON.stringify(mobileAdmin));
+       await page.waitForFunction(()=>document.querySelector('.v300-main')?.dataset.v380View==='admin');
+       await page.locator('#rnsSharedList .rnsAccountRow').waitFor();
+       await page.locator('#rnsLookup').fill('nguyen van test');
+       assert.equal(await page.locator('#rnsSharedList .rnsAccountRow').count(),1,'Accent-insensitive employee search');
+       const mobileAdmin=await page.evaluate(()=>{
+         const el=document.getElementById('rnsSharedList'),t=el.querySelector('table'),r=el.querySelector('tbody tr'),a=el.querySelector('.rnsAccountActions'),bounds=t.getBoundingClientRect();
+         return {display:getComputedStyle(r).display,actions:getComputedStyle(a).display,overflow:document.documentElement.scrollWidth-innerWidth,fit:bounds.left>=0&&bounds.right<=innerWidth+1,buttons:[...a.querySelectorAll('button')].every(b=>{const rect=b.getBoundingClientRect();return rect.width>0&&rect.left>=0&&rect.right<=innerWidth+1})};
+       });
+       assert.equal(mobileAdmin.display,'grid');assert.equal(mobileAdmin.actions,'grid');assert.ok(mobileAdmin.fit&&mobileAdmin.buttons&&mobileAdmin.overflow<=3,'Mobile account cards '+JSON.stringify(mobileAdmin));
+       await page.locator('#rnsLookup').fill('');
+       console.log('PASS embedded radio, trace, proof PDF and populated mobile admin account cards');
        await page.evaluate(()=>window.SagsWorkspaceV300.go('home-dashboard'));
        await page.evaluate(()=>{const original=sb.rpc;window.__radioTestOriginalRpc=original;sb.rpc=function(name,...args){if(name==='manager_radio_can_manage')return Promise.resolve({data:window.__radioTestGrant===true,error:null});return original.call(this,name,...args)}});
        const matrix=[['DH',['viber-report'],false,false,['viber-report']],['PVHK',['report','shuttle'],false,false,['report','shuttle']],['VIEWER',['analysis'],true,false,['analysis','read-sign']],['VIEWER',['ereport'],false,false,['ereport','radio-custody']],['KTS',['ereport'],false,false,['ereport','radio-custody']],['VIEWER',[],false,true,['radio-custody']],['PVHK',['ereport'],false,true,['ereport','radio-custody']],['VIEWER',[],false,false,[]],['RNS_ONLY',[],true,false,['read-sign']]];
