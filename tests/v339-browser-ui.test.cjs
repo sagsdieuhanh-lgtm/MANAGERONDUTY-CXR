@@ -195,11 +195,45 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        console.log('PASS mobile actual routes at '+width+'px: EREPORT, Viber, quick shift, shuttle, RNS, admin, BTGD');
      }
      if(label==='phone'){
+       // Exercise the production radio script in its iframe against a deterministic
+       // synthetic SDK. No real radio account, proof or operational database.
+       const radioFixture=()=>{
+         const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=';
+         const event={request_id:'synthetic-radio-event',actor_name:'Nguyễn Văn Test',action:'ISSUE',code:'DH01',new_code:null,shift:'AM',signed_at:'2026-12-10T02:00:00Z',note:'QA only'};
+         const queryCalls=[];
+         const ok=data=>({data,error:null});
+         const makeQuery=table=>{
+           let columns='';const q={select(c){columns=c;return q},eq(k,v){queryCalls.push(['eq',k,v]);return q},ilike(k,v){queryCalls.push(['ilike',k,v]);return q},or(v){queryCalls.push(['or',v]);return q},gte(){return q},lt(){return q},lte(){return q},order(){return q},range(){return Promise.resolve(ok([event]))},maybeSingle(){return q.single()},single(){return Promise.resolve(ok(table==='ops_members'?{unit:'ADMIN',display_name:'QA',active:true}:table==='manager_radio_config'?{enabled:true}:{photo:pixel,signature:pixel,new_photo:null}))},then(resolve,reject){return Promise.resolve(ok(table==='manager_radio_devices'?[{code:'DH01',available:true,holder_id:null}]:[])).then(resolve,reject)}};
+           return q;
+         };
+         window.supabase={createClient:()=>({auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async()=>ok(true)})};
+         window.__radioFixtureCalls=queryCalls;
+         window.print=()=>{window.__radioPrinted={images:document.querySelectorAll('.report-photo-pages img').length,photos:document.body.classList.contains('print-radio-photos')}};
+       };
+       await context.route('**/radio/sign-only.js?**',route=>route.fulfill({status:200,contentType:'text/javascript',body:'('+radioFixture.toString()+')();\\n'+fs.readFileSync(path.join(root,'radio/sign-only.js'),'utf8')}));
        const pageCount=context.pages().length;
        await page.evaluate(()=>window.SagsWorkspaceV300.go('radio-custody'));
        await page.locator('#managerRadioFrame').waitFor();
        assert.equal(context.pages().length,pageCount,'Radio opens within the current Manager tab');
-       await page.frameLocator('#managerRadioFrame').locator('#traceTab').waitFor({state:'attached'});
+       const radio=page.frameLocator('#managerRadioFrame');
+       await radio.locator('#traceTab').click();
+       await radio.locator('#reportCode').selectOption('DH01');
+       await radio.locator('#reportPerson').fill('Nguyễn');
+       await radio.locator('#reportAction').selectOption('ISSUE');
+       await radio.locator('#traceAll').check();
+       await radio.locator('#reportLoad').click();
+       await radio.locator('#reportRows .report-event').waitFor();
+       assert.match(await radio.locator('#reportRows').innerText(),/Nguyễn Văn Test/);
+       await radio.locator('#reportRows .proof-button').click();
+       await radio.locator('#proofBody img').first().waitFor();
+       assert.equal(await radio.locator('#proofBody a[download]').count(),2);
+       await radio.locator('#proofClose').click();
+       await radio.locator('#reportPhotoPrint').click();
+       const radioFrame=page.frames().find(f=>f.url().includes('/radio/index.html'));
+       await radioFrame.waitForFunction(()=>window.__radioPrinted?.photos===true);
+       assert.equal(await radioFrame.evaluate(()=>window.__radioPrinted.images),2);
+       assert.ok(await radioFrame.evaluate(()=>window.__radioFixtureCalls.some(x=>x[0]==='ilike'&&x[1]==='actor_name')));
+       await context.unroute('**/radio/sign-only.js?**');
        await page.evaluate(()=>window.SagsWorkspaceV300.go('admin'));
        await page.locator('#rnsSharedList').waitFor();
        // Synthetic long fields only; check actual account card style without live users.
