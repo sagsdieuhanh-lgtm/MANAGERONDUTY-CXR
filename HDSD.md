@@ -1,3 +1,7 @@
+## Nhánh kiểm tra AUTO FDS – chưa phát hành (14/12/2026)
+
+Tách chuẩn bị PDF (chưa gửi) và ghi nhận ý định gửi sau khi xác minh FileList; xử lý popup tự đóng bằng worker và cho phép chuyển ARR/DEP độc lập khi lỗi lọc/đối chiếu. Giữ nguyên giới hạn CR và không tự gửi lại hồ sơ đã ghi nhận ý định gửi. Chưa kiểm chứng trên FDS thật; không dùng nhánh này làm bản triển khai chính thức. Kiểm tra riêng vấn đề liên kết opener của popup FDS trước khi phát hành.
+
 ## V5.35 – Tối ưu chữ ký và xuất PDF
 
 Ký ARR/DEP/cả hai cập nhật trực tiếp ô chữ ký/họ tên, không dựng lại toàn bộ editor. Cache tối đa 8 ảnh chữ ký PNG đã giải mã trong phiên, giữ nguyên ảnh nguồn và hồ sơ offline, không đổi schema. Canvas trang có ảnh chuẩn bị JPEG .98 sau 350 ms ổn định, dùng lại đúng bitmap khi xuất; thay đổi nội dung/kích thước hủy cache, kiểm tra generation trước trả JPEG. Khi xuất PDF chính, không dựng lại editor giữa bước lưu revision và quay về danh sách. Hiển thị riêng thời gian tạo PDF trước bước chuyển FDS; PDF vẫn được tải trước FDS, luồng hàng đợi/kiểm tra đích giữ nguyên. Không giảm kích thước trang/độ phân giải hay chất lượng ảnh; không tự ký. Kiểm thử ảnh JPEG trùng byte và ký không thay DOM, giữ các test hồi quy. Không cam kết thời gian tuyệt đối nếu chưa đo trên thiết bị thật.
