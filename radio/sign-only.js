@@ -1,39 +1,36 @@
 'use strict';
-// Dedicated Firebase custody session. Never read Manager auth, EREPORT drafts or Supabase data.
-(()=>{
- const $=id=>document.getElementById(id),login=$('radioLogin'),actions=$('radioEntryActions'),out=$('radioEntryStatus');
- let auth,profile=null,gen=0,opened=false;
- const status=(s,bad=false)=>{out.textContent=s;out.dataset.error=bad?'1':'0'};
- const normalizeRole=x=>{const r=String(x||'').trim().toUpperCase();return r==='ĐH'?'DH':r==='ADMIN'?'AD':r};
- const allowed=new Set(['AD','DH','CBTT','PVHK','KH','VIEWER','RADIO_MANAGER']);
- function loginEmail(raw){const s=String(raw||'').trim();if(s.includes('@'))return s.toLowerCase();if(s.toUpperCase()==='AD')return '';const slug=s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[Đđ]/g,'D').toLowerCase().replace(/[^a-z0-9._-]+/g,'.').replace(/^\.+|\.+$/g,'').replace(/\.{2,}/g,'.');return slug?slug+'@ereport-sags.local':''}
- window.__sagsGetSession=()=>profile&&auth?.currentUser?.uid===profile.uid?{role:profile.role,profile}: {};
- function showLogin(){profile=null;login.hidden=false;actions.hidden=true;status('Đăng nhập bằng tài khoản ERP cũ. Không dùng mật khẩu MANAGER.')}
- function openSigning(){if(!profile||auth?.currentUser?.uid!==profile.uid)return;opened=true;try{Promise.resolve(window.SAGSRadioCustodyV1.open()).catch(e=>{opened=false;status(e.message||'Không mở được ký nhận.',true)})}catch(e){opened=false;status(e.message||'Không mở được ký nhận.',true)}}
- window.addEventListener('sags:ui-ready',()=>{opened=false});
- try{
- if(!window.firebase||!window.SAGS_FIREBASE_CONFIG||!window.SAGSRadioCustodyV1)throw Error('Không tải được mô-đun bộ đàm. Kiểm tra mạng và tải lại trang.');
- if(!firebase.apps.length)firebase.initializeApp(window.SAGS_FIREBASE_CONFIG);
- auth=firebase.auth();
- auth.onAuthStateChanged(async u=>{
-  const g=++gen,prior=profile?.uid;
-  if(opened&&(!u||u.uid!==prior)){location.reload();return}
-  profile=null;login.hidden=true;actions.hidden=true;
-  if(!u){showLogin();return}
-  status('Đang xác minh hồ sơ và quyền Firebase…');
-  try{
-   await u.getIdToken();
-   const snap=await firebase.firestore().collection('users').doc(u.uid).get({source:'server'});
-   if(g!==gen||auth.currentUser?.uid!==u.uid)return;
-   const d=snap.data()||{},role=normalizeRole(d.role);
-   if(!snap.exists||snap.metadata.fromCache||d.active!==true||!allowed.has(role))throw Error('Tài khoản không có hồ sơ Firebase đang hoạt động hoặc chưa được cấp quyền.');
-   if(d.mustChangePassword===true)throw Error('Tài khoản cần đổi mật khẩu trên ERP cũ trước khi ký nhận.');
-   profile={...d,uid:u.uid,role,username:String(d.username||u.email?.split('@')[0]||''),name:String(d.name||d.fullName||d.username||u.email||'')};
-   actions.hidden=false;status('Đã xác thực: '+profile.name);openSigning();
-  }catch(e){if(g!==gen)return;const error=e.message||'Chưa xác minh được quyền Firebase.';await auth.signOut().catch(()=>{});status(error,true)}
- },e=>{showLogin();status(e.message||'Không xác thực được Firebase.',true)});
- login.onsubmit=async e=>{e.preventDefault();const email=loginEmail($('radioAccount').value),password=$('radioPassword').value;if(!email||!password){status('Nhập đúng tài khoản ERP cũ và mật khẩu.',true);return}const b=login.querySelector('button');b.disabled=true;status('Đang đăng nhập…');try{await auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);await auth.signInWithEmailAndPassword(email,password);$('radioPassword').value=''}catch(e){$('radioPassword').value='';status('Không đăng nhập được Firebase. Kiểm tra tài khoản, mật khẩu hoặc quyền tên miền.',true)}finally{b.disabled=false}};
- $('radioOpen').onclick=openSigning;
- $('radioLogout').onclick=()=>{if(opened)return;void auth.signOut().catch(e=>status(e.message,true))};
- }catch(e){status(e.message,true)}
+(()=>{const $=id=>document.getElementById(id),make=(tag,value,cls)=>{const e=document.createElement(tag);if(value)e.textContent=value;if(cls)e.className=cls;return e};
+const client=window.supabase?.createClient("https://ivixjhwghprfxdtaupxc.supabase.co","sb_publishable_St8XpAnKgrRm9ItpWmwQXQ_micQk6zm",{auth:{persistSession:true,autoRefreshToken:true}});
+const sign=$('sign'),canvas=$('signature'),ctx=canvas.getContext('2d');let member=null,uid=null,devices=[],choice=null,photos={},stream=null,shotKey='',drawing=false,ink=false,busy=false,loading=false,request=null;
+const permitted=new Set(['ADMIN','DH','KHO','KTS','PVHK']);
+function status(s,bad=false,target='status'){const n=$(target);n.textContent=s;n.dataset.error=bad?'1':'0'}
+const stamp=t=>new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+function button(text,fn,cls='secondary'){const b=make('button',text,cls);b.type='button';b.onclick=fn;return b}
+function setBusy(v){busy=v;for(const n of sign.querySelectorAll('input,button,select,textarea'))n.disabled=v||!!request&&n.id!=='submit';$('submit').textContent=v?'ĐANG GỬI…':request?'KIỂM TRA / GỬI LẠI':'XÁC NHẬN KÝ';canvas.style.pointerEvents=v||request?'none':'auto'}
+async function identity(){const {data,error}=await client.auth.getUser();if(error||!data?.user||data.user.app_metadata?.rns_must_change_password===true)throw Error('Vui lòng đăng nhập MANAGER trước khi ký nhận.');const u=data.user;
+ const q=await client.from('ops_members').select('unit,display_name,active').eq('user_id',u.id).maybeSingle();if(q.error||!q.data?.active||!permitted.has(q.data.unit))throw Error('Tài khoản chưa được cấp quyền ký nhận.');
+ if(uid&&uid!==u.id){location.reload();throw Error('Phiên đã thay đổi');}uid=u.id;member=q.data;$('account').textContent=member.display_name||'Nhân viên MANAGER';}
+async function load(){if(loading||busy)return;loading=true;$('refresh').disabled=true;try{if(!client)throw Error('Không tải được Supabase.');await identity();const q=await client.from('manager_radio_config').select('enabled').eq('id',1).single();if(q.error)throw q.error;
+ $('setup').hidden=q.data.enabled||member.unit!=='ADMIN';$('work').hidden=!q.data.enabled;
+ if(!q.data.enabled){status('Chưa mở ký nhận. ADMIN cần đối soát danh mục trước khi sử dụng.',true);return}
+ const d=await client.from('manager_radio_devices').select('code,available,holder_id,holder_shift,held_at').order('code');if(d.error)throw d.error;devices=d.data||[];render();status('Đã kết nối Supabase.');
+ }catch(e){$('work').hidden=true;$('setup').hidden=true;status(e.message||'Chưa kết nối được máy chủ.',true)}finally{loading=false;$('refresh').disabled=false}}
+function render(){const free=devices.filter(d=>d.available&&!d.holder_id),held=devices.filter(d=>d.holder_id===uid);$('freeCount').textContent=free.length;$('heldCount').textContent=held.length;$('listTitle').textContent=held.length?'Máy tôi đang giữ':'Chọn bộ đàm';const list=$('devices');list.replaceChildren();
+ for(const d of held.length?held:free){const row=make('article','','device');const head=make('div','','device-head');head.append(make('strong',d.code),make('span',d.holder_id?'Đang giữ':'Sẵn sàng','pill'));row.append(head);if(d.holder_id)row.append(make('p',(d.holder_shift==='AM'?'Ca sáng':'Ca tối')+' · '+stamp(d.held_at)));const actions=make('div','','actions');if(d.holder_id){actions.append(button('↩ Ký trả',()=>openSign('RETURN',d),'primary'));if(free.length)actions.append(button('⇄ Đổi máy',()=>openSign('SWAP',d)))}else actions.append(button('✓ Ký nhận',()=>openSign('ISSUE',d),'primary'));row.append(actions);list.append(row)}
+ if(!list.children.length)list.append(make('p','Không có máy còn trống.'))}
+$('activate').onclick=async()=>{if(busy||member?.unit!=='ADMIN')return;const codes=$('codes').value.toUpperCase().split(/[\s,;]+/).filter(Boolean);if(!codes.length||!$('reconciled').checked)return status('Nhập danh mục và xác nhận đã đối soát thực tế.',true);if(!confirm('Mở ký nhận cho '+codes.length+' máy đã đối soát?'))return;busy=true;$('activate').disabled=true;try{await identity();const r=await client.rpc('manager_radio_activate',{p_codes:codes,p_confirm:true});if(r.error)throw r.error;status('Đã mở ký nhận cho '+r.data+' máy.')}catch(e){status(e.message,true)}finally{busy=false;$('activate').disabled=false;await load()}};
+function clearInk(){ctx.clearRect(0,0,canvas.width,canvas.height);ink=false;drawing=false}
+function coord(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*canvas.width/r.width,(e.clientY-r.top)*canvas.height/r.height]}
+canvas.onpointerdown=e=>{if(busy||request)return;canvas.setPointerCapture(e.pointerId);drawing=true;ctx.strokeStyle='#122d40';ctx.lineWidth=3.5;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(...coord(e));};
+canvas.onpointermove=e=>{if(!drawing)return;ctx.lineTo(...coord(e));ctx.stroke();ink=true};canvas.onpointerup=canvas.onpointercancel=()=>drawing=false;$('clear').onclick=clearInk;
+function openSign(action,d){if(busy||sign.open)return;choice={action,d};photos={};request=null;clearInk();$('note').value='';$('shift').value=action==='ISSUE'?'':d.holder_shift;$('shift').disabled=action!=='ISSUE';$('shiftWrap').hidden=action!=='ISSUE';$('shift').required=action==='ISSUE';$('swapWrap').hidden=action!=='SWAP';$('newCode').replaceChildren();for(const x of devices.filter(x=>x.available&&!x.holder_id)){const o=make('option',x.code);o.value=x.code;$('newCode').append(o)}$('signTitle').textContent=({ISSUE:'Ký nhận',RETURN:'Ký trả',SWAP:'Đổi máy'})[action]+' · '+d.code;const rows=$('photoRows');rows.replaceChildren();addPhoto(rows,'old',action==='SWAP'?'Ảnh máy trả':'Ảnh bộ đàm');if(action==='SWAP')addPhoto(rows,'new','Ảnh máy nhận');status('',false,'signStatus');setBusy(false);$('shift').disabled=action!=='ISSUE';sign.showModal()}
+function addPhoto(parent,key,title){const box=make('section','','photo');box.append(make('label',title));const preview=make('img');preview.id='photo-'+key;preview.alt=title;preview.hidden=true;box.append(preview,button('Chụp ảnh',()=>openCamera(key)));const inp=make('input');inp.type='file';inp.accept='image/*';inp.setAttribute('capture','environment');inp.hidden=true;inp.id='native-'+key;inp.onchange=async()=>{const f=inp.files?.[0];if(!f)return;try{const im=await createImageBitmap(f);savePhoto(key,im,im.width,im.height);im.close()}catch(e){status('Không đọc được ảnh: '+e.message,true,'signStatus')}finally{inp.value=''}};box.append(inp);parent.append(box)}
+function savePhoto(key,image,w,h){const c=document.createElement('canvas');const scale=Math.min(1,1280/Math.max(w,h));c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));c.getContext('2d').drawImage(image,0,0,c.width,c.height);let url='';for(let q=.82;q>=.25;q-=.1){url=c.toDataURL('image/jpeg',q);if(url.length<=700000)break}if(url.length>700000)throw Error('Ảnh quá lớn; chụp lại.');photos[key]=url;const p=$('photo-'+key);p.src=url;p.hidden=false}
+async function openCamera(key){if(busy||request)return;if(/iPhone|iPad|Android/i.test(navigator.userAgent)){ $('native-'+key).click();return }try{shotKey=key;stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'},audio:false});$('video').srcObject=stream;$('camera').showModal()}catch(e){status('Không mở được camera. Cho phép truy cập camera rồi thử lại.',true,'signStatus')}}
+function stopCamera(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('video').srcObject=null;if($('camera').open)$('camera').close()}
+$('cameraClose').onclick=stopCamera;$('camera').addEventListener('cancel',e=>{e.preventDefault();stopCamera()});$('snap').onclick=()=>{try{const v=$('video');if(!v.videoWidth)throw Error('Camera chưa sẵn sàng');savePhoto(shotKey,v,v.videoWidth,v.videoHeight);stopCamera()}catch(e){status(e.message,true,'signStatus')}};
+function closeSign(){if(busy||request)return;if(sign.open)sign.close();choice=null;photos={};clearInk()}
+$('cancel').onclick=closeSign;sign.addEventListener('cancel',e=>{e.preventDefault();closeSign()});
+$('signForm').onsubmit=async e=>{e.preventDefault();if(busy||!choice)return;try{if(!request){if(!photos.old||!ink||choice.action==='SWAP'&&!photos.new)throw Error('Cần chụp ảnh và ký tên đầy đủ.');if(choice.action==='ISSUE'&&!$('shift').value)throw Error('Chọn ca trực.');request={p_request:crypto.randomUUID(),p_action:choice.action,p_code:choice.d.code,p_shift:$('shift').value,p_photo:photos.old,p_signature:canvas.toDataURL('image/png'),p_new_code:choice.action==='SWAP'?$('newCode').value:null,p_new_photo:choice.action==='SWAP'?photos.new:null,p_note:$('note').value};if(request.p_signature.length>250000){request=null;throw Error('Chữ ký quá lớn, vui lòng ký lại.')}}setBusy(true);await identity();const r=await client.rpc('manager_radio_sign',request);if(r.error){if(r.error.code==='P0001'){request=null;throw Error(r.error.message)}throw Error('Chưa xác nhận được kết quả. Bấm KIỂM TRA / GỬI LẠI để dùng cùng mã giao dịch, không tạo lượt mới.')}if(!r.data?.ok)throw Error('Chưa xác nhận được kết quả.');const label=$('signTitle').textContent,at=r.data.signed_at;request=null;setBusy(false);closeSign();$('receipt').textContent=label+' · '+stamp(at);$('done').showModal();await load()}catch(e){status(e.message,true,'signStatus')}finally{setBusy(false);if(choice)$('shift').disabled=choice.action!=='ISSUE'}};
+$('ack').onclick=()=>$('done').close();$('refresh').onclick=load;window.addEventListener('pagehide',()=>{stream?.getTracks().forEach(t=>t.stop())});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!sign.open)void load()});window.addEventListener('beforeunload',e=>{if(busy||request){e.preventDefault();e.returnValue=''}});if(client)client.auth.onAuthStateChange(event=>{if(event==='SIGNED_OUT'){if(sign.open)sign.close();request=null;choice=null;photos={};clearInk();$('work').hidden=true;$('setup').hidden=true;status('Phiên MANAGER đã đăng xuất.',true)}});void load();
 })();
