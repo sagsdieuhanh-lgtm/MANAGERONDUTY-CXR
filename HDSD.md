@@ -1,3 +1,7 @@
+## V5.39 – AUTO FDS V2.0.12: mở hồ sơ DEP bằng Icon-PDF.gif
+
+Nút File trong danh sách có thể là selection_up.png hoặc Icon-PDF.gif gọi openWin('DisplayPage.aspx?id=…','700','700'). Cả hai được nhận diện là nút mở hồ sơ, lấy ID động từ đúng dòng chuyến đã đối chiếu. Không suy ra CR đã có file từ icon PDF; mở popup rồi kiểm tra CR. CR trống tự upload; CR đã có đúng file không gửi trùng, thay file cũ vẫn cần xác nhận. Chờ đúng chế độ ARR/DEP trước lọc và chỉ điều hướng/reload danh sách một lần khi chuyển đầu chuyến. Giữ giao diện V5.38 và các chức năng khác.
+
 ## V5.38 – Giao diện hiện đại, chữ lớn dễ đọc
 
 Nâng typography màn hình Manager và EREPORT online/offline: Segoe UI Variable/Segoe UI/system-ui hỗ trợ tiếng Việt, chữ nội dung 16 px, tiêu đề 24–36 px, menu 17 px trên PC, ô nhập giờ 36 px, chỉ số 30 px; tối ưu tương phản sáng/tối, bo góc và khoảng cách, giữ giao diện mobile gọn. Chỉ thay giao diện màn hình, không thay logic nghiệp vụ, dữ liệu, hình học biểu mẫu/PDF hoặc AUTO FDS V2.0.11. Cache offline theo phiên bản.
