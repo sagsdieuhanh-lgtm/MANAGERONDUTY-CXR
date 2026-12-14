@@ -77,7 +77,7 @@
    if(role()==='RNS_ONLY')return !!user()&&k==='read-sign';
    if(!user())return false;
    if(k==='no-access')return true;
-   if(k==='radio-custody')return true; // Independent Firebase login and server authorization in the isolated page.
+   if(k==='radio-custody')return ['ADMIN','DH','KHO','KTS','PVHK'].includes(role()); // Existing Manager account; database enforces active membership.
    if(k==='admin')return role()==='ADMIN';
    if(k==='read-sign')return typeof managerRnsAllowed==='undefined'||managerRnsAllowed==null?true:managerRnsAllowed===true;
    if(['report','analysis','shuttle','ereport','data-storage','quick-shift-report','viber-report'].includes(k))return hasReport(k);
