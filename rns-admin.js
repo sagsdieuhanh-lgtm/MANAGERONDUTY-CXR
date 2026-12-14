@@ -30,23 +30,24 @@
  const mark=(id,message,error=false)=>{const el=$(id);if(el){el.textContent=message;el.style.color=error?'#b43a31':'#246b58';}};
  function filter(){
    const div=$('rnsSharedList');if(!div)return;
-   const query=$('rnsLookup')?.value.trim().toLocaleLowerCase('vi-VN')||'';
+   const fold=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLocaleLowerCase('vi-VN');
+   const query=fold($('rnsLookup')?.value.trim());
    const scope=$('managerAdminScope')?.value||'all',dept=$('managerAdminDept')?.value||'all';
-   const visible=accounts.filter(x=>(!query||String(x.email||'').toLowerCase().includes(query)||(x.display_name||'').toLocaleLowerCase('vi-VN').includes(query))&&(dept==='all'||x.radar_unit===dept)&&(scope==='all'||accountStatus(x)===scope));
+   const visible=accounts.filter(x=>(!query||fold(x.email).includes(query)||fold(x.display_name).includes(query))&&(dept==='all'||x.radar_unit===dept)&&(scope==='all'||accountStatus(x)===scope));
    drawOverview();
-   const rows=visible.map(x=>'<tr><td><strong>'+esc(x.email)+'</strong>'+
+   const rows=visible.map(x=>'<tr class="rnsAccountRow"><td data-label="Tài khoản / trạng thái"><strong>'+esc(x.email)+'</strong>'+
      '<small>'+esc(statusText(accountStatus(x)))+' · '+(x.email_confirmed?'Đã xác minh email':'Chờ xác minh email')+'</small><small>Đăng nhập gần nhất: '+esc(x.last_sign_in_at?new Date(x.last_sign_in_at).toLocaleString('vi-VN'):'Chưa có dữ liệu')+'</small></td>'+
-     '<td>'+esc(x.display_name||'—')+'</td>'+
-     '<td>'+esc(x.rns_role?.toUpperCase()||'CHƯA CẤP')+
+     '<td data-label="Họ tên">'+esc(x.display_name||'—')+'</td>'+
+     '<td data-label="Quyền tra cứu">'+esc(x.rns_role?.toUpperCase()||'CHƯA CẤP')+
      (x.rns_active===true?'': ' · KHÔNG HOẠT ĐỘNG')+'</td>'+
-     '<td>'+esc(x.radar_unit?roles[x.radar_unit]||x.radar_unit:'CHƯA CẤP')+
+     '<td data-label="Quyền Manager">'+esc(x.radar_unit?roles[x.radar_unit]||x.radar_unit:'CHƯA CẤP')+
      (x.radar_unit&&!x.radar_active?' · ĐÃ KHÓA':'')+'<small>'+esc(reportSummary(effectiveReports(x)))+'</small>'+(x.radio_manage?'<small>QUẢN LÝ BỘ ĐÀM</small>':'')+'</td>'+
-     '<td>'+((x.radar_unit==='ADMIN'||x.rns_role==='admin')?'—':
+     '<td data-label="Thao tác" class="rnsAccountActions">'+((x.radar_unit==='ADMIN'||x.rns_role==='admin')?'—':
        '<button type="button" class="rnsPick rnsAccessButton" data-shared-access="'+esc(x.id)+'">PHÂN QUYỀN</button>'+        '<button type="button" class="rnsPick rnsDeleteButton" data-shared-delete="'+esc(x.id)+'">XÓA TÀI KHOẢN</button>'+
        (x.id&&x.radar_unit?'<button type="button" class="rnsPick" data-rns-edit="'+esc(x.id)+'">SỬA HỒ SƠ</button>':'') )+
        (x.id?'<button type="button" class="rnsPick rnsResetQuick" data-rns-reset="'+esc(x.id)+'">RESET MK 123456</button>':'')+'</td></tr>').join('');
    div.innerHTML='<div class="rnsTableHead">'+(loaded?visible.length+' / '+accounts.length:'—')+' tài khoản</div>'+
-     '<div class="tablewrap"><table class="rnsSharedTable"><thead><tr><th>TÀI KHOẢN / TRẠNG THÁI</th><th>HỌ TÊN</th><th>QUYỀN TRA CỨU</th><th>QUYỀN MANAGER</th><th>THAO TÁC</th></tr></thead><tbody>'+
+     '<div class="tablewrap"><table class="rnsSharedTable rnsAccountTable"><thead><tr><th>TÀI KHOẢN / TRẠNG THÁI</th><th>HỌ TÊN</th><th>QUYỀN TRA CỨU</th><th>QUYỀN MANAGER</th><th>THAO TÁC</th></tr></thead><tbody>'+
      (rows||'<tr><td colspan="5">Không có tài khoản phù hợp.</td></tr>')+'</tbody></table></div>';
  }
  async function loadShared(){

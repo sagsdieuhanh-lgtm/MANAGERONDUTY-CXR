@@ -163,7 +163,7 @@
    if(!canOpen(view))view=firstRoute();
    root.SagsEreportV371?.start();
    // Native tools are usable even while forecast data is loading; no old shell fallback.
-   if(['home-dashboard','shuttle','sources','norms','admin','quick-shift-report','viber-report','ereport','data-storage','read-sign','no-access'].includes(view)){render();}
+   if(['home-dashboard','shuttle','sources','norms','admin','quick-shift-report','viber-report','ereport','data-storage','read-sign','radio-custody','no-access'].includes(view)){render();}
    else if(state&&stateDay===date())render();
    else $('v300Page').innerHTML=wrapPanel('Đang đồng bộ dữ liệu','','<p class="v300-empty">Chọn chức năng từ menu MANAGER hoặc bấm Đồng bộ nếu chưa có dữ liệu.</p>');
    refresh();return true;
@@ -751,6 +751,12 @@
  }
  function quickContext(){return canOpen('quick-shift-report')&&db()?{db:db(),userId:user().id,beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;}
  function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.5&r=5.13&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
+ function renderRadio(){
+   const page=$('v300Page');let f=$('managerRadioFrame');
+   if(f&&f.dataset.owner===user().id)return;
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.47&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   page.replaceChildren(f);
+ }
  function renderReadSign(){
    const host=$('v300Page'),uid=user()?.id;if(!host||!uid)return;
    const prior=$('managerRnsNative');if(prior?.dataset.owner===uid&&host.contains(prior))return;
@@ -798,17 +804,19 @@
    const nav=$('v300Nav');
    const group=BTGD_ROUTES.includes(view)&&view!=='analysis'?'report':view;
    nav.querySelectorAll('[data-v300-route]').forEach(x=>{const on=x.dataset.v300Route===group;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
-   const kicker=$('v370Kicker');if(kicker)kicker.textContent=group==='home-dashboard'?'TRANG CHỦ':group==='analysis'?'RADAR CAO ĐIỂM · D+1':group==='no-access'?'CHƯA CẤP QUYỀN':group==='report'?'BÁO CÁO BTGĐ · D+1':group==='viber-report'?'BÁO CÁO VIBER':group==='quick-shift-report'?'BÁO CÁO NHANH CA TRỰC':group==='ereport'?'E-REPORT · OFFLINE':group==='data-storage'?'KHO DỮ LIỆU · SAO LƯU / TRUY SOÁT':group==='read-sign'?'THƯ VIỆN · TRA CỨU VĂN BẢN':group==='admin'?'QUẢN TRỊ · ADMIN':'XE GIAO CA';
+   const kicker=$('v370Kicker');if(kicker)kicker.textContent=group==='home-dashboard'?'TRANG CHỦ':group==='analysis'?'RADAR CAO ĐIỂM · D+1':group==='no-access'?'CHƯA CẤP QUYỀN':group==='report'?'BÁO CÁO BTGĐ · D+1':group==='viber-report'?'BÁO CÁO VIBER':group==='quick-shift-report'?'BÁO CÁO NHANH CA TRỰC':group==='ereport'?'E-REPORT · OFFLINE':group==='data-storage'?'KHO DỮ LIỆU · SAO LƯU / TRUY SOÁT':group==='read-sign'?'THƯ VIỆN · TRA CỨU VĂN BẢN':group==='admin'?'QUẢN TRỊ · ADMIN':group==='radio-custody'?'BỘ ĐÀM · KÝ NHẬN / TRUY VẾT':'XE GIAO CA';
    renderReportNav();
    const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền','','Liên hệ ADMIN để cấp quyền từng báo cáo.']:NAV[0]);
    $('v300Heading').textContent=obj[1];const mobileRoute=$('v401MobileRoute');if(mobileRoute)mobileRoute.textContent=(NAV.find(x=>x[0]===group)||obj)[1];
    $('v300Subheading').textContent=obj[3];
    const homeButton=$('v300Root')?.querySelector('.v407-home');if(homeButton){if(view==='home-dashboard')homeButton.setAttribute('aria-current','page');else homeButton.removeAttribute('aria-current');}
    const quick=view==='quick-shift-report'&&canOpen(view),host=$('v368QuickHost'),page=$('v300Page');if(host){host.hidden=!quick;host.style.display=quick?'block':'none';if(!canOpen('quick-shift-report'))host.replaceChildren();}if(page){page.hidden=quick;page.closest('.v300-main')?.setAttribute('data-v380-view',view);page.dataset.v370Mode=Object.keys(tagUnit).includes(view)?'input':BTGD_ROUTES.includes(view)?'btgd':view;}if(quick)return renderQuick();
+   if(view!=='radio-custody'||!canOpen(view))$('managerRadioFrame')?.remove();
    if(view==='home-dashboard')return renderHome();
    if(view==='no-access'||!canOpen(view)){page.textContent='Tài khoản chưa được cấp quyền chức năng này. Liên hệ ADMIN.';return;}
    if(view==='ereport'&&canOpen(view)){if(!root.SagsEreportV371){page.textContent='Không tải được module EREPORT. Tải lại trang để nhận phiên bản mới.';return}try{return root.SagsEreportV371.render()}catch(e){page.textContent='Không mở được EREPORT: '+e.message;return}}
    if(view==='data-storage'&&canOpen(view)){if(!root.SagsEreportV371){page.textContent='Không tải được module lưu dữ liệu.';return}try{return root.SagsEreportV371.render()}catch(e){page.textContent='Không mở được kho dữ liệu: '+e.message;return}}
+   if(view==='radio-custody'&&canOpen(view))return renderRadio();
    if(view==='read-sign'&&canOpen(view))return renderReadSign();
    if(view==='viber-report'&&canOpen(view))return renderViberReport();
    if(!state||stateDay!==date()){
@@ -1184,7 +1192,7 @@
  }
  function go(k){
    if(!canOpen(k))return;
-   if(k==='radio-custody'){root.open(new URL('./radio/index.html',document.baseURI).href,'_blank','noopener,noreferrer');return}
+   if(view==='radio-custody'&&k!==view&&$('managerRadioFrame')?.contentWindow?.SagsRadioEmbedded?.canLeave()===false)return status('Đang thao tác bộ đàm. Đóng biểu mẫu hoặc hoàn tất giao dịch trước khi chuyển.',true);
    if(view==='ereport'&&k!==view&&(root.SagsEreportV371?.busy()||!root.SagsEreportV371?.canLeave()))return;
    if(view==='data-storage'&&k!==view&&root.SagsEreportV371?.busy())return;
    if(view==='read-sign'&&k!==view&&typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return status('Đang xử lý dữ liệu. Chưa chuyển màn hình.',true);

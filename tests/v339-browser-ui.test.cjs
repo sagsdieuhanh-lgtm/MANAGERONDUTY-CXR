@@ -195,6 +195,69 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        console.log('PASS mobile actual routes at '+width+'px: EREPORT, Viber, quick shift, shuttle, RNS, admin, BTGD');
      }
      if(label==='phone'){
+       // Exercise the production radio script in its iframe against a deterministic
+       // synthetic SDK. No real radio account, proof or operational database.
+       const radioFixture=()=>{
+         const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jR1sAAAAASUVORK5CYII=';
+         const event={request_id:'synthetic-radio-event',actor_name:'Nguyễn Văn Test',action:'ISSUE',code:'DH01',new_code:null,shift:'AM',signed_at:'2026-12-10T02:00:00Z',note:'QA only'};
+         const queryCalls=[];
+         const ok=data=>({data,error:null});
+         const makeQuery=table=>{
+           let columns='';const q={select(c){columns=c;return q},eq(k,v){queryCalls.push(['eq',k,v]);return q},ilike(k,v){queryCalls.push(['ilike',k,v]);return q},or(v){queryCalls.push(['or',v]);return q},gte(){return q},lt(){return q},lte(){return q},order(){return q},range(){return Promise.resolve(ok([event]))},maybeSingle(){return q.single()},single(){return Promise.resolve(ok(table==='ops_members'?{unit:'ADMIN',display_name:'QA',active:true}:table==='manager_radio_config'?{enabled:true}:{photo:pixel,signature:pixel,new_photo:null}))},then(resolve,reject){return Promise.resolve(ok(table==='manager_radio_devices'?[{code:'DH01',available:true,holder_id:null}]:[])).then(resolve,reject)}};
+           return q;
+         };
+         window.supabase={createClient:()=>({auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async()=>ok(true)})};
+         window.__radioFixtureCalls=queryCalls;
+         window.print=()=>{window.__radioPrinted={images:document.querySelectorAll('.report-photo-pages img').length,photos:document.body.classList.contains('print-radio-photos')}};
+       };
+       await context.route('**/radio/sign-only.js?**',route=>route.fulfill({status:200,contentType:'text/javascript',body:'('+radioFixture.toString()+')();\n'+fs.readFileSync(path.join(root,'radio/sign-only.js'),'utf8')}));
+       const pageCount=context.pages().length;
+       await page.evaluate(()=>window.SagsWorkspaceV300.go('radio-custody'));
+       await page.locator('#managerRadioFrame').waitFor();
+       assert.equal(context.pages().length,pageCount,'Radio opens within the current Manager tab');
+       const radio=page.frameLocator('#managerRadioFrame');
+       await radio.locator('#traceTab').click();
+       await radio.locator('#reportCode').selectOption('DH01');
+       await radio.locator('#reportPerson').fill('Nguyễn');
+       await radio.locator('#reportAction').selectOption('ISSUE');
+       await radio.locator('#traceAll').check();
+       await radio.locator('#reportLoad').click();
+       await radio.locator('#reportRows .report-event').waitFor();
+       assert.match(await radio.locator('#reportRows').innerText(),/Nguyễn Văn Test/);
+       await radio.locator('#reportRows .proof-button').click();
+       await radio.locator('#proofBody img').first().waitFor();
+       assert.equal(await radio.locator('#proofBody a[download]').count(),2);
+       await radio.locator('#proofClose').click();
+       await radio.locator('#reportPhotoPrint').click();
+       const radioFrame=page.frames().find(f=>f.url().includes('/radio/index.html'));
+       await radioFrame.waitForFunction(()=>window.__radioPrinted?.photos===true);
+       assert.equal(await radioFrame.evaluate(()=>window.__radioPrinted.images),2);
+       assert.ok(await radioFrame.evaluate(()=>window.__radioFixtureCalls.some(x=>x[0]==='ilike'&&x[1]==='actor_name')));
+       await context.unroute('**/radio/sign-only.js?**');
+       // Exercise the actual account renderer with a synthetic API response.
+       // With network blocked, the empty list has no height before data arrives.
+       await page.evaluate(async()=>{
+         await window.RnsRadarAdmin.loadShared();
+         const oldRpc=sb.rpc,descriptor=Object.getOwnPropertyDescriptor(sb,'functions');
+         const account={id:'synthetic-account',email:'very-long-synthetic-account@example.invalid',display_name:'Nguyễn Văn Test',email_confirmed:true,radar_unit:'PVHK',radar_active:true,rns_active:false,report_permissions:['ereport']};
+         Object.defineProperty(sb,'functions',{configurable:true,value:{invoke:async()=>({data:{success:true,users:[account]},error:null})}});
+         sb.rpc=function(name,...args){if(name==='manager_radio_permission_list')return Promise.resolve({data:[{user_id:account.id,granted:false}],error:null});return oldRpc.call(this,name,...args)};
+         // Apply the same role guard as a real ADMIN login; never remove the production CSS guard.
+         try{window.SagsRoleAccessV225.apply();window.SagsWorkspaceV300.go('admin');await window.RnsRadarAdmin.loadShared();}
+         finally{sb.rpc=oldRpc;if(descriptor)Object.defineProperty(sb,'functions',descriptor);else delete sb.functions}
+       });
+       await page.waitForFunction(()=>document.querySelector('.v300-main')?.dataset.v380View==='admin');
+       await page.locator('#rnsSharedList .rnsAccountRow').waitFor();
+       await page.locator('#rnsLookup').fill('nguyen van test');
+       assert.equal(await page.locator('#rnsSharedList .rnsAccountRow').count(),1,'Accent-insensitive employee search');
+       const mobileAdmin=await page.evaluate(()=>{
+         const el=document.getElementById('rnsSharedList'),t=el.querySelector('table'),r=el.querySelector('tbody tr'),a=el.querySelector('.rnsAccountActions'),bounds=t.getBoundingClientRect();
+         return {display:getComputedStyle(r).display,actions:getComputedStyle(a).display,overflow:document.documentElement.scrollWidth-innerWidth,fit:bounds.left>=0&&bounds.right<=innerWidth+1,buttons:[...a.querySelectorAll('button')].every(b=>{const rect=b.getBoundingClientRect();return rect.width>0&&rect.left>=0&&rect.right<=innerWidth+1})};
+       });
+       assert.equal(mobileAdmin.display,'grid');assert.equal(mobileAdmin.actions,'grid');assert.ok(mobileAdmin.fit&&mobileAdmin.buttons&&mobileAdmin.overflow<=3,'Mobile account cards '+JSON.stringify(mobileAdmin));
+       await page.locator('#rnsLookup').fill('');
+       console.log('PASS embedded radio, trace, proof PDF and populated mobile admin account cards');
+       await page.evaluate(()=>window.SagsWorkspaceV300.go('home-dashboard'));
        await page.evaluate(()=>{const original=sb.rpc;window.__radioTestOriginalRpc=original;sb.rpc=function(name,...args){if(name==='manager_radio_can_manage')return Promise.resolve({data:window.__radioTestGrant===true,error:null});return original.call(this,name,...args)}});
        const matrix=[['DH',['viber-report'],false,false,['viber-report']],['PVHK',['report','shuttle'],false,false,['report','shuttle']],['VIEWER',['analysis'],true,false,['analysis','read-sign']],['VIEWER',['ereport'],false,false,['ereport','radio-custody']],['KTS',['ereport'],false,false,['ereport','radio-custody']],['VIEWER',[],false,true,['radio-custody']],['PVHK',['ereport'],false,true,['ereport','radio-custody']],['VIEWER',[],false,false,[]],['RNS_ONLY',[],true,false,['read-sign']]];
        // Include a manager -> non-manager transition on the same simulated account to catch stale permissions.

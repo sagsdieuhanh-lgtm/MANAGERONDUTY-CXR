@@ -81,3 +81,21 @@
 @media(max-width:900px){#tab-admin .admin-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
 #sharedAccessDelete{flex:1 1 100%;min-height:44px;background:#b42318!important;color:#fff!important;border-color:#b42318!important;font-weight:850}#sharedAccessDelete:disabled{opacity:.5}
+
+/* V5.47: account cards on narrow screens; same actions and data as desktop. */
+@media(max-width:790px){
+ #tab-admin,#rnsSharedPanel,#rnsSharedList,#rnsSharedList .tablewrap{min-width:0!important;max-width:100%!important;width:100%;box-sizing:border-box}
+ #rnsSharedList .tablewrap{overflow:visible!important}
+ #rnsSharedPanel .rnsAccountTable{display:block!important;min-width:0!important;width:100%!important;max-width:100%;border:0!important}
+ #rnsSharedList .rnsAccountTable thead{display:none!important}
+ #rnsSharedList .rnsAccountTable tbody{display:grid;gap:12px;min-width:0;width:100%}
+ #rnsSharedList .rnsAccountTable tr{display:grid!important;min-width:0;width:100%;border:1px solid #c7d7df;border-radius:12px;padding:10px;box-sizing:border-box}
+ #rnsSharedList .rnsAccountTable td{display:block!important;min-width:0!important;max-width:100%;width:auto!important;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;padding:7px 4px!important;border:0!important;font-size:14px!important}
+ #rnsSharedList .rnsAccountTable td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:750;opacity:.8;margin-bottom:4px}
+ #rnsSharedList .rnsAccountTable td.rnsAccountActions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #rnsSharedList .rnsAccountActions::before{grid-column:1/-1}
+ #rnsSharedList .rnsAccountActions button{margin:0!important;min-width:0!important;max-width:100%;width:100%;min-height:44px;white-space:normal!important;overflow-wrap:normal;font-size:12px!important}
+ #rnsSharedPanel .rnsSearch{min-width:0;max-width:100%;flex-basis:100%}
+ #tab-admin .manager-admin-filters label,#tab-admin .manager-admin-filters button{min-width:0;max-width:100%}
+ #tab-admin .manager-admin-tabs button{flex:1 1 45%;min-width:0;white-space:normal}
+}

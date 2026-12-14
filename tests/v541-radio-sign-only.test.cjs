@@ -21,7 +21,7 @@ assert.match(schema,/revoke all on public\.manager_radio_config,public\.manager_
 assert.match(schema,/values\(1,false\)/);
 assert.match(activate,/active and unit='ADMIN'/);
 assert.match(activate,/not enabled for update/);
-assert.match(nav,/if\(k==='radio-custody'\)\{root\.open/);
+assert.doesNotMatch(nav,/if\(k==='radio-custody'\)\{root\.open/);assert.match(nav,/managerRadioFrame/);assert.match(nav,/renderRadio\(\)/);
 assert.match(nav,/if\(k==='radio-custody'\)return hasReport\('ereport'\)\|\|\(radioManageUserId===user\(\)\.id&&radioManagePermission\)/);
 new Function(js);
 console.log('PASS standalone Supabase radio, separate route, no Firebase, atomic server-side signing and activation gates');
@@ -51,3 +51,5 @@ assert.match(js,/select\('photo,signature,new_photo'\)/);
 assert.match(html,/id="management"/);
 assert.match(html,/id="permissionSection"/);
 console.log('PASS radio management and single delegated permission regression');
+
+assert.match(html,/id="traceTab"/);assert.match(html,/id="reportPhotoPrint"/);assert.match(js,/reportComplete/);assert.match(js,/link\.download/);assert.match(js,/q\.ilike\('actor_name'/);assert.match(js,/SagsRadioEmbedded/);assert.match(read('rns-admin.css'),/rnsAccountActions/);assert.match(read('rns-admin.js'),/rnsAccountTable/);console.log('PASS embedded radio, trace filters, proof download, complete report and responsive account cards');
