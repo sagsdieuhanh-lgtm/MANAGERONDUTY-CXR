@@ -1,3 +1,7 @@
+## Nhánh nhập nhanh giờ (chưa phát hành)
+
+Chạm ô giờ trên mẫu, nhập HHMM và Tab để tự lưu offline và mở ô giờ tiếp theo; Shift+Tab về ô trước, Enter/tiếp chuyển ô, Xong đóng. Esc hủy ô hiện tại. Bỏ N/A/NIL/gạch chéo khỏi popup giờ; dùng nút riêng ✓ / N/A / ╱ theo nhóm trên thanh công cụ, chỉ điền ô trống phù hợp và có xác nhận. Nhập nhanh timeline cũng chuyển bằng Tab, không tự nhảy khi vừa đủ 4 số. Các thao tác chữ ký, dữ liệu số và quy trình FDS giữ nguyên. Nhánh riêng để tránh xung đột với công việc sửa AUTO FDS.
+
 ## V5.35 – Tối ưu chữ ký và xuất PDF
 
 Ký ARR/DEP/cả hai cập nhật trực tiếp ô chữ ký/họ tên, không dựng lại toàn bộ editor. Cache tối đa 8 ảnh chữ ký PNG đã giải mã trong phiên, giữ nguyên ảnh nguồn và hồ sơ offline, không đổi schema. Canvas trang có ảnh chuẩn bị JPEG .98 sau 350 ms ổn định, dùng lại đúng bitmap khi xuất; thay đổi nội dung/kích thước hủy cache, kiểm tra generation trước trả JPEG. Khi xuất PDF chính, không dựng lại editor giữa bước lưu revision và quay về danh sách. Hiển thị riêng thời gian tạo PDF trước bước chuyển FDS; PDF vẫn được tải trước FDS, luồng hàng đợi/kiểm tra đích giữ nguyên. Không giảm kích thước trang/độ phân giải hay chất lượng ảnh; không tự ký. Kiểm thử ảnh JPEG trùng byte và ký không thay DOM, giữ các test hồi quy. Không cam kết thời gian tuyệt đối nếu chưa đo trên thiết bị thật.
