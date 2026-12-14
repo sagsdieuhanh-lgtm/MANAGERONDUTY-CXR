@@ -10,15 +10,18 @@
  const role=()=>typeof unit==='undefined'?'':unit;
  const user=()=>typeof me==='undefined'?null:me;
  const db=()=>typeof sb==='undefined'?null:sb;
- let radioManagePermission=false,radioManageUserId='';
+ let radioManagePermission=false,radioManageUserId='',radioPermissionGeneration=0;
  function refreshRadioPermission(){
-  const id=user()?.id,client=db();radioManageUserId=id||'';radioManagePermission=false;
-  if(!id||!client?.rpc)return;
-  client.rpc('manager_radio_can_manage').then(({data,error})=>{
-   if(user()?.id!==id)return;
-   radioManagePermission=!error&&data===true;
+  const id=user()?.id,client=db(),generation=++radioPermissionGeneration;radioManageUserId=id||'';radioManagePermission=false;
+  if(!id||!client?.rpc||role()==='RNS_ONLY')return;
+  const apply=allowed=>{
+   if(user()?.id!==id||generation!==radioPermissionGeneration)return;
+   const changed=radioManagePermission!==allowed;radioManagePermission=allowed;
+   if(!changed)return;
    const nav=$('v300Nav');if(nav)nav.innerHTML=navigationHTML();
-  }).catch(()=>{if(user()?.id===id){radioManagePermission=false;const nav=$('v300Nav');if(nav)nav.innerHTML=navigationHTML();}});
+   if(view==='home-dashboard'&&$('v300Page'))renderHome();
+  };
+  client.rpc('manager_radio_can_manage').then(({data,error})=>apply(!error&&data===true)).catch(()=>apply(false));
  }
  const allowed=u=>['DH','ADMIN'].includes(role())||role()===u||(u==='QA_IT'&&['QA','IT'].includes(role()));
  const tagUnit={DH:'Phòng Điều hành',KTS:'Phục vụ sân đỗ',PVHK:'Phục vụ hành khách',KHO:'Kho hàng',QA_IT:'QA / IT'};
