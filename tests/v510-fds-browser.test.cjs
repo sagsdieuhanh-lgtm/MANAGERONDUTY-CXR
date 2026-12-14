@@ -168,14 +168,14 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
    const wrong=await send({op:'claim',id:j.id,heading:h},url),claim=await send({op:'claim',id:j.id,heading:h},url,child);
    return {j,h,bad,opened,wrong,claim,child}
   }
-  const arr=await open(detail),advance=await send({op:'autoUnconfirmed',id:arr.j.id,reason:'no filename'},detail,arr.child);
+  const arr=await open(detail);await send({op:'autoPhase',id:arr.j.id,from:'detail',to:'verify'},detail,arr.child);const wrongProof=await send({op:'autoFinishReceipt',id:arr.j.id,heading:'WRONG',proof:'occupied',filename:''},detail,arr.child);const advance=await send({op:'autoFinishReceipt',id:arr.j.id,heading:arr.h,proof:'occupied',filename:''},detail,arr.child);
   const depURL=base+'DisplayPage.aspx?id=832922',dep=await open(depURL);
   await send({op:'autoPhase',id:dep.j.id,from:'detail',to:'verify'},depURL,dep.child);
   await send({op:'autoVerify',id:dep.j.id,heading:dep.h,filename:dep.j.filename},depURL,dep.child);
   const done=await send({op:'autoNext',id:dep.j.id},depURL,dep.child),summary=await send({op:'autoContext'},base);
-  return {created,arr,dep,advance,done,summary,closed:window.__closed}
+  return {created,arr,dep,advance,done,summary,wrongProof,closed:window.__closed}
  },{source,pdf,manager,base,detail});
- assert.equal(small.created.length,2);assert.ok(small.created.every(x=>x.type==='popup'&&x.width===700&&x.height===700));assert.equal(small.arr.bad.ok,false);assert.equal(small.arr.wrong.ok,false);assert.equal(small.arr.claim.ok,true);assert.equal(small.advance.done,false);assert.equal(small.dep.j.target.kind,'DEP');assert.equal(small.done.done,true);assert.ok(small.closed.includes(small.arr.child)&&small.closed.includes(small.dep.child)&&!small.closed.includes(2));assert.deepEqual(small.summary.summary.results.map(x=>x.state),['submitted','verified']);
+ assert.equal(small.created.length,2);assert.ok(small.created.every(x=>x.type==='popup'&&x.width===700&&x.height===700));assert.equal(small.arr.bad.ok,false);assert.equal(small.wrongProof.ok,false);assert.equal(small.arr.wrong.ok,false);assert.equal(small.arr.claim.ok,true);assert.equal(small.advance.done,false);assert.equal(small.dep.j.target.kind,'DEP');assert.equal(small.done.done,true);assert.ok(small.closed.includes(small.arr.child)&&small.closed.includes(small.dep.child)&&!small.closed.includes(2));assert.deepEqual(small.summary.summary.results.map(x=>x.state),['submitted','verified']);
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];
@@ -210,6 +210,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
    if(m.op==='autoOpenDetail'){location.assign(detail);return {ok:true,opened:true}}if(m.op==='claim'){if(j.state!=='pending')return {ok:false,error:'Duplicate'};j.state='submitted';save('auto-job',j);save('claims',load('claims',0)+1);return {ok:true,base64:pdf,filename:j.filename}}
    if(m.op==='autoReloadReceipt'){if(phase!=='detail'||j.state!=='submitted')return {ok:false,error:'Wrong receipt phase'};save('auto-phase','verify');return {ok:true,navigated:false}}
    if(m.op==='autoVerify'){if(phase!=='verify'||j.state!=='submitted'||m.filename!==j.filename||load('uploaded','')!==m.filename)return {ok:false,error:'Not verified'};j.state='verified';save('auto-job',j);save('warningSeen',m.warning);return {ok:true,job:j}}
+   if(m.op==='autoFinishReceipt'){if(phase!=='verify'||j.state!=='submitted'||m.proof!=='filename'||m.filename!==j.filename||load('uploaded','')!==m.filename)return {ok:false,error:'Not verified'};j.state='verified';save('auto-job',j);save('warningSeen',m.warning);return {ok:true,done:true,results:[]}}
    if(m.op==='autoNext')return {ok:true,done:true};
    if(m.op==='autoStop'){save('stop',m.reason);return {ok:true}}
    return {ok:false,error:'mock unexpected request'}
