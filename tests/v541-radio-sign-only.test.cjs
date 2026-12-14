@@ -25,3 +25,13 @@ assert.match(nav,/if\(k==='radio-custody'\)\{root\.open/);
 assert.match(nav,/if\(k==='radio-custody'\)return \['ADMIN','DH','KHO','KTS','PVHK'\]\.includes\(role\(\)\)/);
 new Function(js);
 console.log('PASS standalone Supabase radio, separate route, no Firebase, atomic server-side signing and activation gates');
+
+const warehouse=read('radio/warehouse.sql');
+assert.match(warehouse,/generate_series\(1,15\)/);
+assert.match(warehouse,/'TBDH01',false union all select 'TBDH02',false/);
+assert.match(warehouse,/create policy radio_devices_admin_inventory/);
+assert.match(warehouse,/holder_id is not null then raise exception/);
+assert.match(warehouse,/alter table public\.manager_radio_stock_events enable row level security/);
+assert.match(js,/client\.rpc\('manager_radio_stock'/);
+assert.match(html,/id="warehouse"/);
+console.log('PASS fixed inventory and admin-only warehouse regression');
