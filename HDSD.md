@@ -1,6 +1,6 @@
-## Nhánh nhập nhanh giờ (chưa phát hành)
+## V5.36 – Nhập giờ bằng Tab, nút điền dấu riêng
 
-Chạm ô giờ trên mẫu, nhập HHMM và Tab để tự lưu offline và mở ô giờ tiếp theo; Shift+Tab về ô trước, Enter/tiếp chuyển ô, Xong đóng. Esc hủy ô hiện tại. Bỏ N/A/NIL/gạch chéo khỏi popup giờ; dùng nút riêng ✓ / N/A / ╱ theo nhóm trên thanh công cụ, chỉ điền ô trống phù hợp và có xác nhận. Nhập nhanh timeline cũng chuyển bằng Tab, không tự nhảy khi vừa đủ 4 số. Các thao tác chữ ký, dữ liệu số và quy trình FDS giữ nguyên. Nhánh riêng để tránh xung đột với công việc sửa AUTO FDS.
+Nhập HHMM, Tab/Enter sang ô giờ tiếp, Shift+Tab về ô trước, Xong đóng; giữ kiểm tra giờ và lưu cục bộ. Nút ✓ / N/A / ╱ riêng theo nhóm, chỉ điền ô trống phù hợp, xác nhận trước khi điền. AUTO FDS giữ V2.0.10. Bộ nhớ offline cập nhật theo phiên bản.
 
 ## V5.35 – Tối ưu chữ ký và xuất PDF
 
