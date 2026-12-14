@@ -219,19 +219,18 @@
   }
   if(!detail&&phase==='replace'&&j.state==='pending'){const u=detailURL(j.replaceAttempt?.url);if(!u)throw targetError('Thiếu trang CR đã xác nhận xóa.');location.assign(u);return}
   if(!detail){
-   if(phase==='mode'){await step('filter');chooseMode(t);await pause(600)}
+   if(phase==='mode'){await step('filter');try{chooseMode(t)}catch(e){throw targetError(e.message)}await pause(600)}
    if(phase==='filter'){
-    const q=await until(fields);const date=q.date.type==='date'?t.serviceDate:A.dateLabel(t.serviceDate);
-    if(q.actual&&listMode()&&listMode()!==t.kind)throw Error('FDS chưa chuyển đúng ARR/DEP.');
+    let q;try{await until(()=>listMode()===t.kind,15000);q=await until(fields)}catch(e){throw targetError('Không xác minh được chế độ '+t.kind+' hoặc bộ lọc: '+e.message)}const date=q.date.type==='date'?t.serviceDate:A.dateLabel(t.serviceDate);
     // The real ASP.NET FlightNo field posts back on change. Set both values without change and use Refresh as a single submit.
     const filter=q.actual?(t.flight.match(/\d{1,5}[A-Z]?$/)?.[0]||t.flight):t.flight;
     setField(q.date,date,!q.actual);setField(q.flight,filter,!q.actual);
-    if(!q.date.isConnected||!q.flight.isConnected||!q.refresh.isConnected||(A.validDate(q.date.value)?q.date.value:A.parseDate(q.date.value))!==t.serviceDate||A.flight(q.flight.value)!==filter)throw Error('Không xác nhận được Date/FlightNo vừa điền.');
+    if(!q.date.isConnected||!q.flight.isConnected||!q.refresh.isConnected||(A.validDate(q.date.value)?q.date.value:A.parseDate(q.date.value))!==t.serviceDate||A.flight(q.flight.value)!==filter)throw targetError('Không xác nhận được Date/FlightNo vừa điền.');
     await step('match');q.refresh.click();
-    if(q.actual){await pause(15000);throw Error('Refresh FDS không tải lại danh sách. Dừng, không dùng bảng cũ.')}
+    if(q.actual){await pause(15000);throw targetError('Refresh FDS không tải lại danh sách. Không dùng bảng cũ.')}
    }
    if(phase!=='match')throw Error('Trang FDS không đúng bước tự động.');
-   const m=await until(()=>findList(t,true));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');if(!control.isConnected||!visible(control)||uploadURL(control,m.replacement)!==q.url)throw Error('Nút Upload đã thay đổi.');await send({op:'autoOpenDetail',id:j.id,url:q.url});return
+   let m;try{m=await until(()=>findList(t,true))}catch(e){throw targetError(e.message)}const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');if(!control.isConnected||!visible(control)||uploadURL(control,m.replacement)!==q.url)throw Error('Nút Upload đã thay đổi.');await send({op:'autoOpenDetail',id:j.id,url:q.url});return
   }
   if(!['detail','verify','replace'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
   let h;try{h=await until(()=>heading(t),5000)}catch{throw targetError('Tiêu đề hồ sơ không khớp '+t.flight+' / '+t.date+'. Không cấp PDF.');}
@@ -257,11 +256,16 @@
     await pause(2500);const a=await send({op:'autoContext'});if(a.job?.id===j.id&&a.phase==='replace')location.reload();return;
    }
    if(!scope||!vacant(scope))throw targetError('Không xác minh được CR trống.');
-   const r=await send({op:'claim',id:j.id,heading:h});
+   // Get the bytes without setting submitted; validate the actual FileList before committing the dispatch intent.
+   const r=await send({op:'prepare',id:j.id,heading:h});
    const bytes=Uint8Array.from(atob(r.base64),c=>c.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],r.filename,{type:'application/pdf'}));
-   const current=crScope();if(heading(t)!==h||current?.input!==scope.input||!vacant(current)||!scope.input.isConnected)throw Error('Trang/CR đã thay đổi sau khi cấp file. Không gửi lại.');
-   // Native form postback should stay in the owned tab; script-generated receipt popups are handled separately by the worker.
-   if(scope.input.form)scope.input.form.target='_self';armWarning(j);scope.input.files=dt.files;scope.input.dispatchEvent(new Event('change',{bubbles:true}));status('AUTO FDS: đã cấp PDF; đang kiểm tra kết quả CR.')
+   const current=crScope();if(heading(t)!==h||current?.input!==scope.input||!vacant(current)||!scope.input.isConnected)throw targetError('Trang/CR đã thay đổi trước khi gửi PDF.');
+   const attached=()=>scope.input.isConnected&&heading(t)===h&&crScope()?.input===scope.input&&scope.input.files?.length===1&&scope.input.files[0].name===r.filename&&scope.input.files[0].size===bytes.length;
+   try{scope.input.files=dt.files;if(!attached())throw Error('FileList không chứa đúng PDF.')}catch(e){try{scope.input.value=''}catch{}throw targetError('Chưa gắn được PDF vào đúng CR: '+e.message)}
+   status('AUTO FDS: đã gắn PDF, đang xác nhận quyền gửi…');
+   try{await send({op:'claim',id:j.id,heading:h,prepared:true})}catch(e){try{if(attached())scope.input.value=''}catch{}throw e}
+   if(!attached())throw Error('CR/FileList thay đổi sau khi ghi nhận ý định gửi. Chưa xác minh; không gửi lại.');
+   if(scope.input.form)scope.input.form.target='_self';armWarning(j);scope.input.dispatchEvent(new Event('change',{bubbles:true}));status('AUTO FDS: đã kích hoạt change của CR; chờ FDS xác minh.')
   }else if(j.state!=='submitted')throw Error('Tác vụ không còn ở trạng thái gửi.');
   // Verify from a fresh server page, even when the initial page displays no filename or uses a renamed receipt.
   if(phase==='detail'){
@@ -282,7 +286,7 @@
  try{await send({op:'autoPopupReceipt',id:a.id,heading:h,filename:proof?a.filename:'',warning:warnings(j)})}catch{status('Tác vụ đã chuyển sang bước khác; không tự gửi lại.')}return}if(!a?.job){clearWarning();if(a?.summary){showBatch(a.summary);return}await render();return}
   try{await autoRun(a)}catch(e){
    // If a claim was persisted before a navigation/error, keep it unverified and allow the distinct remaining destination.
-   try{const current=await send({op:'autoContext'});if(current?.job?.id!==a.job.id)return;if(current?.job?.id===a.job.id){if(current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}if(e.targetOnly&&current.job.state==='pending'&&['match','detail','replace'].includes(current.phase)){showBatch(await send({op:'autoSkip',id:a.job.id,reason:String(e.message||e)}));return}}}catch{}
+   try{const current=await send({op:'autoContext'});if(current?.job?.id!==a.job.id)return;if(current?.job?.id===a.job.id){if(current.job.state==='submitted'&&['detail','verify'].includes(current.phase)){showBatch(await send({op:'autoUnconfirmed',id:a.job.id,reason:String(e.message||e)}));return}if(e.targetOnly&&current.job.state==='pending'&&['mode','filter','match','detail','replace'].includes(current.phase)){showBatch(await send({op:'autoSkip',id:a.job.id,reason:String(e.message||e)}));return}}}catch{}
    status('AUTO FDS DỪNG: '+(e.message||e)+' · Không tự gửi lại.');try{await send({op:'autoStop',id:a.job.id,reason:String(e.message||e)})}catch{}action('MỞ HÀNG ĐỢI THỦ CÔNG',render)
   }
  }
