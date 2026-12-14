@@ -105,7 +105,7 @@ async function autoHandle(m,s,tab){
     if(!verified.ok)throw Error(verified.error);
     return advanceAuto(x,verified.job,{op:'autoNext'});
    }
-   if(m.proof==='occupied'&&m.filename==='')return advanceAuto(x,j,{op:'autoUnconfirmed',reason:'CR đã chuyển sang Download sau khi tải lại đúng hồ sơ; FDS không hiện tên PDF để xác minh chính xác.'+(m.warning?' Cảnh báo FDS: '+String(m.warning).slice(0,250):'')});
+   if(m.proof==='occupied'&&m.filename==='')return advanceAuto(x,j,{op:'autoUnconfirmed',receipt:'occupied',reason:'CR đã chuyển sang Download sau khi tải lại đúng hồ sơ; FDS không hiện tên PDF để xác minh chính xác.'+(m.warning?' Cảnh báo FDS: '+String(m.warning).slice(0,250):'')});
    throw Error('Bằng chứng CR không hợp lệ.');
   }
   if(m.op==='autoVerify'){
@@ -129,7 +129,7 @@ async function advanceAuto(x,j,m){const id=j.id;
     const updated=await mutate(id,k=>k.state==='pending'?{...k,note:'CHƯA UPLOAD: '+String(m.reason||'Không xác minh được hồ sơ').slice(0,420)}:null);if(!updated.ok)throw Error(updated.error);
    }else if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
    await closeReceiptTabs(x,j);
-   const results=[...(x.results||[]),{kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:skipped?'pending':uncertain?'submitted':'verified',note:skipped||uncertain?String(m.reason||'').slice(0,420):String(j.note||'').slice(0,600),regWarning:j.regWarning||''}];
+   const results=[...(x.results||[]),{kind:j.target.kind,flight:j.target.flight,date:j.target.date,state:skipped?'pending':uncertain?'submitted':'verified',receipt:m.receipt==='occupied'?'occupied':(!skipped&&!uncertain?'filename':''),note:skipped||uncertain?String(m.reason||'').slice(0,420):String(j.note||'').slice(0,600),regWarning:j.regWarning||''}];
    let index=x.index+1;
    // Only independently matched, pending destinations may receive a file. Do not re-claim a submitted or verified job.
    while(index<x.ids.length){const next=await get('jobs',x.ids[index]);if(next?.state==='pending')break;if(next)results.push({kind:next.target.kind,flight:next.target.flight,date:next.target.date,state:next.state,regWarning:next.regWarning||''});index++}
@@ -140,7 +140,7 @@ async function advanceAuto(x,j,m){const id=j.id;
     // Close the tracked document window before returning to the list, even if navigation fails.
     try{const p=await chrome.tabs.get(x.popup.tab);if(p.windowId===x.popup.windowId&&x.popup.tab!==dest&&(!p.url||isFds(p.url)))await chrome.tabs.remove(x.popup.tab)}catch(e){console.warn('FDS close popup:',e.message)}
     try{const listTab=await chrome.tabs.get(dest);if(listTab.url===BASE&&chrome.tabs.reload){await chrome.tabs.update(dest,{active:true});await chrome.tabs.reload(dest)}else await chrome.tabs.update(dest,{url:BASE,active:true})}catch(e){
-     if(done){await putAuto(null);return {ok:true,done:true,results,navigated:false,note:'Tab danh sách đã đóng; kiểm tra hàng đợi.'}}
+     if(done){await putAuto(null);try{const resultTab=await chrome.tabs.create({url:'about:blank',active:true});await chrome.storage.session.set({['fds-summary:'+dest]:null,['fds-summary:'+resultTab.id]:{ok:true,done:true,results}});await chrome.tabs.update(resultTab.id,{url:BASE,active:true});return {ok:true,done:true,results,navigated:true}}catch{return {ok:true,done:true,results,navigated:false,note:'Không mở được tab kết quả FDS.'}}}
      const next=await chrome.tabs.create({url:'about:blank',active:true});
      await putAuto({...x,tab:next.id,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
      await chrome.tabs.update(next.id,{url:BASE,active:true});
@@ -231,7 +231,7 @@ async function closeDetail(m,s,tab){
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.12'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.13'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
