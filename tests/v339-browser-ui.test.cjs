@@ -195,15 +195,18 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        console.log('PASS mobile actual routes at '+width+'px: EREPORT, Viber, quick shift, shuttle, RNS, admin, BTGD');
      }
      if(label==='phone'){
-       const matrix=[['DH',['viber-report'],false,['viber-report']],['PVHK',['report','shuttle'],false,['report','shuttle']],['VIEWER',['analysis'],true,['analysis','read-sign']],['VIEWER',[],false,[]],['RNS_ONLY',[],true,['read-sign']]];
-       for(const [role,grants,rns,expected] of matrix){
-         await page.evaluate(({role,grants,rns})=>{unit=role;managerReportPermissions=grants;managerRnsAllowed=rns;document.getElementById('sessionLabel').textContent='QA quyền – '+role;if(role==='RNS_ONLY')window.SagsWorkspaceV300.mountRnsOnly();else window.SagsWorkspaceV300.mount();},{role,grants,rns});
-         const visible=await page.locator('.v407-module').evaluateAll(xs=>xs.map(x=>x.dataset.v300Route));const withRadio=role==='RNS_ONLY'?expected:[...expected];if(['ADMIN','DH','KHO','KTS','PVHK'].includes(role)){const i=withRadio.findIndex(k=>['data-storage','read-sign','admin'].includes(k));withRadio.splice(i<0?withRadio.length:i,0,'radio-custody')}assert.deepEqual(visible,withRadio,role+' home permissions');
+       await page.evaluate(()=>{const original=sb.rpc;window.__radioTestOriginalRpc=original;sb.rpc=function(name,...args){if(name==='manager_radio_can_manage')return Promise.resolve({data:window.__radioTestGrant===true,error:null});return original.call(this,name,...args)}});
+       const matrix=[['DH',['viber-report'],false,false,['viber-report']],['PVHK',['report','shuttle'],false,false,['report','shuttle']],['VIEWER',['analysis'],true,false,['analysis','read-sign']],['VIEWER',['ereport'],false,false,['ereport','radio-custody']],['KTS',['ereport'],false,false,['ereport','radio-custody']],['VIEWER',[],false,true,['radio-custody']],['PVHK',['ereport'],false,true,['ereport','radio-custody']],['VIEWER',[],false,false,[]],['RNS_ONLY',[],true,false,['read-sign']]];
+       for(const [role,grants,rns,manage,expected] of matrix){
+         await page.evaluate(({role,grants,rns,manage})=>{window.__radioTestGrant=manage;unit=role;managerReportPermissions=grants;managerRnsAllowed=rns;document.getElementById('sessionLabel').textContent='QA quyền – '+role;if(role==='RNS_ONLY')window.SagsWorkspaceV300.mountRnsOnly();else window.SagsWorkspaceV300.mount();},{role,grants,rns,manage});
+         await page.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('.v407-module')].map(x=>x.dataset.v300Route))===JSON.stringify(expected),expected);
+         const visible=await page.locator('.v407-module').evaluateAll(xs=>xs.map(x=>x.dataset.v300Route));assert.deepEqual(visible,expected,role+' home permissions');assert.equal(await page.locator('#v300Nav [data-v300-route="radio-custody"]').count(),expected.includes('radio-custody')?1:0);
          assert.equal(await page.locator('#v300Nav [data-v300-route="admin"]').count(),0);
          await page.evaluate(()=>window.SagsWorkspaceV300.go('admin'));assert.equal(await page.locator('.v407-home-page').count(),1,'Denied direct route remains on home');
          assert.ok(await page.locator('#managerAccountOpen').isVisible());assert.ok(!(await page.locator('#signout').isVisible()));
        }
-       console.log('PASS unified home and account menu for isolated grants and RNS-only, denied route stays inaccessible');
+       await page.evaluate(()=>{sb.rpc=window.__radioTestOriginalRpc;delete window.__radioTestOriginalRpc;delete window.__radioTestGrant});
+       console.log('PASS unified home: EREPORT signing, independent radio management, permission removal, and RNS-only');
      }
      const returned=await page.evaluate(()=>{
        me=null;
