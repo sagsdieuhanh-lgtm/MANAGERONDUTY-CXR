@@ -114,7 +114,7 @@ async function advanceAuto(x,j,m){const id=j.id;
     const updated=await mutate(id,k=>k.state==='submitted'?{...k,note:'Đã cấp PDF, chưa xác minh trên FDS. Không tự gửi lại. '+String(m.reason||'').slice(0,260)}:null);
     if(!updated.ok)throw Error(updated.error);
    }else if(skipped){
-    if(j.state!=='pending'||!['match','detail','replace'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
+    if(j.state!=='pending'||!['mode','filter','match','detail','replace'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
     const updated=await mutate(id,k=>k.state==='pending'?{...k,note:'CHƯA UPLOAD: '+String(m.reason||'Không xác minh được hồ sơ').slice(0,420)}:null);if(!updated.ok)throw Error(updated.error);
    }else if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
    await closeReceiptTabs(x,j);
@@ -136,6 +136,18 @@ async function advanceAuto(x,j,m){const id=j.id;
    // Return to list in the owned tab, independent of whichever popup is foreground.
    try{await chrome.tabs.update(x.tab,{url:BASE,active:true});return {ok:true,done:false,results,navigated:true}}catch{return {ok:true,done:false,results,navigated:false}}
 }
+// FDS may close its own document popup before its content script can report a result.
+// The worker owns the next destination; never re-send a claimed ARR and never close the Manager tab.
+chrome.tabs.onRemoved?.addListener(tab=>{void exclusive(async()=>{
+ const x=await getAuto();if(!fresh(x))return;
+ if(x.listTab===tab){await putAuto(null);return}
+ if(x.tab!==tab)return;
+ if(!x.popup||!Number.isInteger(x.listTab)){await putAuto(null);return}
+ const j=await get('jobs',x.ids[x.index]);if(!j){await putAuto(null);return}
+ const op=j.state==='verified'?'autoNext':j.state==='submitted'?'autoUnconfirmed':j.state==='pending'?'autoSkip':null;
+ if(!op){await putAuto(null);return}
+ await advanceAuto(x,j,{op,reason:j.state==='submitted'?'FDS tự đóng popup sau khi chuẩn bị gửi; chưa xác minh CR. Không gửi lại.':'Popup FDS đóng trước khi gửi PDF.'});
+}).catch(e=>console.error('FDS popup recovery:',e.message))});
 const dbOpen=()=>new Promise((resolve,reject)=>{const q=indexedDB.open('sags-fds-queue-v1',1);q.onupgradeneeded=()=>{q.result.createObjectStore('pdfs');q.result.createObjectStore('jobs',{keyPath:'id'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
 async function txRun(stores,mode,fn){const db=await dbOpen();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(stores,mode);let result;fn(tx,x=>result=x);tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Không lưu được hàng đợi'))})}finally{db.close()}}
 const get=(store,id)=>txRun([store],'readonly',(tx,done)=>{const q=tx.objectStore(store).get(id);q.onsuccess=()=>done(q.result)});
@@ -220,14 +232,19 @@ async function handle(m,s){
   await chrome.storage.session.set({['intent:'+tab]:{id:j.id,url,at:Date.now(),replacement}});return {ok:true,url,regWarning,replacement}
  }
  if(m.op==='intent'){const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k];if(!entry||entry.url!==safeURL(s.url)||Date.now()-entry.at>600000)return {ok:true,job:null};return {ok:true,job:await get('jobs',entry.id)}}
- if(m.op==='claim'){
+ if(m.op==='claim'||m.op==='prepare'){
   const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k],j=entry&&await get('jobs',entry.id);const active=await getAuto();if(fresh(active)&&active.tab===tab&&(active.ids[active.index]!==m.id||active.phase!=='detail'))throw Error('Không đúng tác vụ đang cấp PDF.');
   if(!j||j.id!==m.id||entry.url!==safeURL(s.url)||Date.now()-entry.at>600000||!API.matchHeading(j.target,m.heading))throw Error('Không xác minh được trang chi tiết.');
+  if(j.state!=='pending')throw Error('Trạng thái đã thay đổi; không tự gửi lại');
+  const automatic=fresh(active)&&active.tab===tab&&active.ids[active.index]===j.id&&active.phase==='detail';
+  if(m.op==='prepare'&&!automatic)throw Error('Không đúng tác vụ AUTO đang chuẩn bị PDF.');
+  if(m.prepared===true&&(!automatic||entry.preparedAt==null||Date.now()-entry.preparedAt>120000))throw Error('PDF chưa được chuẩn bị trong đúng popup.');
   const blob=await get('pdfs',j.hash);if(!blob)throw Error('PDF không còn trong hàng đợi.');
-  const bytes=new Uint8Array(await blob.arrayBuffer());let b='';for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));const base64=btoa(b);
-  // Atomic claim: after this point do NOT automatically retry, even on navigation or unknown outcome.
-  const result=await mutate(j.id,x=>x.state==='pending'?{...x,state:'submitted',note:'Đã cấp file cho FDS; chờ kiểm tra kết quả. Không tự gửi lại.',submittedAt:new Date().toISOString(),detailURL:entry.url}:null);
-  if(!result.ok)return result;return {ok:true,base64,filename:j.filename}
+  let base64;if(m.op==='prepare'||m.prepared!==true){const bytes=new Uint8Array(await blob.arrayBuffer());let b='';for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));base64=btoa(b)}
+  // Preparation does not claim or mark the file submitted. Only the dispatch-intent claim is atomic.
+  if(m.op==='prepare'){await chrome.storage.session.set({[k]:{...entry,preparedAt:Date.now()}});return {ok:true,base64,filename:j.filename,size:blob.size}}
+  const result=await mutate(j.id,x=>x.state==='pending'?{...x,state:'submitted',note:'Đã ghi nhận ý định gửi PDF vào CR; chưa xác minh FDS nhận file. Không tự gửi lại.',submittedAt:new Date().toISOString(),detailURL:entry.url}:null);
+  if(!result.ok)return result;return {ok:true,...(base64===undefined?{}:{base64}),filename:j.filename}
  }
  if(m.op==='closeDetail')return closeDetail(m,s,tab);
  if(m.op==='verify'){
