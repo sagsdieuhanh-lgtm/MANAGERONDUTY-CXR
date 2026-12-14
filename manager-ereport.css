@@ -327,3 +327,6 @@ html body .er386 .er518-toolbar>.er386-primary,html body #v300Root #v300Page .er
 
 /* Fast time entry: one field, compact dialog; separate bulk actions. */
 .er371-dialog.er-fast-time{width:min(92vw,420px)!important;max-width:420px!important;padding:14px!important}.er-fast-time h3{margin:0 0 6px}.er-fast-time input{font-size:24px!important;font-weight:700;text-align:center;letter-spacing:2px;font-variant-numeric:tabular-nums;margin:4px 0!important}.er-fast-time-hint{display:block;font-size:12px;margin:3px 0}.er-fast-time .er371-row{justify-content:flex-end}.er-fast-bulk{max-width:460px!important}.er-fast-bulk .er371-row{flex-wrap:wrap}
+
+/* Keyboard-first desktop: no separate Next button needed; retain a touch fallback. */
+@media (hover:hover) and (pointer:fine){.er-fast-time .er-fast-next{display:none!important}}
