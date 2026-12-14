@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5340/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5350/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -113,7 +113,7 @@ console.log('PASS V5.0 local transactional autosave, session recovery and bounde
  const x=groupWorkedFlights([{day:'2026-12-13',id:'A',formCode:'fsags421',at:'2026-12-13T17:01:00Z'},{day:'2026-12-13',id:'A',formCode:'fsags423',at:'2026-12-13T17:03:00Z'},{day:'2026-12-14',id:'A',formCode:'fsags421',at:'2026-12-14T01:00:00Z'}]);
  assert.equal(x.length,2);assert.equal(x[0].day,'2026-12-14');assert.equal(x[1].forms.length,2);
  assert.match(js,/if\(pdfRequested&&check\.returnToFlights\)await returnAfterPDF/);assert.match(js,/await localRecord\(sessionKey\(uid\),null\)/);assert.match(js,/returnToFlights:true/);
- console.log('PASS V5.34 history grouped by flight/service date and Vietnam activity day; return after PDF');
+ console.log('PASS V5.35 history grouped by flight/service date and Vietnam activity day; return after PDF');
 }
 
 {const a=js.indexOf(' function rosterPlanSource('),b=js.indexOf(' async function rosterLibrary(',a);const {parseDailyRoster,rosterLabel}=vm.runInNewContext(js.slice(a,b)+';({parseDailyRoster,rosterLabel})');
@@ -147,3 +147,5 @@ assert.doesNotMatch(js,/button\('＋ TẠO CHUYẾN THỦ CÔNG'/);
 assert.match(js,/\['manual','TẠO BIỂU MẪU THỦ CÔNG'\]/);assert.doesNotMatch(js,/\['manual','MANUAL'\]/);
 
 assert.match(js,/VẪN XUẤT PDF/);assert.match(js,/EXPORTED_WITH_WARNINGS/);assert.doesNotMatch(js,/if\(warnings.length&&!reason.value.trim\(\)\)/);
+
+assert.match(js,/function decodeSignature\(src\)/);assert.match(js,/decodedSignatures\.size>8/);assert.match(js,/updateSignatureCell\(cell,fields\[k\]\)/);assert.match(js,/const job=\{flush,jpeg,stop\}/);assert.match(js,/if\(stamp!==generation\)return jpeg\(\)/);assert.match(js,/deferRender:check\.returnToFlights===true/);

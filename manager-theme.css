@@ -1,4 +1,4 @@
-/* Manager unified screen system · V5.34. Reports and form canvas retain original artwork. */
+/* Manager unified screen system · V5.35. Reports and form canvas retain original artwork. */
 @media screen{
 html[data-manager-theme]{--m-bg:#edf3f7;--m-surface:#fff;--m-soft:#f4f8fa;--m-line:#d2e0e7;--m-ink:#15324b;--m-muted:#536b7d;--m-accent:#0c5966;--m-accent-ink:#fff;--m-active:#e1f0f0;--m-active-ink:#075661;--m-nav:#102f43;--m-nav-ink:#e5f0f5;--m-danger:#b42318;--m-warning:#965908;--m-good:#18764f;--m-shadow:0 6px 22px #1332470b;--m-radius:14px;color-scheme:light}
 html[data-manager-theme=dark]{--m-bg:#101b28;--m-surface:#192a39;--m-soft:#213647;--m-line:#344b5d;--m-ink:#edf4f8;--m-muted:#b2c5d3;--m-accent:#147b83;--m-accent-ink:#fff;--m-active:#244b56;--m-active-ink:#b1f4eb;--m-nav:#102332;--m-nav-ink:#dceaf3;--m-danger:#ffaea5;--m-warning:#ffd08b;--m-good:#8ee0b4;--m-shadow:0 6px 22px #0002;color-scheme:dark}
