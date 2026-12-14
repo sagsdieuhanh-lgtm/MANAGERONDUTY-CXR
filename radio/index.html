@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ký nhận bộ đàm · SAGS CXR</title>
+<link rel="stylesheet" href="./app/styles/radio-custody.v1.css">
+<link rel="stylesheet" href="./sign-only.css?v=1">
+</head><body class="radio-sign-only">
+<main class="radio-entry"><header class="radio-entry-head"><a href="../" aria-label="Về MANAGER">← MANAGER</a><span>SAGS · CXR</span></header>
+<section class="radio-entry-card"><h1>Ký nhận bộ đàm</h1><p>Nhận, trả và đổi máy · tài khoản bộ đàm ERP cũ.</p>
+<form id="radioLogin" hidden><label>Tài khoản ERP cũ<input id="radioAccount" autocomplete="username" required></label><label>Mật khẩu<input id="radioPassword" type="password" autocomplete="current-password" required></label><button type="submit" class="radio-entry-primary">ĐĂNG NHẬP</button></form>
+<p id="radioEntryStatus" role="status" aria-live="polite">Đang kiểm tra phiên Firebase…</p><div id="radioEntryActions" hidden><button id="radioOpen" type="button" class="radio-entry-primary">MỞ KÝ NHẬN</button><button id="radioLogout" type="button">Đăng xuất tài khoản bộ đàm</button></div>
+<noscript>Cần bật JavaScript để ký nhận trên Firebase.</noscript></section></main>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="./firebase-config.js"></script><script src="./app/modules/radio-custody.v1.js"></script><script src="./sign-only.js?v=1"></script>
+</body></html>
