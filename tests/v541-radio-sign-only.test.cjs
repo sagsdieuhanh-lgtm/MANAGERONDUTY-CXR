@@ -22,7 +22,7 @@ assert.match(schema,/values\(1,false\)/);
 assert.match(activate,/active and unit='ADMIN'/);
 assert.match(activate,/not enabled for update/);
 assert.match(nav,/if\(k==='radio-custody'\)\{root\.open/);
-assert.match(nav,/if\(k==='radio-custody'\)return \['ADMIN','DH','KHO','KTS','PVHK'\]\.includes\(role\(\)\)/);
+assert.match(nav,/if\(k==='radio-custody'\)return hasReport\('ereport'\)\|\|\(radioManageUserId===user\(\)\.id&&radioManagePermission\)/);
 new Function(js);
 console.log('PASS standalone Supabase radio, separate route, no Firebase, atomic server-side signing and activation gates');
 
