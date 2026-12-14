@@ -210,7 +210,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          window.__radioFixtureCalls=queryCalls;
          window.print=()=>{window.__radioPrinted={images:document.querySelectorAll('.report-photo-pages img').length,photos:document.body.classList.contains('print-radio-photos')}};
        };
-       await context.route('**/radio/sign-only.js?**',route=>route.fulfill({status:200,contentType:'text/javascript',body:'('+radioFixture.toString()+')();\\n'+fs.readFileSync(path.join(root,'radio/sign-only.js'),'utf8')}));
+       await context.route('**/radio/sign-only.js?**',route=>route.fulfill({status:200,contentType:'text/javascript',body:'('+radioFixture.toString()+')();\n'+fs.readFileSync(path.join(root,'radio/sign-only.js'),'utf8')}));
        const pageCount=context.pages().length;
        await page.evaluate(()=>window.SagsWorkspaceV300.go('radio-custody'));
        await page.locator('#managerRadioFrame').waitFor();
