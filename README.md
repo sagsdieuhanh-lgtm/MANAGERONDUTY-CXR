@@ -1,3 +1,7 @@
+## V5.36 – Nhập giờ bằng Tab, nút điền dấu riêng
+
+Nhập HHMM, Tab/Enter sang ô giờ tiếp, Shift+Tab về ô trước, Xong đóng; giữ kiểm tra giờ và lưu cục bộ. Nút ✓ / N/A / ╱ riêng theo nhóm, chỉ điền ô trống phù hợp, xác nhận trước khi điền. AUTO FDS giữ V2.0.10. Bộ nhớ offline cập nhật theo phiên bản.
+
 ## V5.35 – Tối ưu chữ ký và xuất PDF
 
 Ký ARR/DEP/cả hai cập nhật trực tiếp ô chữ ký/họ tên, không dựng lại toàn bộ editor. Cache tối đa 8 ảnh chữ ký PNG đã giải mã trong phiên, giữ nguyên ảnh nguồn và hồ sơ offline, không đổi schema. Canvas trang có ảnh chuẩn bị JPEG .98 sau 350 ms ổn định, dùng lại đúng bitmap khi xuất; thay đổi nội dung/kích thước hủy cache, kiểm tra generation trước trả JPEG. Khi xuất PDF chính, không dựng lại editor giữa bước lưu revision và quay về danh sách. Hiển thị riêng thời gian tạo PDF trước bước chuyển FDS; PDF vẫn được tải trước FDS, luồng hàng đợi/kiểm tra đích giữ nguyên. Không giảm kích thước trang/độ phân giải hay chất lượng ảnh; không tự ký. Kiểm thử ảnh JPEG trùng byte và ký không thay DOM, giữ các test hồi quy. Không cam kết thời gian tuyệt đối nếu chưa đo trên thiết bị thật.
