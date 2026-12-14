@@ -149,8 +149,9 @@
      mounted=true;
      $('day')?.addEventListener('change',()=>{managerRememberDate();draftReset();refresh()});
    }
-   $('v300Nav').innerHTML=navigationHTML();
+   // Clear the previous account's delegated radio grant before building either navigation surface.
    refreshRadioPermission();
+   $('v300Nav').innerHTML=navigationHTML();
    // Restore the full-width workspace on every login, not only initial mount.
    document.body.classList.add('v300-ready');
    root.SagsFestiveThemeV337?.refresh?.();
