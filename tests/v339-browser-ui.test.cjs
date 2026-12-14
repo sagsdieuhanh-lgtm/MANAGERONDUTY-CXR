@@ -158,7 +158,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        problems.push('Application outer layout still constrained by 1680px cap: '+JSON.stringify(simulated.outer));
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
      if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');
-     assert.equal(await page.locator('.v407-module').count(),9,'ADMIN sees nine available modules');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');assert.equal(await page.locator('#managerThemeToggle').getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('sags-manager-theme-v1')),'dark');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'light');
+     assert.equal(await page.locator('.v407-module').count(),10,'ADMIN sees ten available modules');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');assert.equal(await page.locator('#managerThemeToggle').getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('sags-manager-theme-v1')),'dark');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'light');
      assert.equal(await page.locator('#managerAccountDialog').isVisible(),false,'Account actions stay closed');
      assert.equal(await page.locator('#signout').isVisible(),false,'Logout does not occupy header');
      assert.equal(await page.locator('#managerSecurity').isVisible(),false,'Passkey does not occupy header');
@@ -198,7 +198,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        const matrix=[['DH',['viber-report'],false,['viber-report']],['PVHK',['report','shuttle'],false,['report','shuttle']],['VIEWER',['analysis'],true,['analysis','read-sign']],['VIEWER',[],false,[]],['RNS_ONLY',[],true,['read-sign']]];
        for(const [role,grants,rns,expected] of matrix){
          await page.evaluate(({role,grants,rns})=>{unit=role;managerReportPermissions=grants;managerRnsAllowed=rns;document.getElementById('sessionLabel').textContent='QA quyền – '+role;if(role==='RNS_ONLY')window.SagsWorkspaceV300.mountRnsOnly();else window.SagsWorkspaceV300.mount();},{role,grants,rns});
-         const visible=await page.locator('.v407-module').evaluateAll(xs=>xs.map(x=>x.dataset.v300Route));assert.deepEqual(visible,expected,role+' home permissions');
+         const visible=await page.locator('.v407-module').evaluateAll(xs=>xs.map(x=>x.dataset.v300Route));const withRadio=role==='RNS_ONLY'?expected:[...expected];if(role!=='RNS_ONLY'){const i=withRadio.findIndex(k=>['data-storage','read-sign','admin'].includes(k));withRadio.splice(i<0?withRadio.length:i,0,'radio-custody')}assert.deepEqual(visible,withRadio,role+' home permissions');
          assert.equal(await page.locator('#v300Nav [data-v300-route="admin"]').count(),0);
          await page.evaluate(()=>window.SagsWorkspaceV300.go('admin'));assert.equal(await page.locator('.v407-home-page').count(),1,'Denied direct route remains on home');
          assert.ok(await page.locator('#managerAccountOpen').isVisible());assert.ok(!(await page.locator('#signout').isVisible()));
