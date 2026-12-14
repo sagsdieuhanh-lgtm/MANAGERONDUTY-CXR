@@ -139,7 +139,7 @@ async function advanceAuto(x,j,m){const id=j.id;
     await putAuto(done?null:{...x,tab:dest,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
     // Close the tracked document window before returning to the list, even if navigation fails.
     try{const p=await chrome.tabs.get(x.popup.tab);if(p.windowId===x.popup.windowId&&x.popup.tab!==dest&&(!p.url||isFds(p.url)))await chrome.tabs.remove(x.popup.tab)}catch(e){console.warn('FDS close popup:',e.message)}
-    try{const listTab=await chrome.tabs.get(dest);await chrome.tabs.update(dest,{url:BASE,active:true});if(listTab.url===BASE&&chrome.tabs.reload)await chrome.tabs.reload(dest)}catch(e){
+    try{const listTab=await chrome.tabs.get(dest);if(listTab.url===BASE&&chrome.tabs.reload){await chrome.tabs.update(dest,{active:true});await chrome.tabs.reload(dest)}else await chrome.tabs.update(dest,{url:BASE,active:true})}catch(e){
      if(done){await putAuto(null);return {ok:true,done:true,results,navigated:false,note:'Tab danh sách đã đóng; kiểm tra hàng đợi.'}}
      const next=await chrome.tabs.create({url:'about:blank',active:true});
      await putAuto({...x,tab:next.id,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
@@ -231,7 +231,7 @@ async function closeDetail(m,s,tab){
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.11'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.12'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
