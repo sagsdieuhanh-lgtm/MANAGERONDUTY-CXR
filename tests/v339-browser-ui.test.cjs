@@ -242,7 +242,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          const account={id:'synthetic-account',email:'very-long-synthetic-account@example.invalid',display_name:'Nguyễn Văn Test',email_confirmed:true,radar_unit:'PVHK',radar_active:true,rns_active:false,report_permissions:['ereport']};
          Object.defineProperty(sb,'functions',{configurable:true,value:{invoke:async()=>({data:{success:true,users:[account]},error:null})}});
          sb.rpc=function(name,...args){if(name==='manager_radio_permission_list')return Promise.resolve({data:[{user_id:account.id,granted:false}],error:null});return oldRpc.call(this,name,...args)};
-         try{window.SagsWorkspaceV300.go('admin');await window.RnsRadarAdmin.loadShared();}
+         // Apply the same role guard as a real ADMIN login; never remove the production CSS guard.
+         try{window.SagsRoleAccessV225.apply();window.SagsWorkspaceV300.go('admin');await window.RnsRadarAdmin.loadShared();}
          finally{sb.rpc=oldRpc;if(descriptor)Object.defineProperty(sb,'functions',descriptor);else delete sb.functions}
        });
        await page.waitForFunction(()=>document.querySelector('.v300-main')?.dataset.v380View==='admin');
