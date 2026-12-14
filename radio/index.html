@@ -1,15 +1,13 @@
-<!doctype html>
-<html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Ký nhận bộ đàm · SAGS CXR</title>
-<link rel="stylesheet" href="./app/styles/radio-custody.v1.css">
-<link rel="stylesheet" href="./sign-only.css?v=1">
-</head><body class="radio-sign-only">
-<main class="radio-entry"><header class="radio-entry-head"><a href="../" aria-label="Về MANAGER">← MANAGER</a><span>SAGS · CXR</span></header>
-<section class="radio-entry-card"><h1>Ký nhận bộ đàm</h1><p>Nhận, trả và đổi máy · tài khoản bộ đàm ERP cũ.</p>
-<form id="radioLogin" hidden><label>Tài khoản ERP cũ<input id="radioAccount" autocomplete="username" required></label><label>Mật khẩu<input id="radioPassword" type="password" autocomplete="current-password" required></label><button type="submit" class="radio-entry-primary">ĐĂNG NHẬP</button></form>
-<p id="radioEntryStatus" role="status" aria-live="polite">Đang kiểm tra phiên Firebase…</p><div id="radioEntryActions" hidden><button id="radioOpen" type="button" class="radio-entry-primary">MỞ KÝ NHẬN</button><button id="radioLogout" type="button">Đăng xuất tài khoản bộ đàm</button></div>
-<noscript>Cần bật JavaScript để ký nhận trên Firebase.</noscript></section></main>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="./firebase-config.js"></script><script src="./app/modules/radio-custody.v1.js"></script><script src="./sign-only.js?v=1"></script>
-</body></html>
+<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#12354b"><title>Ký nhận bộ đàm · SAGS CXR</title><link rel="stylesheet" href="./sign-only.css?v=2"></head><body>
+<main class="shell"><header class="top"><a href="../" class="back">‹ MANAGER</a><span class="brand">SAGS · CXR</span></header>
+<section class="hero"><div><div class="eyebrow">ĐIỀU HÀNH KHAI THÁC</div><h1>Ký nhận bộ đàm</h1><p id="account">Đang xác thực tài khoản…</p></div><button id="refresh" type="button" class="secondary" aria-label="Làm mới danh sách">↻ Làm mới</button></section>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="setup" class="card" hidden><h2>Khởi tạo một lần</h2><p>Đối soát và nhập mã các máy thực tế đang còn trống. Chỉ mở hệ thống sau khi mọi lượt giữ máy trên hệ thống cũ đã kết thúc và ngừng ký tại đó.</p><label>Mã máy (cách nhau bằng dấu phẩy hoặc xuống dòng)<textarea id="codes" rows="4" placeholder="DH01, DH02, …"></textarea></label><label class="check"><input id="reconciled" type="checkbox"> Tôi xác nhận tất cả mã máy trên đã được bàn giao, còn trống và không còn lượt ký trên hệ thống cũ.</label><button id="activate" class="primary" type="button">XÁC NHẬN MỞ KÝ NHẬN</button></section>
+<section id="work" hidden><div class="stats"><article><span>Máy còn trống</span><strong id="freeCount">—</strong></article><article><span>Tôi đang giữ</span><strong id="heldCount">—</strong></article></div><h2 id="listTitle">Chọn bộ đàm</h2><div id="devices" class="devices"></div></section>
+</main>
+<dialog id="sign"><form id="signForm"><header class="dialog-head"><h2 id="signTitle">Ký nhận</h2><button id="cancel" type="button" class="secondary" aria-label="Đóng">✕</button></header><label id="shiftWrap">Ca trực<select id="shift" required><option value="">Chọn ca</option><option value="AM">Ca sáng</option><option value="PM">Ca tối</option></select></label><label id="swapWrap" hidden>Máy nhận thay thế<select id="newCode"></select></label>
+<div id="photoRows"></div><label>Chữ ký xác nhận</label><canvas id="signature" width="720" height="240" aria-label="Khu vực ký tên"></canvas><button id="clear" type="button" class="secondary small">Xóa chữ ký</button>
+<label>Ghi chú (nếu có)<textarea id="note" rows="2" maxlength="500"></textarea></label><p id="signStatus" role="status" aria-live="polite"></p><button id="submit" class="primary" type="submit">XÁC NHẬN KÝ</button></form></dialog>
+<dialog id="camera"><header class="dialog-head"><h2>Chụp ảnh bộ đàm</h2><button id="cameraClose" type="button" class="secondary">Đóng</button></header><video id="video" autoplay playsinline muted></video><button id="snap" class="primary" type="button">CHỤP ẢNH</button></dialog>
+<dialog id="done"><div class="successMark">✓</div><h2>ĐÃ KÝ THÀNH CÔNG</h2><p id="receipt"></p><button id="ack" type="button" class="primary">ĐÃ BIẾT</button></dialog>
+<script src="../vendor/supabase.js"></script><script src="./sign-only.js?v=2"></script></body></html>
