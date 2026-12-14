@@ -1,3 +1,7 @@
+## V5.37 – AUTO FDS V2.0.11: đóng ARR và chuyển DEP khi CR có Download
+
+Sau khi FDS tải lại đúng hồ sơ, nếu CR hiện Download và nút xóa CR đã nhận diện, không chờ tên PDF vô thời hạn; ghi nhận CR có tài liệu nhưng chưa xác minh chính xác tên PDF, đóng đúng popup 700 × 700 và tiếp tục đầu chuyến còn lại. Nếu tên PDF khớp thì ghi nhận đã xác minh. Worker hoàn tất và chuyển đích trong cùng luồng; khôi phục khi popup tự đóng, không gửi lại PDF đã cấp. Không tự xóa CR có sẵn. Cập nhật tiện ích V2.0.11, giữ nguyên nhập giờ Tab và chức năng khác. Chưa nghiệm thu FDS thật cho bản mới.
+
 ## V5.36 – Nhập giờ bằng Tab, nút điền dấu riêng
 
 Nhập HHMM, Tab/Enter sang ô giờ tiếp, Shift+Tab về ô trước, Xong đóng; giữ kiểm tra giờ và lưu cục bộ. Nút ✓ / N/A / ╱ riêng theo nhóm, chỉ điền ô trống phù hợp, xác nhận trước khi điền. AUTO FDS giữ V2.0.10. Bộ nhớ offline cập nhật theo phiên bản.
