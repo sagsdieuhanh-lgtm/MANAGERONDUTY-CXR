@@ -1,0 +1,8 @@
+{
+ "manifest_version":3,"name":"SAGS · Nhật ký FDS (chỉ quan sát)","version":"0.1.0",
+ "permissions":["storage","webRequest"],
+ "host_permissions":["https://web.sagscxr.vn/*"],
+ "action":{"default_popup":"panel.html"},
+ "background":{"service_worker":"worker.js"},
+ "content_scripts":[{"matches":["https://web.sagscxr.vn/FDS/FileDoc/*"],"js":["observe.js"],"run_at":"document_start"}]
+}
