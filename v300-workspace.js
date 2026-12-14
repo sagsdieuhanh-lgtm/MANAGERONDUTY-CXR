@@ -10,6 +10,16 @@
  const role=()=>typeof unit==='undefined'?'':unit;
  const user=()=>typeof me==='undefined'?null:me;
  const db=()=>typeof sb==='undefined'?null:sb;
+ let radioManagePermission=false,radioManageUserId='';
+ function refreshRadioPermission(){
+  const id=user()?.id,client=db();radioManageUserId=id||'';radioManagePermission=false;
+  if(!id||!client?.rpc)return;
+  client.rpc('manager_radio_can_manage').then(({data,error})=>{
+   if(user()?.id!==id)return;
+   radioManagePermission=!error&&data===true;
+   const nav=$('v300Nav');if(nav)nav.innerHTML=navigationHTML();
+  }).catch(()=>{if(user()?.id===id){radioManagePermission=false;const nav=$('v300Nav');if(nav)nav.innerHTML=navigationHTML();}});
+ }
  const allowed=u=>['DH','ADMIN'].includes(role())||role()===u||(u==='QA_IT'&&['QA','IT'].includes(role()));
  const tagUnit={DH:'Phòng Điều hành',KTS:'Phục vụ sân đỗ',PVHK:'Phục vụ hành khách',KHO:'Kho hàng',QA_IT:'QA / IT'};
  const staffRoles={
@@ -77,7 +87,7 @@
    if(role()==='RNS_ONLY')return !!user()&&k==='read-sign';
    if(!user())return false;
    if(k==='no-access')return true;
-   if(k==='radio-custody')return ['ADMIN','DH','KHO','KTS','PVHK'].includes(role()); // Existing Manager account; database enforces active membership.
+   if(k==='radio-custody')return hasReport('ereport')||(radioManageUserId===user().id&&radioManagePermission);
    if(k==='admin')return role()==='ADMIN';
    if(k==='read-sign')return typeof managerRnsAllowed==='undefined'||managerRnsAllowed==null?true:managerRnsAllowed===true;
    if(['report','analysis','shuttle','ereport','data-storage','quick-shift-report','viber-report'].includes(k))return hasReport(k);
@@ -137,6 +147,7 @@
      $('day')?.addEventListener('change',()=>{managerRememberDate();draftReset();refresh()});
    }
    $('v300Nav').innerHTML=navigationHTML();
+   refreshRadioPermission();
    // Restore the full-width workspace on every login, not only initial mount.
    document.body.classList.add('v300-ready');
    root.SagsFestiveThemeV337?.refresh?.();
