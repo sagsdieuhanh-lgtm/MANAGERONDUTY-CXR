@@ -34,9 +34,11 @@ jobs:
         run: node tests/v378-cors-live.cjs
       - name: Browser smoke test — Chrome desktop/tablet/mobile (isolated, no live DB)
         run: |
-          npm install --no-save --ignore-scripts --no-audit --no-fund --package-lock=false playwright-core@1.55.0 @supabase/supabase-js@2.105.0
+          npm install --no-save --ignore-scripts --no-audit --no-fund --package-lock=false playwright-core@1.55.0 @supabase/supabase-js@2.105.0 qrcode-generator@1.4.4 jsqr@1.4.0
           mkdir -p vendor
           cp node_modules/@supabase/supabase-js/dist/umd/supabase.js vendor/supabase.js
+          cp node_modules/qrcode-generator/qrcode.js vendor/ereport-qrcode.js
+          cp node_modules/jsqr/dist/jsQR.js vendor/ereport-jsqr.js
           test -s vendor/supabase.js
           node -e 'const {createClient}=require("@supabase/supabase-js");const c=createClient("https://example.supabase.co","test-key",{auth:{persistSession:false,autoRefreshToken:false,experimental:{passkey:true}}});if(typeof c.auth.signInWithPasskey!=="function"||typeof c.auth.registerPasskey!=="function"||typeof c.auth.passkey.list!=="function")process.exit(1)'
           cp vendor/supabase.js supabase-auth-fallback.js
@@ -61,7 +63,7 @@ jobs:
           cp assets/logo-sags.png assets/shuttle-29.webp assets/shuttle-45.webp _site/assets/
           cp assets/holiday/*.webp _site/assets/holiday/
           cp assets/branding/logo.png assets/branding/apron-night-v6494.webp _site/assets/branding/
-          cp vendor/supabase.js _site/vendor/
+          cp vendor/supabase.js vendor/ereport-qrcode.js vendor/ereport-jsqr.js _site/vendor/
           cp -r forms _site/forms
           cp -r ereport-offline _site/ereport-offline
           mkdir -p _site/radio
