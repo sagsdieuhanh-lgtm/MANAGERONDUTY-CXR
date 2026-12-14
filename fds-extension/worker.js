@@ -114,7 +114,7 @@ async function advanceAuto(x,j,m){const id=j.id;
     const updated=await mutate(id,k=>k.state==='submitted'?{...k,note:'Đã cấp PDF, chưa xác minh trên FDS. Không tự gửi lại. '+String(m.reason||'').slice(0,260)}:null);
     if(!updated.ok)throw Error(updated.error);
    }else if(skipped){
-    if(j.state!=='pending'||!['mode','filter','match','detail','replace'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
+    if(j.state!=='pending'||!['filter','match','detail','replace'].includes(x.phase))throw Error('Không được bỏ qua ngoài bước đối chiếu.');
     const updated=await mutate(id,k=>k.state==='pending'?{...k,note:'CHƯA UPLOAD: '+String(m.reason||'Không xác minh được hồ sơ').slice(0,420)}:null);if(!updated.ok)throw Error(updated.error);
    }else if(j.state!=='verified')throw Error('Chưa xác minh đích hiện tại.');
    await closeReceiptTabs(x,j);
@@ -124,15 +124,20 @@ async function advanceAuto(x,j,m){const id=j.id;
    while(index<x.ids.length){const next=await get('jobs',x.ids[index]);if(next?.state==='pending')break;if(next)results.push({kind:next.target.kind,flight:next.target.flight,date:next.target.date,state:next.state,regWarning:next.regWarning||''});index++}
    if(x.popup&&Number.isInteger(x.listTab)){
     const dest=x.listTab,done=index>=x.ids.length;
+    const listTab=await chrome.tabs.get(dest).catch(()=>null);
+    if(!listTab||!isListURL(listTab.url)){
+     await putAuto(null);
+     return {ok:true,done:true,results,navigated:false,note:'Tab danh sách không còn ở FDS. Đã dừng.'};
+    }
     await chrome.storage.session.set({['intent:'+x.tab]:null,['intent:'+dest]:null,...(done?{['fds-summary:'+dest]:{ok:true,done:true,results}}:{})});
-    await putAuto(done?null:{...x,tab:dest,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
+    await putAuto(done?null:{...x,tab:dest,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false,closeChecked:false});
     try{await chrome.tabs.update(dest,{url:BASE,active:true})}catch(e){await putAuto(null);return {ok:true,done:true,results,navigated:false,note:'Tab danh sách đã đóng; kiểm tra hàng đợi.'}}
     try{const p=await chrome.tabs.get(x.popup.tab);if(p.windowId===x.popup.windowId&&(safeURL(p.url)===x.popup.url||isListURL(p.url)))await chrome.tabs.remove(x.popup.tab)}catch{}
     return {ok:true,done,results,navigated:true}
    }
    if(index>=x.ids.length){await chrome.storage.session.set({['intent:'+x.tab]:null});await putAuto(null);return {ok:true,done:true,results}}
    await chrome.storage.session.set({['intent:'+x.tab]:null});
-   await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
+   await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false,closeChecked:false});
    // Return to list in the owned tab, independent of whichever popup is foreground.
    try{await chrome.tabs.update(x.tab,{url:BASE,active:true});return {ok:true,done:false,results,navigated:true}}catch{return {ok:true,done:false,results,navigated:false}}
 }
@@ -144,6 +149,24 @@ chrome.tabs.onRemoved?.addListener(tab=>{void exclusive(async()=>{
  if(x.tab!==tab)return;
  if(!x.popup||!Number.isInteger(x.listTab)){await putAuto(null);return}
  const j=await get('jobs',x.ids[x.index]);if(!j){await putAuto(null);return}
+ // An unload can race the POST response. Open only the saved detail for a
+ // read-only receipt check. Never transfer the upload intent to this tab.
+ if(j.state==='submitted'&&!x.closeChecked&&safeURL(j.detailURL)&&j.detailURL===x.popup.url){
+  let child;
+  try{
+   const win=await chrome.windows.create({url:'about:blank',type:'popup',width:700,height:700,focused:false});
+   child=win.tabs?.[0]?.id;
+   if(!Number.isInteger(child)||child===x.listTab||child===tab)throw Error('Popup không hợp lệ');
+   await chrome.storage.session.set({['intent:'+tab]:null});
+   await putAuto({...x,tab:child,popup:{tab:child,windowId:win.id,url:j.detailURL},
+    closeChecked:true,phase:'verify',at:Date.now()});
+   await chrome.tabs.update(child,{url:j.detailURL});
+   return;
+  }catch(e){
+   await putAuto(x);
+   if(Number.isInteger(child)&&child!==x.listTab&&child!==tab)await chrome.tabs.remove(child).catch(()=>{});
+  }
+ }
  const op=j.state==='verified'?'autoNext':j.state==='submitted'?'autoUnconfirmed':j.state==='pending'?'autoSkip':null;
  if(!op){await putAuto(null);return}
  await advanceAuto(x,j,{op,reason:j.state==='submitted'?'FDS tự đóng popup sau khi chuẩn bị gửi; chưa xác minh CR. Không gửi lại.':'Popup FDS đóng trước khi gửi PDF.'});
@@ -156,13 +179,29 @@ async function mutate(id,fn){return txRun(['jobs'],'readwrite',(tx,done)=>{const
 const safeURL=s=>{try{const u=new URL(s);return u.origin==='https://web.sagscxr.vn'&&u.pathname.toLowerCase()==='/fds/filedoc/displaypage.aspx'&&/^\d+$/.test(u.searchParams.get('id')||'')&&[...u.searchParams.keys()].length===1&&!u.hash?u.href:null}catch{return null}};
 const isManager=s=>{try{const u=new URL(s);return u.origin==='https://sagsdieuhanh-lgtm.github.io'&&u.pathname.startsWith('/MANAGERONDUTY-CXR/')}catch{return false}};
 const isFds=s=>{try{const u=new URL(s);return u.origin==='https://web.sagscxr.vn'&&u.pathname.toLowerCase().startsWith('/fds/filedoc/')}catch{return false}};
+function sameDocument(k,j){
+ return k.hash===j.hash&&k.target.kind===j.target.kind&&k.target.flight===j.target.flight&&
+  k.target.date===j.target.date&&k.target.route===j.target.route;
+}
 async function enqueue(p){
  if(!p||typeof p.base64!=='string'||p.base64.length>Math.ceil(MAX/3)*4+4||typeof p.filename!=='string'||!p.filename.toLowerCase().endsWith('.pdf')||p.filename.length>220)throw Error('PDF không hợp lệ hoặc quá 24 MB');
  const bytes=Uint8Array.from(atob(p.base64),c=>c.charCodeAt(0));if(bytes.length>MAX||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-')throw Error('Không phải PDF hợp lệ');
  const targets=API.targets(p.flight);if(!targets.length)throw Error('Chưa có số hiệu ARR/DEP');
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
  const jobs=targets.map(t=>({id:[hash,t.kind,t.flight,t.date,t.serviceDate,t.route,t.reg,p.filename].join('|'),hash,filename:p.filename,form:String(p.form||'').slice(0,80),target:t,state:t.ready?'pending':'blocked',note:t.reason||'',at:new Date().toISOString()}));
- const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const resolved=[];jobs.forEach((j,i)=>{const q=js.get(j.id);q.onsuccess=()=>{const accept=old=>{const row=old||j;if(!old)js.put(j);resolved[i]=row};if(q.result){accept(q.result);return}const legacy=js.get(j.id.slice(0,-j.filename.length-1));legacy.onsuccess=()=>accept(legacy.result?.filename===j.filename?legacy.result:null)}});done(resolved)});
+ const result=await txRun(['pdfs','jobs'],'readwrite',(tx,done)=>{const ps=tx.objectStore('pdfs'),js=tx.objectStore('jobs');ps.put(new Blob([bytes],{type:'application/pdf'}),hash);const resolved=[];
+ // Same PDF and FDS leg, even if Manager changed the filename or registration.
+ // Read and insert in one IndexedDB transaction to serialize concurrent exports.
+ const prior=js.getAll();
+ prior.onsuccess=()=>{
+  for(const j of jobs){
+   const matches=prior.result.filter(k=>sameDocument(k,j));
+   const old=matches.find(k=>['submitted','verified'].includes(k.state))||matches.find(k=>k.id===j.id);
+   if(!old)js.put(j);
+   resolved.push(old||j);
+  }
+ };
+ done(resolved)});
  let auto={started:false};if(p.auto===true){try{auto=await autoStart(result.filter(j=>j.state==='pending').map(j=>j.id))}catch(e){auto={started:false,note:'Không khởi động FDS: '+e.message}}}return {ok:true,count:jobs.length,targets:await Promise.all(result.map(async j=>{const stored=await get('jobs',j.id)||j;return {kind:stored.target.kind,flight:stored.target.flight,date:stored.target.date,state:stored.state,note:stored.note,regWarning:stored.regWarning||stored.target.regWarning||''}})),hash,auto}
 }
 
@@ -243,6 +282,9 @@ async function handle(m,s){
   let base64;if(m.op==='prepare'||m.prepared!==true){const bytes=new Uint8Array(await blob.arrayBuffer());let b='';for(let i=0;i<bytes.length;i+=8192)b+=String.fromCharCode(...bytes.subarray(i,i+8192));base64=btoa(b)}
   // Preparation does not claim or mark the file submitted. Only the dispatch-intent claim is atomic.
   if(m.op==='prepare'){await chrome.storage.session.set({[k]:{...entry,preparedAt:Date.now()}});return {ok:true,base64,filename:j.filename,size:blob.size}}
+  // Claims are serialized, including jobs queued under different filenames before either claim.
+  const duplicate=(await list()).some(k=>sameDocument(k,j)&&['submitted','verified'].includes(k.state));
+  if(duplicate)throw Error('PDF này đã được cấp cho cùng chuyến. Không gửi lại.');
   const result=await mutate(j.id,x=>x.state==='pending'?{...x,state:'submitted',note:'Đã ghi nhận ý định gửi PDF vào CR; chưa xác minh FDS nhận file. Không tự gửi lại.',submittedAt:new Date().toISOString(),detailURL:entry.url}:null);
   if(!result.ok)return result;return {ok:true,...(base64===undefined?{}:{base64}),filename:j.filename}
  })

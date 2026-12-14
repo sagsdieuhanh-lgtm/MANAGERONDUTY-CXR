@@ -120,7 +120,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  assert.equal(skipped.pre.ok,false);assert.equal(skipped.wrong.ok,false);assert.equal(skipped.advance.done,false);assert.equal(skipped.review.ok,true);assert.match(skipped.review.regWarning,/HL8379.*VNA677/);assert.equal(skipped.early.ok,false);assert.equal(skipped.claim.ok,true);assert.deepEqual(skipped.done.results.map(x=>[x.kind,x.state]),[['ARR','pending'],['DEP','verified']]);assert.match(skipped.done.results[1].regWarning,/HL8379.*VNA677/);
  const replacement=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
-  const payload={base64:pdf,filename:'42.1_TEST_V2.pdf',flight:source,form:'42.1',auto:true};
+  const payload={base64:btoa(atob(pdf)+'%REVISION'),filename:'42.1_TEST_V2.pdf',flight:source,form:'42.1',auto:true};
   const result=await send({op:'enqueue',payload},manager,1);
   const arr=(await send({op:'autoContext'},base)).job,h=arr.target.flight+' / '+window.SagsFdsV51.dateLabel(arr.target.date);
   await send({op:'autoPhase',id:arr.id,from:'mode',to:'filter'},base);await send({op:'autoPhase',id:arr.id,from:'filter',to:'match'},base);
@@ -156,7 +156,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  // Owned small popup: exact intent transferred, old list cannot claim, closes after each endpoint.
  const small=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
-  let winId=300,tabId=100;const created=[];window.chrome.windows={create:async opts=>{created.push(opts);const id=++tabId,w=++winId;window.__tabInfo[id]={url:'about:blank',windowId:w};return {id:w,tabs:[{id}]} }};
+  window.__tabInfo[2]={url:base};let winId=300,tabId=100;const created=[];window.chrome.windows={create:async opts=>{created.push(opts);const id=++tabId,w=++winId;window.__tabInfo[id]={url:'about:blank',windowId:w};return {id:w,tabs:[{id}]} }};
   const oldUpdate=window.chrome.tabs.update;window.chrome.tabs.update=async(id,o)=>{if(o.url)window.__tabInfo[id]={...window.__tabInfo[id],url:o.url};return oldUpdate(id,o)};
   await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%SMALL'),filename:'SMALL.pdf',flight:source,form:'42.1',auto:true}},manager,1);
   async function open(url){
@@ -176,7 +176,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   return {created,arr,dep,advance,done,summary,closed:window.__closed}
  },{source,pdf,manager,base,detail});
  assert.equal(small.created.length,2);assert.ok(small.created.every(x=>x.type==='popup'&&x.width===700&&x.height===700));assert.equal(small.arr.bad.ok,false);assert.equal(small.arr.wrong.ok,false);assert.equal(small.arr.claim.ok,true);assert.equal(small.advance.done,false);assert.equal(small.dep.j.target.kind,'DEP');assert.equal(small.done.done,true);assert.ok(small.closed.includes(small.arr.child)&&small.closed.includes(small.dep.child)&&!small.closed.includes(2));assert.deepEqual(small.summary.summary.results.map(x=>x.state),['submitted','verified']);
- // Unexpected FDS popup close: ARR remains uncertain, DEP continues independently.
+ // Unexpected FDS popup close: read-only recovery before DEP, no duplicate claim.
  const recoveryClose=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
   await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%AUTOCLOSE'),filename:'AUTOCLOSE.pdf',flight:source,form:'42.1',auto:true}},manager,1);
@@ -188,12 +188,22 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   const before=await send({op:'prepare',id:j.id,heading:h},detail,child),still=(await send({op:'list'},base)).jobs.find(k=>k.id===j.id);
   const claim=await send({op:'claim',id:j.id,heading:h,prepared:true},detail,child);
   delete window.__tabInfo[child];window.__onFdsTabRemoved(child);
+  const checkTab=child+1;
+  const check=await send({op:'autoContext'},detail,checkTab);
+  const denied=await send({op:'claim',id:j.id,heading:h},detail,checkTab);
+  const duplicate=await send({op:'enqueue',payload:{base64:btoa(atob(pdf)+'%AUTOCLOSE'),filename:'RENAMED.pdf',flight:source,form:'42.1'}},manager,1);
+  const verified=await send({op:'autoVerify',id:j.id,heading:h,filename:j.filename},detail,checkTab);
+  await send({op:'autoNext',id:j.id},detail,checkTab);
   const next=await send({op:'autoContext'},base);
   const arr=(await send({op:'list'},base)).jobs.find(k=>k.id===j.id);
   if(next.job)await send({op:'autoStop',id:next.job.id,reason:'End regression test'},base);
-  return {before,still,claim,next,arr};
+  return {before,still,claim,next,arr,check,denied,duplicate,verified};
  },{source,pdf,manager,base,detail});
- assert.equal(recoveryClose.before.ok,true);assert.equal(recoveryClose.still.state,'pending');assert.equal(recoveryClose.claim.ok,true);assert.equal(recoveryClose.claim.base64,undefined);assert.equal(recoveryClose.next.job.target.kind,'DEP');assert.equal(recoveryClose.arr.state,'submitted');
+ assert.equal(recoveryClose.before.ok,true);assert.equal(recoveryClose.still.state,'pending');assert.equal(recoveryClose.claim.ok,true);assert.equal(recoveryClose.claim.base64,undefined);assert.equal(recoveryClose.next.job.target.kind,'DEP');assert.equal(recoveryClose.arr.state,'verified');
+ assert.equal(recoveryClose.check.phase,'verify');
+ assert.equal(recoveryClose.denied.ok,false);
+ assert.equal(recoveryClose.duplicate.targets[0].state,'submitted');
+ assert.equal(recoveryClose.verified.ok,true);
  await page.close();
  // Exercise content-script adapter with synthetic FDS list and detail; no live FDS connection.
  const p=await b.newPage();const target=require('../v510-fds-targets.js').targets(source)[1];
