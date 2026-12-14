@@ -232,7 +232,7 @@ async function handle(m,s){
   await chrome.storage.session.set({['intent:'+tab]:{id:j.id,url,at:Date.now(),replacement}});return {ok:true,url,regWarning,replacement}
  }
  if(m.op==='intent'){const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k];if(!entry||entry.url!==safeURL(s.url)||Date.now()-entry.at>600000)return {ok:true,job:null};return {ok:true,job:await get('jobs',entry.id)}}
- if(m.op==='claim'||m.op==='prepare'){
+ if(m.op==='claim'||m.op==='prepare')return exclusive(async()=>{
   const k='intent:'+tab,entry=(await chrome.storage.session.get(k))[k],j=entry&&await get('jobs',entry.id);const active=await getAuto();if(fresh(active)&&active.tab===tab&&(active.ids[active.index]!==m.id||active.phase!=='detail'))throw Error('Không đúng tác vụ đang cấp PDF.');
   if(!j||j.id!==m.id||entry.url!==safeURL(s.url)||Date.now()-entry.at>600000||!API.matchHeading(j.target,m.heading))throw Error('Không xác minh được trang chi tiết.');
   if(j.state!=='pending')throw Error('Trạng thái đã thay đổi; không tự gửi lại');
@@ -245,7 +245,7 @@ async function handle(m,s){
   if(m.op==='prepare'){await chrome.storage.session.set({[k]:{...entry,preparedAt:Date.now()}});return {ok:true,base64,filename:j.filename,size:blob.size}}
   const result=await mutate(j.id,x=>x.state==='pending'?{...x,state:'submitted',note:'Đã ghi nhận ý định gửi PDF vào CR; chưa xác minh FDS nhận file. Không tự gửi lại.',submittedAt:new Date().toISOString(),detailURL:entry.url}:null);
   if(!result.ok)return result;return {ok:true,...(base64===undefined?{}:{base64}),filename:j.filename}
- }
+ })
  if(m.op==='closeDetail')return closeDetail(m,s,tab);
  if(m.op==='verify'){
   const j=await get('jobs',m.id);if(!j||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.confirmed!==true)throw Error('Chỉ xác nhận tại đúng hồ sơ đã gửi.');
