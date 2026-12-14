@@ -1,3 +1,7 @@
+## V5.34 – Giao diện sáng/tối và PDF chỉ cảnh báo
+
+Smart Form Check hiển thị toàn bộ lỗi/điểm cần kiểm tra, cho sửa tại chỗ hoặc VẪN XUẤT PDF, không bắt ghi lý do. PDF có cảnh báo mang hậu tố CANH_BAO và metadata EXPORTED_WITH_WARNINGS, không coi là đạt chuẩn. PDF nháp không FDS vẫn có; AUTO FDS theo cấu hình và đúng đích như trước. PCS/KG đang nhập dở vẫn cần hoàn tất hoặc bỏ phần dở để tránh mất dữ liệu; thiếu ô nghiệp vụ không chặn PDF. Hệ thống thiết kế screen-only dùng navy/teal, nền sáng/tối, đồng bộ shell, thẻ, nút, popup, nhập nhanh và màn hình offline, lưu lựa chọn trên trình duyệt. Giữ mẫu in/canvas gốc, không đảo màu giấy. Giao diện mặc định sáng, nút Sáng/Tối ở header và offline. FDS giữ 2.0.10; không thay dữ liệu Supabase hay quy trình nghiệp vụ khác. Kiểm thử desktop/tablet/mobile và PDF byte regression được duy trì.
+
 ## V5.33 – AUTO FDS V2.0.10: popup nhỏ riêng ARR/DEP
 
 Sau đối chiếu đúng hàng và URL, worker tạo cửa sổ popup 700×700, chuyển quyền cấp file đúng tác vụ sang tab popup, giữ tab Flight Data làm danh sách cha. Không maximize hoặc resize cửa sổ chính. Xác minh tên PDF như cũ; nếu không có tên thì giữ submitted/chưa xác minh, không gửi lại. Khi chuyển đích, điều hướng tab danh sách cha và đóng đúng tab popup đã ghi nhận; không đóng cửa sổ khác. Kết quả cuối hiển thị tại danh sách cha. Trình duyệt có thể cho phép người dùng tự maximize; extension không khóa thao tác hệ điều hành. Cập nhật ZIP 2.0.10. Sửa smoke test điện thoại còn tìm nút tạo thủ công cũ. Chưa nghiệm thu FDS thật.
