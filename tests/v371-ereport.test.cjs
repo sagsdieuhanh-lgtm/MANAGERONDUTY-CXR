@@ -149,3 +149,16 @@ assert.match(js,/\['manual','TẠO BIỂU MẪU THỦ CÔNG'\]/);assert.doesNotM
 assert.match(js,/VẪN XUẤT PDF/);assert.match(js,/EXPORTED_WITH_WARNINGS/);assert.doesNotMatch(js,/if\(warnings.length&&!reason.value.trim\(\)\)/);
 
 assert.match(js,/function decodeSignature\(src\)/);assert.match(js,/decodedSignatures\.size>8/);assert.match(js,/updateSignatureCell\(cell,fields\[k\]\)/);assert.match(js,/const job=\{flush,jpeg,stop\}/);assert.match(js,/if\(stamp!==generation\)return jpeg\(\)/);assert.match(js,/deferRender:check\.returnToFlights===true/);
+
+{
+ const v=js.indexOf(' function handNormalize('),end=js.indexOf(' async function handImport(',v);
+ assert.ok(v>0&&end>v);
+ const normalize=vm.runInNewContext(js.slice(v,end)+';handNormalize',{HANDOVER_SCHEMA:'sags-ereport-handover-v1',handUuid:x=>typeof x==='string'&&x.length===36,validDay:x=>x==='2026-12-14',FORMS:forms,validateLocalBackup:(d,u)=>{assert.equal(d.owner_uid,u);return d.records.map(([k,x])=>[JSON.stringify(k),x])}});
+ const id='00000000-0000-4000-8000-000000000001',day='2026-12-14',flight='F1',doc='00000000-0000-4000-8000-000000000002',form='fsags421',sender='A',receiver='B',row={document_id:doc,created_by:sender,revision:1,payload:{fields:{f421_route1:'HAN'}}};
+ const packet={schema:'sags-ereport-handover-v1',id,owner_uid:sender,day,flight,form,document_id:doc,snapshot:{id:flight,service_date:day},records:[[['docs',sender,day,flight,form],[row]]]};
+ const result=normalize(packet,sender,receiver,id);
+ assert.equal(JSON.parse(result[0][0])[1],receiver);assert.equal(result[0][1][0].created_by,receiver);assert.equal(result[0][1][0].handover_original_created_by,sender);assert.equal(row.created_by,sender);
+ assert.throws(()=>normalize({...packet,owner_uid:'C'},sender,receiver,id));assert.throws(()=>normalize({...packet,records:[[['docs',sender,day,'OTHER',form],[row]]]},sender,receiver,id));
+ assert.match(js,/handCreateLock/);assert.match(js,/handImported\(c\.userId,id\)/);assert.match(js,/await handImport\(c,p,records,id\);saved=true;await handRpc/);assert.match(js,/handover-fds-review/);assert.match(js,/handScanner/);assert.match(js,/navigator\.share\(\{files:\[file\]\}\)/);
+ console.log('PASS QR handover normalization, original author, rejects mismatched flight/sender, lock and acknowledgement wiring');
+}
