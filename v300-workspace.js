@@ -44,18 +44,17 @@
   ['QA_IT','QA / IT','shield-check','Ngoại lệ an toàn','qa_it'],
   ['analysis','Radar cao điểm','activity','Nguy cơ · Radar D+1','radar'],
   ['report','Báo cáo BTGĐ','file-text','Nhập liệu · dự báo · Word/PDF','report'],
-  ['viber-report','Báo cáo Viber','file-text','Ảnh sản lượng · Nội dung gửi kèm'],
-  ['quick-shift-report','Báo cáo nhanh','file-text','Ca trực · Word/PNG'],
+  ['viber-report','Báo cáo Viber','image','Ảnh sản lượng · Nội dung gửi kèm'],
+  ['quick-shift-report','Báo cáo nhanh','clipboard','Ca trực · Word/PNG'],
   ['norms','Cấu hình định mức','settings-2','Chỉnh khi có thay đổi','norms'],
   ['shuttle','Xe giao ca','bus-front','Nhập số người và xuất bảng xe','shuttle-report'],
-  ['ereport','E-REPORT','file-text','7 biểu mẫu · Hồ sơ chuyến bay'],
+  ['ereport','E-REPORT','clipboard','7 biểu mẫu · Hồ sơ chuyến bay'],
   ['data-storage','XUẤT – LƯU DỮ LIỆU','database','Xuất JSON · Sao lưu · Xem báo cáo theo ngày'],
-  ['read-sign','TRA CỨU VĂN BẢN','file-text','Tìm kiếm · Văn bản gốc · Tệp đính kèm'],
+  ['read-sign','TRA CỨU VĂN BẢN','book','Tìm kiếm · Văn bản gốc · Tệp đính kèm'],
   ['admin','QUẢN TRỊ HỆ THỐNG','shield','Tài khoản · Phân quyền · Nhật ký','admin']
  ];
- const keyCode=n=>({'layout-dashboard':'◫','calendar-days':'▦',headset:'◉',truck:'▣',
-  users:'♙',package:'▤','shield-check':'◇',activity:'◷','file-text':'▤','settings-2':'⚙',
-  'bus-front':'▰',database:'▣',shield:'◎'}[n]||'•');
+ const NAV_ICONS={"layout-dashboard":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/>","calendar-days":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2\"/>","headset":"<path d=\"M3 14v-2a9 9 0 0 1 18 0v2m-18 0v3a2 2 0 0 0 2 2h2v-7H5a2 2 0 0 0-2 2Zm18 0v3a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2ZM17 19c0 2-2 2-5 2\"/>","truck":"<path d=\"M2 5h13v13H2zM15 10h4l3 4v4h-7\"/><circle cx=\"6\" cy=\"19\" r=\"2\"/><circle cx=\"18\" cy=\"19\" r=\"2\"/>","users":"<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2\"/>","package":"<path d=\"m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5\"/>","shield-check":"<path d=\"m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3Zm-4 9 3 3 5-6\"/>","activity":"<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>","file-text":"<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8m-8 4h8\"/>","settings-2":"<path d=\"M4 7h16M4 17h16\"/><circle cx=\"9\" cy=\"7\" r=\"3\"/><circle cx=\"15\" cy=\"17\" r=\"3\"/>","bus-front":"<rect x=\"4\" y=\"3\" width=\"16\" height=\"17\" rx=\"4\"/><path d=\"M4 11h16M7 20v2m10-2v2M8 15h.01M16 15h.01M9 7h6\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0\"/>","shield":"<path d=\"m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3Z\"/><path d=\"M12 8v5m0 3h.01\"/>","home":"<path d=\"m3 10 9-7 9 7v10H3zM9 20v-7h6v7\"/>","menu":"<rect x=\"4\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21v-2a8 8 0 0 1 16 0v2\"/>","image":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"8\" cy=\"8\" r=\"2\"/><path d=\"m3 17 5-5 4 4 4-6 5 6\"/>","clipboard":"<rect x=\"5\" y=\"5\" width=\"14\" height=\"17\" rx=\"2\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M9 12h6m-6 5h6\"/>","book":"<path d=\"M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15\"/>"};
+ const keyCode=n=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(NAV_ICONS[n]||NAV_ICONS['file-text'])+'</svg>';
  const clock=n=>n==null?'—':String(Math.floor((n%1440)/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+(n>=1440?' (+1)':'');
  const zone=b=>[31,32,33,34,35,36,37,51,52,53,54,55].includes(Number(b))?'K1':
   Number(b)>=38&&Number(b)<=42?'K2':Number(b)>=56&&Number(b)<=71?'K3':'?';
@@ -100,7 +99,7 @@
  }
  function layout(){
    return '<div class="v300-shell"><aside class="v300-sidebar">'+
-      '<div class="v407-bottom-nav" aria-label="Điều hướng di động"><button type="button" data-v300-route="home-dashboard" class="v407-home"><span aria-hidden="true">⌂</span>Trang chủ</button><button type="button" class="v348-mobile-menu" data-v300-command="mobile-menu" aria-controls="v300Nav" aria-expanded="false"><span aria-hidden="true">☷</span>Nghiệp vụ<span id="v401MobileRoute" class="v407-sr-only" aria-hidden="true"></span></button><button type="button" data-v300-command="account-menu"><span aria-hidden="true">♙</span>Tài khoản</button></div><nav id="v300Nav" aria-label="Các nhóm nghiệp vụ">'+navigationHTML()+
+      '<div class="v407-bottom-nav" aria-label="Điều hướng di động"><button type="button" data-v300-route="home-dashboard" class="v407-home"><span aria-hidden="true">'+keyCode('home')+'</span>Trang chủ</button><button type="button" class="v348-mobile-menu" data-v300-command="mobile-menu" aria-controls="v300Nav" aria-expanded="false"><span aria-hidden="true">'+keyCode('menu')+'</span>Nghiệp vụ<span id="v401MobileRoute" class="v407-sr-only" aria-hidden="true"></span></button><button type="button" data-v300-command="account-menu"><span aria-hidden="true">'+keyCode('user')+'</span>Tài khoản</button></div><nav id="v300Nav" aria-label="Các nhóm nghiệp vụ">'+navigationHTML()+
       '</nav><div class="v300-side-bottom"><b id="v300Version">'+(typeof APP_VERSION==='string'?H(APP_VERSION):'—')+'</b></div></aside>'+
       '<div class="v300-main"><div class="v300-top"><div><span class="v300-kicker" id="v370Kicker">BÁO CÁO BTGĐ · D+1</span>'+
       '<h1 id="v300Heading">Tổng quan ngày khai thác</h1><p id="v300Subheading">Thông tin cần chuẩn bị trước ngày khai thác.</p></div>'+
