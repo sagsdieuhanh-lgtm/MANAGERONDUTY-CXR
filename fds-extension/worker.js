@@ -97,6 +97,17 @@ async function autoHandle(m,s,tab){
    await putAuto({...x,phase:'verify',steps:x.steps+1,at:Date.now()});
    try{await chrome.tabs.update(x.tab,{url:j.detailURL,active:true})}catch(e){await putAuto({...x,at:Date.now()});throw e}return {ok:true,navigated:true};
   }
+  // Finalize in one worker transaction: content script may disappear as the popup closes.
+  if(m.op==='autoFinishReceipt'){
+   if(x.phase!=='verify'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading))throw Error('Chưa xác minh đúng hồ sơ CR.');
+   if(m.proof==='filename'&&m.filename===j.filename){
+    const verified=await mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã kiểm tra đúng tên PDF tại CR sau tải lại.'+(m.warning?' Cảnh báo FDS: '+String(m.warning).slice(0,500):''),verifiedAt:new Date().toISOString()}:null);
+    if(!verified.ok)throw Error(verified.error);
+    return advanceAuto(x,verified.job,{op:'autoNext'});
+   }
+   if(m.proof==='occupied'&&m.filename==='')return advanceAuto(x,j,{op:'autoUnconfirmed',reason:'CR đã chuyển sang Download sau khi tải lại đúng hồ sơ; FDS không hiện tên PDF để xác minh chính xác.'+(m.warning?' Cảnh báo FDS: '+String(m.warning).slice(0,250):'')});
+   throw Error('Bằng chứng CR không hợp lệ.');
+  }
   if(m.op==='autoVerify'){
    if(x.phase!=='verify'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading)||m.filename!==j.filename)throw Error('Chưa xác minh đúng PDF tại CR.');
    return mutate(id,k=>k.state==='submitted'?{...k,state:'verified',note:'Đã kiểm tra tên PDF trong CR sau khi tải lại FDS.'+(m.warning?' Cảnh báo FDS: '+String(m.warning).slice(0,500):''),verifiedAt:new Date().toISOString()}:null)
@@ -126,8 +137,14 @@ async function advanceAuto(x,j,m){const id=j.id;
     const dest=x.listTab,done=index>=x.ids.length;
     await chrome.storage.session.set({['intent:'+x.tab]:null,['intent:'+dest]:null,...(done?{['fds-summary:'+dest]:{ok:true,done:true,results}}:{})});
     await putAuto(done?null:{...x,tab:dest,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
-    try{await chrome.tabs.update(dest,{url:BASE,active:true})}catch(e){await putAuto(null);return {ok:true,done:true,results,navigated:false,note:'Tab danh sách đã đóng; kiểm tra hàng đợi.'}}
-    try{const p=await chrome.tabs.get(x.popup.tab);if(p.windowId===x.popup.windowId&&(safeURL(p.url)===x.popup.url||isListURL(p.url)))await chrome.tabs.remove(x.popup.tab)}catch{}
+    // Close the tracked document window before returning to the list, even if navigation fails.
+    try{const p=await chrome.tabs.get(x.popup.tab);if(p.windowId===x.popup.windowId&&x.popup.tab!==dest&&(!p.url||isFds(p.url)))await chrome.tabs.remove(x.popup.tab)}catch(e){console.warn('FDS close popup:',e.message)}
+    try{const listTab=await chrome.tabs.get(dest);await chrome.tabs.update(dest,{url:BASE,active:true});if(listTab.url===BASE&&chrome.tabs.reload)await chrome.tabs.reload(dest)}catch(e){
+     if(done){await putAuto(null);return {ok:true,done:true,results,navigated:false,note:'Tab danh sách đã đóng; kiểm tra hàng đợi.'}}
+     const next=await chrome.tabs.create({url:'about:blank',active:true});
+     await putAuto({...x,tab:next.id,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
+     await chrome.tabs.update(next.id,{url:BASE,active:true});
+    }
     return {ok:true,done,results,navigated:true}
    }
    if(index>=x.ids.length){await chrome.storage.session.set({['intent:'+x.tab]:null});await putAuto(null);return {ok:true,done:true,results}}
@@ -136,6 +153,13 @@ async function advanceAuto(x,j,m){const id=j.id;
    // Return to list in the owned tab, independent of whichever popup is foreground.
    try{await chrome.tabs.update(x.tab,{url:BASE,active:true});return {ok:true,done:false,results,navigated:true}}catch{return {ok:true,done:false,results,navigated:false}}
 }
+// A native FDS popup may close itself before it reports a receipt.
+chrome.tabs.onRemoved?.addListener(tab=>{void exclusive(async()=>{
+ const x=await getAuto();if(!fresh(x)||x.tab!==tab||!x.popup||!Number.isInteger(x.listTab))return;
+ const j=await get('jobs',x.ids[x.index]);if(!j)return;
+ const op=j.state==='verified'?'autoNext':j.state==='submitted'?'autoUnconfirmed':j.state==='pending'?'autoSkip':null;
+ if(op)await advanceAuto(x,j,{op,reason:'Popup FDS tự đóng; không gửi lại đích hiện tại.'});
+}).catch(e=>console.warn('FDS recovery:',e.message))});
 const dbOpen=()=>new Promise((resolve,reject)=>{const q=indexedDB.open('sags-fds-queue-v1',1);q.onupgradeneeded=()=>{q.result.createObjectStore('pdfs');q.result.createObjectStore('jobs',{keyPath:'id'})};q.onsuccess=()=>resolve(q.result);q.onerror=()=>reject(q.error)});
 async function txRun(stores,mode,fn){const db=await dbOpen();try{return await new Promise((resolve,reject)=>{const tx=db.transaction(stores,mode);let result;fn(tx,x=>result=x);tx.oncomplete=()=>resolve(result);tx.onerror=tx.onabort=()=>reject(tx.error||Error('Không lưu được hàng đợi'))})}finally{db.close()}}
 const get=(store,id)=>txRun([store],'readonly',(tx,done)=>{const q=tx.objectStore(store).get(id);q.onsuccess=()=>done(q.result)});
@@ -207,12 +231,12 @@ async function closeDetail(m,s,tab){
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.10'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.11'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
  const tab=s.tab?.id;if(!Number.isInteger(tab))throw Error('Thiếu tab FDS');
- if(['autoContext','autoPhase','autoStop','autoVerify','autoNext','autoUnconfirmed','autoSkip','autoReloadReceipt','autoPopupReceipt','autoReplaceBegin','autoReplaceReady','autoOpenDetail'].includes(m.op))return autoHandle(m,s,tab);
+ if(['autoContext','autoPhase','autoStop','autoFinishReceipt','autoVerify','autoNext','autoUnconfirmed','autoSkip','autoReloadReceipt','autoPopupReceipt','autoReplaceBegin','autoReplaceReady','autoOpenDetail'].includes(m.op))return autoHandle(m,s,tab);
  if(m.op==='review'){
   const j=await get('jobs',m.id),url=safeURL(m.url);const active=await getAuto();if(fresh(active)&&active.tab===tab&&(active.ids[active.index]!==m.id||active.phase!=='match'))throw Error('Không đúng tác vụ đang đối chiếu.');
   const empty=API.missingCR(m.status)||(m.status===''&&m.upload===true),replacement=!empty&&m.replacement===true&&fresh(active)&&active.tab===tab&&active.ids[active.index]===m.id&&active.phase==='match';if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||(!empty&&!replacement))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');
