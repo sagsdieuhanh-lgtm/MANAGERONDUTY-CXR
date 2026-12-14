@@ -1,7 +1,7 @@
 'use strict';
 // Only cache the standalone EREPORT shell and pinned static assets. Never cache Manager API/auth responses.
-const base=new URL('./',self.location.href),offline=new URL('ereport-offline/index.html',base),CACHE='sags-manager-ereport-offline-v5360',PREVIOUS='sags-manager-ereport-offline-v5350';
-const pinned=['v371-ereport-forms.js?v=3.99.1','v371-ereport-forms.js?v=3.99','v510-fds-targets.js?v=5.36','v371-ereport.js?v=5.36','manager-ereport.css?v=5.36','manager-mobile.css?v=4.1','manager-theme.css?v=5.36','manager-theme.js?v=5.36','manager-theme.css?v=5.35','manager-theme.js?v=5.35','v510-fds-targets.js?v=5.35','v371-ereport.js?v=5.35','manager-ereport.css?v=5.35'].map(p=>new URL(p,base).href);
+const base=new URL('./',self.location.href),offline=new URL('ereport-offline/index.html',base),CACHE='sags-manager-ereport-offline-v5370',PREVIOUS='sags-manager-ereport-offline-v5360';
+const pinned=['v371-ereport-forms.js?v=3.99.1','v371-ereport-forms.js?v=3.99','v510-fds-targets.js?v=5.37','v371-ereport.js?v=5.37','manager-ereport.css?v=5.37','manager-mobile.css?v=4.1','manager-theme.css?v=5.37','manager-theme.js?v=5.37','manager-theme.css?v=5.36','manager-theme.js?v=5.36','v510-fds-targets.js?v=5.36','v371-ereport.js?v=5.36','manager-ereport.css?v=5.36'].map(p=>new URL(p,base).href);
 self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
 async function cached(url){for(const name of [CACHE,PREVIOUS]){const c=await caches.open(name),r=await c.match(url);if(r)return r}return null}
