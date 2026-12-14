@@ -324,3 +324,6 @@ html body .er386 .er518-toolbar>.er386-primary,html body #v300Root #v300Page .er
 .er527-marks,#sagsQuickEntry .sq-marks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;margin:5px 0}.er527-marks button,#sagsQuickEntry .sq-marks button{min-height:34px!important;font-weight:750;font-size:13px!important;padding:5px!important}.er527-selected-mark{display:grid;gap:2px;margin:4px 0}.er527-selected-mark[hidden]{display:none}.er527-selected-mark small{font-size:12px;overflow-wrap:anywhere}.er527-selected-mark .er527-marks{margin:0}.er516-bulk button{font-size:11px!important}
 
 .er528-roster-status{font-size:13px;line-height:1.4;margin:4px 0;overflow-wrap:anywhere}
+
+/* Fast time entry: one field, compact dialog; separate bulk actions. */
+.er371-dialog.er-fast-time{width:min(92vw,420px)!important;max-width:420px!important;padding:14px!important}.er-fast-time h3{margin:0 0 6px}.er-fast-time input{font-size:24px!important;font-weight:700;text-align:center;letter-spacing:2px;font-variant-numeric:tabular-nums;margin:4px 0!important}.er-fast-time-hint{display:block;font-size:12px;margin:3px 0}.er-fast-time .er371-row{justify-content:flex-end}.er-fast-bulk{max-width:460px!important}.er-fast-bulk .er371-row{flex-wrap:wrap}
