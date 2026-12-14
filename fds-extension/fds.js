@@ -31,7 +31,7 @@
   const message=trim(d.innerText||d.textContent).slice(0,500);a.warnings=[...new Set([...(a.warnings||[]),message])].slice(-5);try{sessionStorage.setItem(WARNING_KEY,JSON.stringify(a))}catch{return}buttons[0].click();
  }
  const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.10'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.11'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
  host.append(fold,title,msg,body);document.body.append(host);
  function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
  function status(t){msg.textContent=t}
@@ -194,9 +194,17 @@
    const deletes=[...n.querySelectorAll('input[type=image]')].filter(x=>visible(x)&&!x.disabled&&x.id==='ctl22_ImageButton1'&&x.name==='ctl22$ImageButton1'&&assetName(x)==='del.gif'&&/^(?:delele|delete)$/i.test(x.title||''));
    if(deletes.length>1)return null;if(deletes.length!==1)continue;
    const control=deletes[0],files=[...new Set(nodes.flatMap(x=>[trim(x.textContent),trim(x.getAttribute('title'))]).filter(x=>/^[^<>\\/]{1,220}\.pdf$/i.test(x)))];
-   if(files.length>1)return null;found.set(control,{control,oldFile:files[0]||''});break;
+   if(files.length>1)return null;found.set(control,{control,region:n,oldFile:files[0]||''});break;
   }}return found.size===1?[...found.values()][0]:null;
  }
+ // Actual FDS renders a CR tile as Download with a delete icon, not a visible filename.
+ // This is evidence of occupancy only; never claim exact-file verification from it.
+ function crOccupied(){
+  const saved=crDelete();if(!saved?.region)return false;
+  const matches=[...saved.region.querySelectorAll('td,a,button,span,div,input[type=button],input[type=submit],[onclick]')].filter(n=>visible(n)&&norm(n.value||n.textContent||n.title)==='DOWNLOAD');
+  return matches.filter(n=>!matches.some(m=>m!==n&&n.contains(m))).length===1;
+ }
+ function receiptProof(filename){return crProof(filename)?'filename':crOccupied()?'occupied':''}
  function vacant(scope){
   if(!scope||!scope.input.isConnected||(!scope.linked&&!scope.region.contains(scope.input))||scope.input.value)return false;
   if(scope.linked&&(!scope.trigger?.isConnected||!scope.region.contains(scope.trigger)))return false;
@@ -265,14 +273,14 @@
   }else if(j.state!=='submitted')throw Error('Tác vụ không còn ở trạng thái gửi.');
   // Verify from a fresh server page, even when the initial page displays no filename or uses a renamed receipt.
   if(phase==='detail'){
-   try{await until(()=>{dismissMissingModal(j);return heading(t)===h&&crProof(j.filename)},20000)}catch{}
+   try{await until(()=>{dismissMissingModal(j);return heading(t)===h&&receiptProof(j.filename)},20000)}catch{}
    const active=await send({op:'autoContext'});if(active.job?.id!==j.id||active.phase!=='detail')return;
    const receipt=await send({op:'autoReloadReceipt',id:j.id,heading:h});if(!receipt.navigated)location.reload();return
   }
-  try{await until(()=>{dismissMissingModal(j);return heading(t)===h&&crProof(j.filename)},8000)}
-  catch(e){showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'Không tìm thấy chính xác tên PDF trong CR sau tải lại.'+(warnings(j)?' Cảnh báo FDS: '+warnings(j):'')}));return}
-  await send({op:'autoVerify',id:j.id,heading:h,filename:j.filename,warning:warnings(j)});
-  showBatch(await send({op:'autoNext',id:j.id}))
+  let proof;try{proof=await until(()=>{dismissMissingModal(j);return heading(t)===h&&receiptProof(j.filename)},8000)}
+  catch(e){showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'Không thấy tên PDF hoặc trạng thái Download của CR sau tải lại.'+(warnings(j)?' Cảnh báo FDS: '+warnings(j):'')}));return}
+  status('AUTO FDS: CR đã có tài liệu; đóng popup và chuyển đầu chuyến tiếp theo…');
+  showBatch(await send({op:'autoFinishReceipt',id:j.id,heading:h,proof,filename:proof==='filename'?j.filename:'',warning:warnings(j)}))
  }
  async function start(){let a;try{a=await send({op:'autoContext'})}catch{}if(a?.receiptOnly){body.replaceChildren();status('Tab kết quả FDS · đang xác minh, không cấp lại PDF.');
  if(a.receiptKind==='list'){await send({op:'autoPopupReceipt',id:a.id});return}
