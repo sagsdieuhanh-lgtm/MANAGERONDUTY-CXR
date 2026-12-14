@@ -4,3 +4,5 @@
 .radio-embedded .top{display:none}.radio-embedded .hero{margin-top:4px}
 .report-help{font-size:13px;color:#526a7e}.proof-download{display:inline-block;padding:10px 0;color:#164763;font-weight:700}.report-proof-page img{display:block;max-width:100%;max-height:290px;object-fit:contain}.report-proof-page{padding:12px 0}.report-photo-pages{display:none}
 @media print{body.print-radio-photos #reportRows{display:none!important}body.print-radio-photos .report-photo-pages{display:block!important}body.print-radio-photos .report-proof-page{break-inside:avoid;break-after:page}body.print-radio-photos .report-proof-page:last-child{break-after:auto}body.print-radio-photos .report-proof-page h3{margin:5px 0;font-size:14px}}
+
+.radio-nav{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:600px){.radio-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.radio-nav button{flex-direction:row;min-height:44px}}

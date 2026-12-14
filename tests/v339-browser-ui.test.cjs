@@ -195,6 +195,22 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        console.log('PASS mobile actual routes at '+width+'px: EREPORT, Viber, quick shift, shuttle, RNS, admin, BTGD');
      }
      if(label==='phone'){
+       const pageCount=context.pages().length;
+       await page.evaluate(()=>window.SagsWorkspaceV300.go('radio-custody'));
+       await page.locator('#managerRadioFrame').waitFor();
+       assert.equal(context.pages().length,pageCount,'Radio opens within the current Manager tab');
+       await page.frameLocator('#managerRadioFrame').locator('#traceTab').waitFor({state:'attached'});
+       await page.evaluate(()=>window.SagsWorkspaceV300.go('admin'));
+       await page.locator('#rnsSharedList').waitFor();
+       // Synthetic long fields only; check actual account card style without live users.
+       const mobileAdmin=await page.evaluate(()=>{
+         const el=document.getElementById('rnsSharedList'),old=el.innerHTML;
+         el.innerHTML='<div class="tablewrap"><table class="rnsSharedTable rnsAccountTable"><thead><tr><th>ACCOUNT</th></tr></thead><tbody><tr class="rnsAccountRow"><td data-label="Tài khoản">very-long-synthetic-account@example.invalid</td><td data-label="Họ tên">Nguyễn Văn Test</td><td data-label="Thao tác" class="rnsAccountActions"><button>PHÂN QUYỀN</button><button>RESET MK 123456</button></td></tr></tbody></table></div>';
+         const t=el.querySelector('table'),r=el.querySelector('tbody tr'),a=el.querySelector('.rnsAccountActions'),result={display:getComputedStyle(r).display,actions:getComputedStyle(a).display,overflow:document.documentElement.scrollWidth-innerWidth,fit:t.getBoundingClientRect().right<=innerWidth+1};
+         el.innerHTML=old;return result;
+       });
+       assert.equal(mobileAdmin.display,'grid');assert.equal(mobileAdmin.actions,'grid');assert.ok(mobileAdmin.fit&&mobileAdmin.overflow<=3,'Mobile account cards '+JSON.stringify(mobileAdmin));
+       await page.evaluate(()=>window.SagsWorkspaceV300.go('home-dashboard'));
        await page.evaluate(()=>{const original=sb.rpc;window.__radioTestOriginalRpc=original;sb.rpc=function(name,...args){if(name==='manager_radio_can_manage')return Promise.resolve({data:window.__radioTestGrant===true,error:null});return original.call(this,name,...args)}});
        const matrix=[['DH',['viber-report'],false,false,['viber-report']],['PVHK',['report','shuttle'],false,false,['report','shuttle']],['VIEWER',['analysis'],true,false,['analysis','read-sign']],['VIEWER',['ereport'],false,false,['ereport','radio-custody']],['KTS',['ereport'],false,false,['ereport','radio-custody']],['VIEWER',[],false,true,['radio-custody']],['PVHK',['ereport'],false,true,['ereport','radio-custody']],['VIEWER',[],false,false,[]],['RNS_ONLY',[],true,false,['read-sign']]];
        // Include a manager -> non-manager transition on the same simulated account to catch stale permissions.

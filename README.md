@@ -1,3 +1,10 @@
+## V5.47 – Bộ đàm trong MANAGER, truy vết và tài khoản Mobile
+
+- Mở Ký nhận bộ đàm ngay trong giao diện MANAGER, không tạo tab trình duyệt mới. Giữ nguyên quyền EREPORT và quyền QUẢN LÝ BỘ ĐÀM độc lập; không tự cấp quyền. Trở về Trang chủ từ thanh điều hướng; đóng biểu mẫu ký hoặc hoàn tất giao dịch trước khi chuyển.
+- Người được cấp quyền quản lý chọn **Truy vết**; lọc ngày/khoảng ngày, ca, mã máy, họ tên hoặc loại giao dịch. Trong Quản lý bộ đàm, nút Truy tìm mở lịch sử mọi ngày của máy được chọn. Kết quả có phân trang; bấm Tải thêm đến hết trước khi xuất.
+- Mỗi giao dịch có nút Ảnh / chữ ký để xem và tải từng ảnh gốc đang lưu trong Supabase. Chọn PDF không ảnh hoặc PDF kèm ảnh ký nhận (tối đa 60 giao dịch mỗi lượt để tránh quá tải thiết bị; chia nhỏ phạm vi nếu cần). Xuất qua hộp thoại In/Lưu PDF của trình duyệt. Không suy diễn ảnh thiếu và không chuyển dữ liệu lịch sử Firebase cũ sang Supabase.
+- Quản trị hệ thống trên Mobile: thẻ tài khoản xếp dọc, nút quản lý 2 cột, tìm tên/email không dấu, giữ bộ lọc và thao tác cũ. PC giữ bảng. Không thay đổi schema, RLS, quyền, danh mục hoặc dữ liệu vận hành.
+
 ## V5.45 – Cập nhật phân quyền bộ đàm
 
 Tất cả tài khoản MANAGER đang hoạt động có quyền EREPORT được ký nhận, trả, đổi máy và báo lỗi, không giới hạn phòng ban. Quyền QUẢN LÝ BỘ ĐÀM độc lập (ADMIN mặc định; cấp/thu hồi trong Quản lý bộ đàm > Phân quyền quản lý bộ đàm) mở giám sát, lịch sử, xử lý sự cố, xuất kho/cất kho; không tự cấp quyền EREPORT. Chỉ có quyền quản lý thì không ký nhận/trả/đổi. Tài khoản chỉ tra cứu văn bản RNS_ONLY không mở nghiệp vụ bộ đàm. Menu và trang chủ cập nhật sau khi nhận quyền từ máy chủ; RLS/RPC vẫn là nguồn quyết định. Giữ nguyên 17 mã máy, dữ liệu và quy trình EREPORT; không cấp quyền quản lý tự động cho nhân viên. Sửa kiểm thử trình duyệt theo ma trận quyền mới, giữ tất cả cổng CI trước deploy.
