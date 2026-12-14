@@ -31,7 +31,7 @@
   const message=trim(d.innerText||d.textContent).slice(0,500);a.warnings=[...new Set([...(a.warnings||[]),message])].slice(-5);try{sessionStorage.setItem(WARNING_KEY,JSON.stringify(a))}catch{return}buttons[0].click();
  }
  const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.11'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.12'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
  host.append(fold,title,msg,body);document.body.append(host);
  function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
  function status(t){msg.textContent=t}
@@ -58,7 +58,8 @@
     const fileCell=cells[cols.file], imageUploads=[...fileCell.querySelectorAll('img[onclick]')].filter(n=>visible(n)&&assetName(n)==='selection_up.png');
     const links=[...fileCell.querySelectorAll('a[href]')].filter(n=>visible(n)&&uploadURL(n));
     const uploads=imageUploads.length?imageUploads:matchingControls('UPLOAD',fileCell);
-    const candidates=uploads.length?uploads.filter(n=>uploadURL(n)):links.length?links:allowReplacement?[...fileCell.querySelectorAll('img[onclick]')].filter(n=>visible(n)&&uploadURL(n,true)):[];
+    const pdfIcons=[...fileCell.querySelectorAll('img[onclick]')].filter(n=>visible(n)&&assetName(n)==='icon-pdf.gif'&&uploadURL(n,true));
+    const candidates=uploads.length?uploads.filter(n=>uploadURL(n)):links.length?links:(A.missingCR(val('status'))||allowReplacement)?pdfIcons:[];
     matches.push({row:data,status:val('status'),controls:candidates,upload:uploads.length===1&&candidates.length===1});
    }
   }
@@ -69,7 +70,7 @@
   }
   const m=matches[0],replacement=!A.missingCR(m.status)&&!(m.status===''&&m.upload);if(replacement&&!allowReplacement)throw targetError('CR không được xác nhận đang thiếu. Không ghi đè hoặc gửi trùng.');
   if(m.controls.length!==1)throw targetError('Chưa xác minh được nút Upload trong đúng dòng chuyến bay. Không tự mở hồ sơ.');
-  const control=m.controls[0],url=uploadURL(control,replacement);
+  const control=m.controls[0],url=uploadURL(control,true);if(!url)throw targetError('Không xác minh được liên kết mở hồ sơ FDS.');
   return {row:m.row,status:m.status,url,upload:m.upload,replacement,control}
  }
  async function warnRegistration(t,row){
@@ -83,8 +84,8 @@
   overlay.append(panel);document.body.append(overlay);await pause(4000);overlay.remove()
  }
  function assetName(n){try{return new URL(n.getAttribute('src'),location.href).pathname.split('/').pop().toLowerCase()}catch{return ''}}
- function uploadURL(n,allowExisting=false){if(n.tagName==='A')return detailURL(n.getAttribute('href'));if(n.tagName!=='IMG'||(!allowExisting&&assetName(n)!=='selection_up.png'))return null;const m=String(n.getAttribute('onclick')||'').match(/^\s*(?:javascript:\s*)?openWin\(\s*(['"])(DisplayPage\.aspx\?id=\d+)\1\s*,\s*(['"])\d+\3\s*,\s*(['"])\d+\4\s*\)\s*;?\s*$/i);return m?detailURL(m[2]):null}
- function openMatchedUpload(control,url,replacement=false){if(!control.isConnected||!visible(control)||uploadURL(control,replacement)!==url)throw Error('Nút Upload đã thay đổi.');location.assign(url)}
+ function uploadURL(n,allowExisting=false){if(n.tagName==='A')return detailURL(n.getAttribute('href'));if(n.tagName!=='IMG'||!(assetName(n)==='selection_up.png'||allowExisting&&assetName(n)==='icon-pdf.gif'))return null;const m=String(n.getAttribute('onclick')||'').match(/^\s*(?:javascript:\s*)?openWin\(\s*(['"])(DisplayPage\.aspx\?id=\d+)\1\s*,\s*(['"])\d+\3\s*,\s*(['"])\d+\4\s*\)\s*;?\s*$/i);return m?detailURL(m[2]):null}
+ function openMatchedUpload(control,url,replacement=false){if(!control.isConnected||!visible(control)||uploadURL(control,true)!==url)throw Error('Nút Upload đã thay đổi.');location.assign(url)}
  function listMode(){const kinds=new Set();for(const table of document.querySelectorAll('table'))for(const row of table.rows){const names=[...row.cells].map(n=>trim(n.textContent).toUpperCase());if(!headNames.flight.some(x=>names.includes(x))||!names.includes('ROUTE')||!names.includes('FILE'))continue;const on=names.some(x=>['C.ON','C.ON.'].includes(x)),off=names.some(x=>['C.OFF','C.OFF.'].includes(x));if(on&&!off)kinds.add('ARR');else if(off&&!on)kinds.add('DEP');else if(!on&&!off){const sta=names.includes('STA'),std=names.includes('STD');if(sta!==std)kinds.add(sta?'ARR':'DEP')}}return kinds.size===1?[...kinds][0]:null}
  function heading(t){const hs=[...document.querySelectorAll('h1,h2,h3,b,strong,center,td,div,span')].filter(n=>!host.contains(n)&&visible(n)&&n.children.length<=2&&A.matchHeading(t,trim(n.textContent)));const values=[...new Set(hs.map(n=>trim(n.textContent)))];return values.length===1?values[0]:null}
  function crScope(){
@@ -232,8 +233,7 @@
   if(!detail){
    if(phase==='mode'){await step('filter');chooseMode(t);await pause(600)}
    if(phase==='filter'){
-    const q=await until(fields);const date=q.date.type==='date'?t.serviceDate:A.dateLabel(t.serviceDate);
-    if(q.actual&&listMode()&&listMode()!==t.kind)throw Error('FDS chưa chuyển đúng ARR/DEP.');
+    await until(()=>listMode()===t.kind,16000);const q=await until(fields);const date=q.date.type==='date'?t.serviceDate:A.dateLabel(t.serviceDate);
     // The real ASP.NET FlightNo field posts back on change. Set both values without change and use Refresh as a single submit.
     const filter=q.actual?(t.flight.match(/\d{1,5}[A-Z]?$/)?.[0]||t.flight):t.flight;
     setField(q.date,date,!q.actual);setField(q.flight,filter,!q.actual);
@@ -242,7 +242,7 @@
     if(q.actual){await pause(15000);throw Error('Refresh FDS không tải lại danh sách. Dừng, không dùng bảng cũ.')}
    }
    if(phase!=='match')throw Error('Trang FDS không đúng bước tự động.');
-   const m=await until(()=>findList(t,true));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');if(!control.isConnected||!visible(control)||uploadURL(control,m.replacement)!==q.url)throw Error('Nút Upload đã thay đổi.');await send({op:'autoOpenDetail',id:j.id,url:q.url});return
+   const m=await until(()=>findList(t,true));status('AUTO FDS · '+t.kind+' '+t.flight+' · đã khớp hồ sơ '+(assetName(m.control)==='icon-pdf.gif'?'biểu tượng PDF':'Upload'));const {control,...evidence}=m;const q=await send({op:'review',id:j.id,...evidence});await warnRegistration(t,m.row);await step('detail');if(!control.isConnected||!visible(control)||uploadURL(control,true)!==q.url)throw Error('Nút mở hồ sơ FDS đã thay đổi.');await send({op:'autoOpenDetail',id:j.id,url:q.url});return
   }
   if(!['detail','verify','replace'].includes(phase))throw Error('Trang chi tiết xuất hiện ngoài trình tự đã xác minh.');
   let h;try{h=await until(()=>heading(t),5000)}catch{throw targetError('Tiêu đề hồ sơ không khớp '+t.flight+' / '+t.date+'. Không cấp PDF.');}
