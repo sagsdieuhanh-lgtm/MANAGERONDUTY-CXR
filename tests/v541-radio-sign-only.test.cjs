@@ -35,3 +35,19 @@ assert.match(warehouse,/alter table public\.manager_radio_stock_events enable ro
 assert.match(js,/client\.rpc\('manager_radio_stock'/);
 assert.match(html,/id="warehouse"/);
 console.log('PASS fixed inventory and admin-only warehouse regression');
+
+const management=read('radio/management.sql');
+assert.match(management,/manager_radio_managers/);
+assert.match(management,/create policy radio_events_manager_read/);
+assert.match(management,/ops_internal\.radio_can_manage\(\)/);
+assert.match(management,/Chỉ ADMIN được phân quyền/);
+assert.match(management,/manager_radio_incidents enable row level security/);
+assert.match(management,/holder_id is not null then raise exception/);
+assert.match(js,/manager_radio_permission_set/);
+assert.match(js,/manager_radio_can_manage/);
+assert.match(js,/manager_radio_incident_report/);
+assert.match(js,/manager_radio_incident_resolve/);
+assert.match(js,/select\('photo,signature,new_photo'\)/);
+assert.match(html,/id="management"/);
+assert.match(html,/id="permissionSection"/);
+console.log('PASS radio management and single delegated permission regression');
