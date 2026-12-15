@@ -13,3 +13,6 @@ html[data-theme=dark] .nr-shell,body[data-theme=dark] .nr-shell,html[data-manage
 @media(max-width:380px){.nr-shell .nr-top{grid-template-columns:minmax(100px,1fr) minmax(0,1.4fr)}.nr-shell .nr-footer>.nr-actions{grid-template-columns:1fr 1fr}}
 
 .nr-shell,.nr-shell *{overflow-anchor:none}.nr-shell .nr-toggle{touch-action:manipulation}
+
+/* Keep all section switches in stable positions. One active panel below the six switches. */
+.nr-shell .nr-body{display:flex;flex-direction:column;gap:5px}.nr-shell .nr-body>.nr-section{display:contents}.nr-shell .nr-body .nr-toggle{border:1px solid var(--nr-line)!important;border-radius:11px!important;background:var(--nr-paper)!important;flex:none}.nr-shell .nr-body .nr-toggle[aria-expanded=true]{border-color:#638fb1!important;box-shadow:inset 3px 0 0 #638fb1}.nr-shell .nr-section-content{background:var(--nr-paper);border:1px solid var(--nr-line);border-radius:11px}
