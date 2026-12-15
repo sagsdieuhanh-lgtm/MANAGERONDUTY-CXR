@@ -1,3 +1,9 @@
+## V5.51 – Tự điền FULL NAME tài khoản và sửa hiển thị SERI BBBT
+
+- Tạo biểu mẫu mới: lấy FULL NAME của tài khoản đang đăng nhập, lưu riêng theo UID để dùng offline; viết IN HOA giữ dấu. Không dùng tên mẫu chữ ký đã chỉnh để thay họ tên tài khoản, không tự ký, không ghi đè hồ sơ cũ. 42.1/42.3 điền cả ARR và DEP; 55.1 Loading Staff Full Name; 94 Checked by; 208 Name. Mẫu 54 chỉ điền đúng vị trí Load Planner/Supervisor khi ROSTER hoặc vai trò xác định được; không đoán.
+- BBBT dòng 1: FULL NAME và Duty theo mẫu nguồn: 42.1/42.3 = Co-ordinator; 55.1 = Loading Supervisor. Mở độc lập không xác định được mẫu nguồn thì để Duty trống cho nhân viên điền. Giữ nguyên dữ liệu BBBT đã lưu.
+- SERI giữ nguyên nội dung 6 chữ số và số đã cấp. Tăng vùng hiển thị theo chiều dọc, căn theo kích thước nét chữ thực tế, thu nhỏ vừa ô nếu cần; hiển thị và PDF dùng chung bitmap, không cắt phần trên chữ.
+
 ## V5.50 – Lưu trữ chủ động và SERI BBBT 6 chữ số
 
 ### V5.50 bổ sung – tự chuẩn bị offline và dọn dữ liệu
