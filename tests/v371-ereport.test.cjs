@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5450/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5480/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -25,7 +25,7 @@ const groupMap=JSON.parse(js.match(/const QUICK_GROUPS=(\{.*\});const quickGroup
 
 assert.match(js,/const TIMELINE_ROWS=/);assert.match(js,/quick\.showModal\(\)/);assert.match(js,/er392-time/);
 
-assert.match(js,/localHistory\(userId\)/);assert.match(js,/k\[1\]===userId/);assert.match(js,/save\(\{exported:true,formCheck:\{schema:'smart-form-check-v1'/);assert.match(saveBody,/form_check:options\.formCheck/);const exportStart=js.indexOf(' async function exportPDF('),exportEnd=js.indexOf(' function printPaper(',exportStart),exportBody=js.slice(exportStart,exportEnd);assert.ok(exportBody.indexOf('if(check.draft||!check.checked)return;')>0&&exportBody.indexOf('if(check.draft||!check.checked)return;')<exportBody.indexOf('await queueFdsPDF('));assert.match(exportBody,/smartFdsFlight\(exportFlight,check\.scope\)/);assert.match(js,/CHUYẾN ĐÃ LÀM HÔM NAY/);assert.match(js,/function markEdited\(\)/);
+assert.match(js,/localHistory\(userId\)/);assert.match(js,/k\[1\]===userId/);assert.match(js,/save\(\{exported:true,formCheck:\{schema:'smart-form-check-v1'/);assert.match(saveBody,/form_check:options\.formCheck/);const exportStart=js.indexOf(' async function exportPDF('),exportEnd=js.indexOf(' // Arithmetic parser:',exportStart),exportBody=js.slice(exportStart,exportEnd);assert.ok(exportBody.indexOf('if(check.draft||!check.checked)return;')>0&&exportBody.indexOf('if(check.draft||!check.checked)return;')<exportBody.indexOf('await queueFdsPDF('));assert.match(exportBody,/smartFdsFlight\(exportFlight,check\.scope\)/);assert.match(js,/CHUYẾN ĐÃ LÀM HÔM NAY/);assert.match(js,/function markEdited\(\)/);
 
 assert.match(js,/function tickLocalBackup\(/);assert.match(js,/owner_uid:uid/);assert.match(js,/function restoreLocalBackup/);assert.doesNotMatch(saveBody,/exportLocalBackup/);
 const slotSource=js.slice(js.indexOf(' function dueSlot('),js.indexOf(' const validBackupTime='));const slot=vm.runInNewContext(slotSource+';dueSlot');assert.equal(slot('08:00',new Date('2026-12-11T00:59:00Z')),'2026-12-10T08:00');assert.equal(slot('08:00',new Date('2026-12-11T01:00:00Z')),'2026-12-11T08:00');console.log('PASS scheduled backup Vietnam time and no per-save export');
@@ -33,7 +33,7 @@ const slotSource=js.slice(js.indexOf(' function dueSlot('),js.indexOf(' const va
 assert.match(js,/ops_manager_full_backup/);assert.match(js,/FULL_BACKUP_SCHEMA/);assert.match(js,/function validateCloudBackup/);assert.match(js,/function renderFullTrace/);const fullSQL=fs.readFileSync('server/v395-manager-full-backup.sql','utf8');assert.match(fullSQL,/NOT_AUTHORIZED/);assert.match(fullSQL,/from public,anon/);assert.doesNotMatch(fullSQL,/auth\.users|service_role/);console.log('PASS full backup scope, auth guard and read-only trace');
 
 assert.match(js,/er395-closeout-row/);assert.match(js,/The 1st.*The 2nd.*The 3rd/);assert.doesNotMatch(js,/Boarding: the/);assert.match(js,/def.type==='checkbox'.*aria-pressed/);assert.match(js,/const top=el\('div',null,'er392-head'\)/);
-assert.match(js,/function rasterVisiblePage/);assert.match(js,/range.getBoundingClientRect\(\)/);assert.match(js,/getComputedStyle\(cell\)/);assert.match(js,/function printPaper\(f,values\)\{return exportPDF\(f,values\)\}/);assert.doesNotMatch(js,/c\.fillText\('BẢN NHÁP'/);
+assert.match(js,/function rasterVisiblePage/);assert.match(js,/range.getBoundingClientRect\(\)/);assert.match(js,/getComputedStyle\(cell\)/);assert.doesNotMatch(js,/In \/ PDF bản nháp|function printPaper/);assert.match(js,/er548-sheet/);assert.match(js,/er548-complete/);assert.match(js,/morePanel\.showModal\(\)/);assert.doesNotMatch(js,/c\.fillText\('BẢN NHÁP'/);
 
 assert.match(js,/function installSharedPage/);assert.match(js,/sheet\.erSharedPage\.flush\(\)/);assert.match(js,/surface\.getContext\('2d'\)\.drawImage/);assert.match(js,/function stopSharedPages/);
 assert.match(js,/function renderBbbtQuick/);assert.match(js,/function openMiniCalculator/);assert.match(js,/er397-paper-check/);const calcSource=js.slice(js.indexOf(' function calcValue('),js.indexOf(' let calcExpr='));const calc=vm.runInNewContext(calcSource+';calcValue');assert.equal(calc('2+3×4'),14);assert.equal(calc('100×15%'),15);assert.throws(()=>calc('1÷0'));assert.throws(()=>calc('alert(1)'));console.log('PASS BBBT and safe offline calculator');

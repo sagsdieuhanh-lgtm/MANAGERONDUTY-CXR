@@ -1,3 +1,10 @@
+## V5.48 – EREPORT gọn trên Mobile và PC
+
+- Thanh công cụ: NHẬP NHANH, CHỮ KÍ, BBBT, ĐIỀN DẤU, TOÀN MÀN / THU NHỎ, XUẤT PDF, LƯU NHÁP, THÊM. Mobile 4 cột, PC 8 cột; chức năng không áp dụng cho mẫu hiện tại không hiển thị. Khi cuộn xuống ở chế độ toàn màn, thanh công cụ thu gọn icon; cuộn lên để hiện lại.
+- THÊM mở hộp công cụ nổi (bottom sheet trên Mobile): Khôi phục, Máy tính, Giao ca QR, JSON / Zalo, Hồ sơ đã lưu, Tạo nháp và FDS trên PC. Chọn thao tác hoặc Đóng để trở về biểu mẫu.
+- HOÀN TẤT nằm ở thanh dưới; vẫn xác nhận trước khi lưu hoàn tất. Trạng thái tự lưu một dòng, giữ cảnh báo lỗi. Bỏ nút In / PDF bản nháp trùng lặp; dùng XUẤT PDF và chọn PDF nháp không FDS trong hộp kiểm tra khi có.
+- Đồng bộ cache offline V5.48, giữ cache V5.45 cho phiên đang mở. Không đổi schema, dữ liệu, chữ ký, giao ca QR, cơ chế tự lưu/JSON hay FDS.
+
 ## V5.47 – Bộ đàm trong MANAGER, truy vết và tài khoản Mobile
 
 - Mở Ký nhận bộ đàm ngay trong giao diện MANAGER, không tạo tab trình duyệt mới. Giữ nguyên quyền EREPORT và quyền QUẢN LÝ BỘ ĐÀM độc lập; không tự cấp quyền. Trở về Trang chủ từ thanh điều hướng; đóng biểu mẫu ký hoặc hoàn tất giao dịch trước khi chuyển.
