@@ -1,3 +1,6 @@
+### V5.59 – Kiểm soát ảnh bộ đàm
+- Ký nhận, ký trả và đổi máy chỉ chụp bằng camera trực tiếp trong MANAGER (getUserMedia), không mở thư viện ảnh hoặc chọn file. Ảnh được đóng dấu ngày giờ thiết bị tại lúc chụp, múi giờ Việt Nam GMT+7, kèm mã máy và NHẬN/TRẢ, lưu trực tiếp trong JPEG và hiện khi truy vết/PDF. Nếu không cấp quyền camera thì không thể chụp; không có fallback ảnh thư viện. Giờ giao dịch chính thức vẫn là signed_at do Supabase ghi. Đồng hồ thiết bị và nguồn camera có thể bị can thiệp trên thiết bị không tin cậy; không tuyên bố đây là chứng thực chống giả tuyệt đối. Đổi mã máy nhận phải chụp lại ảnh máy nhận.
+
 ## V5.59 – BÁO CÁO ĐÊM Compact UI
 - Sáu mục thu gọn mặc định, mở một mục mỗi lần; xem trạng thái trên từng tiêu đề. Bảng sản lượng 2 hàng × 4 ô. DELAY ưu tiên số hiệu, phút trễ và lý do; mở GIỜ BAY / THÔNG TIN CHI TIẾT khi cần nhập giờ hoặc chỉnh nguồn. Ảnh Viber tự lấy nếu chưa có, không ghi đè ảnh đã lưu; thu gọn xem ảnh. LƯU TRỮ gom UPDATE, lịch sử, sao lưu/khôi phục JSON. Các xác nhận NIL/00 và kiểm tra trước khi xuất vẫn giữ nguyên; mẫu DOCX và engine xuất không đổi.
 

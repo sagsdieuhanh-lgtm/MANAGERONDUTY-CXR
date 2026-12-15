@@ -223,6 +223,18 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await page.locator('#managerRadioFrame').waitFor();
        assert.equal(context.pages().length,pageCount,'Radio opens within the current Manager tab');
        const radio=page.frameLocator('#managerRadioFrame');
+       await radio.locator('#signTab').click();
+       await radio.locator('#devices button').first().waitFor();
+       const cameraFrame=page.frames().find(f=>f.url().includes('/radio/index.html'));
+       await cameraFrame.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const g=c.getContext('2d');g.fillStyle='#27ae60';g.fillRect(0,0,640,480);const stream=c.captureStream(10);window.__qaCameraStream=stream;Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>stream});});
+       await radio.locator('#devices button').first().click();
+       await radio.locator('#sign[open]').waitFor();assert.equal(await radio.locator('#photoRows input[type=file]').count(),0);
+       await radio.getByRole('button',{name:'Chụp ảnh trực tiếp',exact:true}).click();await radio.locator('#camera[open]').waitFor();
+       await cameraFrame.waitForFunction(()=>document.getElementById('video').videoWidth>0&&document.getElementById('video').readyState>=2);
+       await radio.locator('#snap').click();await radio.locator('#photo-old').waitFor();
+       assert.match(await radio.locator('#photo-time-old').innerText(),/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} \(GMT\+7\)/);
+       assert.ok(await cameraFrame.evaluate(()=>{const im=document.getElementById('photo-old');return im.naturalHeight>480&&im.src.startsWith('data:image/jpeg')&&window.__qaCameraStream.getTracks().every(t=>t.readyState==='ended')}));
+       await radio.locator('#cancel').click();
        await radio.locator('#traceTab').click();
        await radio.locator('#reportCode').selectOption('DH01');
        await radio.locator('#reportPerson').fill('Nguyễn');

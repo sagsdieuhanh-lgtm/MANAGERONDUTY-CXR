@@ -6,3 +6,5 @@
 @media print{body.print-radio-photos #reportRows{display:none!important}body.print-radio-photos .report-photo-pages{display:block!important}body.print-radio-photos .report-proof-page{break-inside:avoid;break-after:page}body.print-radio-photos .report-proof-page:last-child{break-after:auto}body.print-radio-photos .report-proof-page h3{margin:5px 0;font-size:14px}}
 
 .radio-nav{grid-template-columns:repeat(4,minmax(0,1fr))}@media(max-width:600px){.radio-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.radio-nav button{flex-direction:row;min-height:44px}}
+
+.photo-time{display:block;color:#365a73;font-size:12px;font-weight:700}.photo-time:empty{display:none}#cameraStatus{font-size:13px;color:#365a73;margin:6px 0}
