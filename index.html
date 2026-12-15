@@ -517,7 +517,7 @@ async function init(){if(!sb)return E('authErr').textContent='Cần có kết n�
    E('app').classList.remove('hidden');E('authpanel').classList.add('hidden');
    if(window.SagsWorkspaceV300?.mountRnsOnly()!==true){showLoginScreen();E('authErr').textContent='Không tải được TRA CỨU VĂN BẢN. Vui lòng tải lại trang.';return;}
    window.SagsManagerPasskey?.show();window.SagsFestiveThemeV337?.refresh?.();return;
- }managerMemberIdentity={userId:me.id,fullName:String(member.display_name||'').trim()};unit=member.unit;managerReportPermissions=window.SagsReportPermissionsV406.effective(unit,member.report_permissions,member.active);
+ }unit=member.unit;managerMemberIdentity={userId:me.id,fullName:String(member.display_name||'').trim()};managerReportPermissions=window.SagsReportPermissionsV406.effective(unit,member.report_permissions,member.active);
  // The server controls RNS membership separately; do not show unauthorized routes.
  {const r=await sb.from('sags_docs_members').select('role,active').eq('user_id',me.id).maybeSingle();managerRnsAllowed=!r.error&&r.data?.active===true&&['viewer','editor','admin'].includes(r.data.role);}
  if(!managerReportPermissions.includes('ereport'))await window.SagsEreportV371?.revokeOfflineFor?.(me.id);
