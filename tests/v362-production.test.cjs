@@ -99,3 +99,13 @@ assert.deepEqual(compareIntl(cargo,before),{'*Quốc tế:':1,'CGO:':1,'PAX:':0,
 assert.equal(compareIntl(after,null)['PAX:'],null);
 assert.equal(compareIntl(api.summarize({flights:[{departure:'XX1',departure_route:'CXR-ICN'}]}),before)['PAX:'],null);
 console.log('PASS international PAX signed residual, unknown carriers, charter and cargo reconciliation');
+
+ // V5.55 regression: 16 Dec actual source included UQ2655/2656, N4 and VJ.
+ const sampleLeg=(side,no,route,raw=no,pax=null,type='')=>({[side]:no,[side+'_route']:route,[side+'_raw_no']:raw,[side+'_pax']:pax,[side+'_flight_type']:type});
+ const actual16=api.summarize({flights:[sampleLeg('arrival','UQ2655','LHW-CXR'),sampleLeg('departure','UQ2656','CXR-LHW'),sampleLeg('arrival','N43659','IKT-CXR','N43659',440),sampleLeg('departure','N43656','CXR-KJA','N43656',440),sampleLeg('arrival','VJ6779','SVX-CXR','VJ6779',376),sampleLeg('departure','VJ834','CXR-ICN','VJ834',200)]});
+ assert.deepEqual(actual16.table.PAXQT,[0,0,2,2]);assert.deepEqual(actual16.table.VJ,[0,0,1,1]);assert.deepEqual(actual16.table.CGO,[0,0,0,0]);assert.equal(actual16.unknown,false);
+ const unknown16=api.summarize({flights:[sampleLeg('departure','UQ2656','CXR-LHW'),sampleLeg('departure','VJ834','CXR-ICN'),sampleLeg('departure','ZZ999','CXR-ICN'),sampleLeg('departure','CG123','CXR-ICN','CG123',null,'CGO'),sampleLeg('departure','JA123','CXR-ICN','##JA123')]});
+ assert.equal(unknown16.table.PAXQT[3],1);assert.equal(unknown16.partial.PAXQT[3],true);assert.equal(unknown16.table.VJ[3],1);assert.equal(unknown16.partial.VJ[3],false);assert.equal(unknown16.table.CGO[3],1);assert.equal(unknown16.table.CHT[3],1);assert.equal(unknown16.table['9G'][3],0);assert.deepEqual(unknown16.unresolved.map(x=>x.no),['ZZ999']);
+ const unknownCharter=api.summarize({flights:[sampleLeg('departure','VJ1','CXR-ICN'),{departure:'VJ2',departure_route:'CXR-ICN'}]});assert.equal(unknownCharter.table.VJ[3],1);assert.equal(unknownCharter.partial.VJ[3],true);assert.equal(unknownCharter.table.CGO[3],0);assert.equal(unknownCharter.table.CHT[3],null);
+ const paxEvidence=api.summarize({flights:[sampleLeg('arrival','ZZ123','ICN-CXR','ZZ123',100)]});assert.equal(paxEvidence.table.PAXQT[2],1);assert.equal(paxEvidence.unknown,false);
+ console.log('PASS V5.55 UQ real flight regression, independent confirmed/partial groups, cargo and charter');

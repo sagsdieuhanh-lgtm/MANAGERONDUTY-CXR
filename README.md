@@ -1,3 +1,6 @@
+### V5.55 – Báo cáo Viber
+- Bổ sung UQ (Urumqi Air) theo mã IATA, kiểm tra chuyến UQ2655/UQ2656 từ lịch 16/12/2026. Thống kê độc lập từng nhóm; không xóa số đã xác nhận khi nhóm khác chưa phân loại. Dấu * là số đã xác nhận nhưng còn chuyến có thể thuộc nhóm; dấu — là chưa đủ căn cứ. Liệt kê chuyến chưa phân loại, giữ bố cục ảnh và biểu đồ, không thay đổi dữ liệu nguồn.
+
 ## V5.55 – Xem lại biểu mẫu và QR sau bàn giao
 
 - Sau khi CHUYỂN BIỂU MẪU, máy giao vẫn xem được tất cả mẫu đã lưu của chuyến, bản tự lưu và lịch sử phiên bản; có thể phóng to/thu nhỏ. Chỉ đọc, không nhập nhanh, ký, lưu, khôi phục ghi đè, hoàn tất hay xuất PDF ghi phiên bản mới. Không tạo mẫu chưa tồn tại hoặc cấp SERI mới trong chuyến bị khóa.
