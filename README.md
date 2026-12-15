@@ -1,3 +1,7 @@
+## V5.60 — EREPORT Desktop
+- PC từ 1024px với chuột: thông tin chuyến ở trên, 7 mẫu bên trái, workspace bên phải; thanh nghiệp vụ NHẬP NHANH / CHỮ KÍ / HOÀN TẤT / XUẤT PDF / LƯU TRỮ / GIAO CA / THÊM. Máy tính, điền dấu và lối tắt BBBT nằm trong THÊM; GIAO CA chứa chuyển/nhận QR. LƯU TRỮ chứa bộ nhớ, sao lưu, dọn dữ liệu và lịch sử.
+- Mobile, tablet cảm ứng, dữ liệu biểu mẫu IndexedDB, ảnh mẫu, PDF, chữ ký, SERI và quy tắc FDS giữ nguyên. Cơ chế phát hành sinh version.json từ APP_VERSION và giữ cache bản liền trước.
+
 ## V5.59 – Kiểm soát ảnh bộ đàm
 - Ký nhận, ký trả và đổi máy chỉ chụp bằng camera trực tiếp trong MANAGER (getUserMedia), không mở thư viện ảnh hoặc chọn file. Ảnh được đóng dấu ngày giờ thiết bị tại lúc chụp, múi giờ Việt Nam GMT+7, kèm mã máy và NHẬN/TRẢ, lưu trực tiếp trong JPEG và hiện khi truy vết/PDF. Nếu không cấp quyền camera thì không thể chụp; không có fallback ảnh thư viện. Giờ giao dịch chính thức vẫn là signed_at do Supabase ghi. Đồng hồ thiết bị và nguồn camera có thể bị can thiệp trên thiết bị không tin cậy; không tuyên bố đây là chứng thực chống giả tuyệt đối. Đổi mã máy nhận phải chụp lại ảnh máy nhận.
 
@@ -1091,8 +1095,3 @@ Trong **Kho hàng → 01 · Booking hàng hóa**, mỗi dòng ở bảng **Chuy�
 - V3.96 PDF/preview: cùng một bitmap của từng trang biểu mẫu đang hiển thị, xuất PDF từ chính bitmap đó. Không dựng chữ lại lúc xuất. Ô tương tác trong suốt, cập nhật lại bitmap khi nhập/sửa/zoom. Kiểm thử so sánh bytes ảnh trang PDF với canvas đang hiển thị.
 
 - BBBT có tối đa 12 ảnh minh chứng local, trang ảnh tùy chọn theo mẫu tham chiếu; không thêm trang trắng khi không có ảnh. Ảnh nén tại máy và lưu chung hồ sơ/JSON/PDF.
-
-
-### V5.60 — EREPORT Desktop
-- PC từ 1024px với chuột: thông tin chuyến ở trên, 7 mẫu bên trái, workspace bên phải; thanh nghiệp vụ NHẬP NHANH / CHỮ KÍ / HOÀN TẤT / XUẤT PDF / LƯU TRỮ / GIAO CA / THÊM. Máy tính, điền dấu và lối tắt BBBT nằm trong THÊM; GIAO CA chứa chuyển/nhận QR. LƯU TRỮ chứa bộ nhớ, sao lưu, dọn dữ liệu và lịch sử.
-- Mobile, tablet cảm ứng, dữ liệu biểu mẫu IndexedDB, ảnh mẫu, PDF, chữ ký, SERI và quy tắc FDS giữ nguyên. Cơ chế phát hành sinh version.json từ APP_VERSION và giữ cache bản liền trước.
