@@ -958,3 +958,8 @@ Menu bên trái chỉ còn 4 nhóm nghiệp vụ chính theo quyền: Báo cáo 
 - Cơ chế PDF dùng chung bitmap với màn hình: trang hiển thị và ảnh trang PDF cùng nguồn. Dữ liệu nhập/tích/ký được cập nhật vào ảnh; lớp ô tương tác vẫn chạm được và không xuất vào PDF. Chờ dựng đủ trang mới xuất; không tự dùng bố cục khác nếu lỗi.
 
 - BBBT: Thêm ảnh minh chứng (tối đa 12), tự thu nhỏ và lưu local. Nếu có ảnh thì PDF thêm trang ảnh đúng layout hiển thị; nếu không có thì giữ một trang gốc. Xóa ảnh chỉ tác động bản đang sửa, không xóa bản lịch sử.
+
+
+### V5.60 — EREPORT Desktop
+- PC từ 1024px với chuột: thông tin chuyến ở trên, 7 mẫu bên trái, workspace bên phải; thanh nghiệp vụ NHẬP NHANH / CHỮ KÍ / HOÀN TẤT / XUẤT PDF / LƯU TRỮ / GIAO CA / THÊM. Máy tính, điền dấu và lối tắt BBBT nằm trong THÊM; GIAO CA chứa chuyển/nhận QR. LƯU TRỮ chứa bộ nhớ, sao lưu, dọn dữ liệu và lịch sử.
+- Mobile, tablet cảm ứng, dữ liệu biểu mẫu IndexedDB, ảnh mẫu, PDF, chữ ký, SERI và quy tắc FDS giữ nguyên. Cơ chế phát hành sinh version.json từ APP_VERSION và giữ cache bản liền trước.

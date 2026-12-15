@@ -1091,3 +1091,8 @@ Trong **Kho hàng → 01 · Booking hàng hóa**, mỗi dòng ở bảng **Chuy�
 - V3.96 PDF/preview: cùng một bitmap của từng trang biểu mẫu đang hiển thị, xuất PDF từ chính bitmap đó. Không dựng chữ lại lúc xuất. Ô tương tác trong suốt, cập nhật lại bitmap khi nhập/sửa/zoom. Kiểm thử so sánh bytes ảnh trang PDF với canvas đang hiển thị.
 
 - BBBT có tối đa 12 ảnh minh chứng local, trang ảnh tùy chọn theo mẫu tham chiếu; không thêm trang trắng khi không có ảnh. Ảnh nén tại máy và lưu chung hồ sơ/JSON/PDF.
+
+
+### V5.60 — EREPORT Desktop
+- PC từ 1024px với chuột: thông tin chuyến ở trên, 7 mẫu bên trái, workspace bên phải; thanh nghiệp vụ NHẬP NHANH / CHỮ KÍ / HOÀN TẤT / XUẤT PDF / LƯU TRỮ / GIAO CA / THÊM. Máy tính, điền dấu và lối tắt BBBT nằm trong THÊM; GIAO CA chứa chuyển/nhận QR. LƯU TRỮ chứa bộ nhớ, sao lưu, dọn dữ liệu và lịch sử.
+- Mobile, tablet cảm ứng, dữ liệu biểu mẫu IndexedDB, ảnh mẫu, PDF, chữ ký, SERI và quy tắc FDS giữ nguyên. Cơ chế phát hành sinh version.json từ APP_VERSION và giữ cache bản liền trước.
