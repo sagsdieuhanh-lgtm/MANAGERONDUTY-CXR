@@ -1,3 +1,6 @@
+## V5.58 – Nhập DELAY theo số chuyến
+- BÁO CÁO ĐÊM tự tải lịch đúng ngày chiều đêm. Nhập 774 hoặc VJ774 trong ô NHẬP NHANH SỐ CHUYẾN; Enter khi khớp duy nhất hoặc bấm chọn chuyến. Ô số hiệu trong dòng nhập tay cũng hỗ trợ tra cứu. Nếu nhiều hãng trùng phần số phải chọn đúng; không khớp vẫn nhập thủ công. Tự điền chiều, khu vực, chặng, STA/STD. Nguồn lịch hiện tại chưa có ETA/ETD/ATA/ATD; giữ trống để trực ban xác nhận, không lấy giờ dự kiến thay thực tế. Khi đủ giờ, tính phút trễ; cập nhật số delay dương vào ô trống hoặc ô đang khớp số cũ, không tự xác nhận NIL/00 hay ghi đè số nhập khác. Giữ nguyên Word và dữ liệu đã lưu.
+
 ## V5.57 – BÁO CÁO ĐÊM
 - Mục riêng tại Trang chủ/Nghiệp vụ, dành cho DH được cấp quyền Báo cáo nhanh và ADMIN. Không thay đổi phân quyền báo cáo khác.
 - Chọn ngày chiều đêm, tự tính ngày rạng sáng, lấy FULL NAME đã xác nhận (nhập tay nếu nguồn chưa có). Mục 1–3 và 4.1–4.3 yêu cầu xác nhận NIL hoặc nội dung phát sinh. Không mặc định NIL/00.
