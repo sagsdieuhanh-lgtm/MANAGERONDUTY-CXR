@@ -233,7 +233,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await cameraFrame.waitForFunction(()=>document.getElementById('video').videoWidth>0&&document.getElementById('video').readyState>=2);
        await radio.locator('#snap').click();await radio.locator('#photo-old').waitFor();
        assert.match(await radio.locator('#photo-time-old').innerText(),/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} \(GMT\+7\)/);
-       assert.ok(await cameraFrame.evaluate(()=>{const im=document.getElementById('photo-old');return im.naturalHeight>480&&im.src.startsWith('data:image/jpeg')&&window.__qaCameraStream.getTracks().every(t=>t.readyState==='ended')}));
+       await cameraFrame.waitForFunction(()=>{const im=document.getElementById('photo-old');return im.naturalHeight>480&&im.src.startsWith('data:image/jpeg')&&window.__qaCameraStream.getTracks().every(t=>t.readyState==='ended')});
        await radio.locator('#cancel').click();
        await radio.locator('#traceTab').click();
        await radio.locator('#reportCode').selectOption('DH01');
