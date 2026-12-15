@@ -1,3 +1,9 @@
+## V5.53 – Thanh công cụ EREPORT và chuyển biểu mẫu trực tiếp
+
+- Mở chuyến và mẫu cần làm: các nút thường dùng Máy tính, Khôi phục, Lưu dữ liệu, CHUYỂN BIỂU MẪU và NHẬN BIỂU MẪU nằm trực tiếp trên thanh công cụ. Nút HOÀN TẤT riêng; mục THÊM giữ quản lý phiên bản, FDS, tạo nháp và dọn dữ liệu.
+- Máy giao chọn CHUYỂN BIỂU MẪU, xác nhận khóa hồ sơ chuyến và tạo QR. Máy nhận vào EREPORT online, chọn NHẬN BIỂU MẪU rồi quét QR hoặc dán mã. Mã vẫn hạn 24 giờ, giữ nguyên phân quyền, checksum và xác nhận nhận hồ sơ. Offline chỉ nhập/lưu/xuất PDF; chuyển/nhận QR yêu cầu online.
+- Thanh công cụ tự chia 4, 5 hoặc 7 cột theo chiều rộng, mục tiêu chạm tối thiểu 44px, không che biểu mẫu; giữ cache phiên trước, không đổi schema hoặc quy trình lưu cục bộ.
+
 ## V5.52 – Sửa nguồn FULL NAME tài khoản MANAGER thực tế
 
 ### V5.52 – Sửa kết nối Ký nhận bộ đàm

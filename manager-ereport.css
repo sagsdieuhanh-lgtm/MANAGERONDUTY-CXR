@@ -418,3 +418,29 @@ html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-fi
 .er392-foot .er549-next[hidden]{display:none!important}
 .er392-sheet input[data-er549-time]:focus{outline:2px solid #1683dc!important;outline-offset:1px}
 @media(max-width:600px){.er392-foot:has(.er549-next:not([hidden])){display:grid!important;grid-template-columns:1.3fr 1fr 1fr;gap:5px!important;padding:6px 10px max(8px,env(safe-area-inset-bottom))!important}.er392-foot:has(.er549-next:not([hidden])) .er392-feedback{grid-column:1/-1}.er392-foot:has(.er549-next:not([hidden])) button{min-width:0!important;padding:6px!important;font-size:13px!important}.er392-foot:has(.er549-next:not([hidden])) .er392-feedback:empty{display:none}}
+
+/* V5.53: direct compact tools; keep touch targets >=44px and wrap without hiding actions. */
+@media screen {
+html body .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools,
+html body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools,
+html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools {
+grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:3px!important;padding:3px 0!important;position:static!important;
+}
+html body .er386 .er553-tools>button,
+html body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools>button,
+html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools>button {
+min-height:44px!important;padding:3px 2px!important;font-size:10px!important;line-height:1.12!important;gap:2px!important;overflow-wrap:normal!important;word-break:normal!important;
+}
+html body .er386 .er553-tools>button.er553-transfer,html body #v300Root #v300Page .er386 .er553-tools>button.er553-transfer{background:#155d94!important;color:#fff!important;border-color:#155d94!important}
+html body .er386 .er553-tools>button.er553-receive,html body #v300Root #v300Page .er386 .er553-tools>button.er553-receive{background:#14794c!important;color:#fff!important;border-color:#14794c!important}
+@media(max-width:767px){
+html body .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools,
+html body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools,
+html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools{grid-template-columns:repeat(5,minmax(0,1fr))!important}
+}
+@media(max-width:350px){
+html body .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools,
+html body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools,
+html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+}
