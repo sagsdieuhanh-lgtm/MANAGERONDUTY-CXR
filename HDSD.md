@@ -1,3 +1,9 @@
+## V5.54 – THỬ NGHIỆM Mobile First · Soft Color UI
+
+- Phạm vi: giao diện EREPORT; không thay đổi quy trình, dữ liệu, phân quyền, PDF, ảnh mẫu, tọa độ trường, QR hoặc logic offline. Nhánh thử nghiệm riêng, chưa phát hành MAIN.
+- Mobile: 4 cột công cụ, icon đồng nhất và màu pastel dịu; CHUYỂN/NHẬN BIỂU MẪU nằm cạnh nhau mỗi nút nửa hàng. THÊM ở khối thông tin chuyến; LƯU TRỮ giữ các chức năng V5.53. Mốc chạm tối thiểu 44px, nút HOÀN TẤT riêng, hỗ trợ safe area hiện có.
+- PC/tablet: 6 cột tự co; bảng màu sáng/tối, kiểm tra tương phản chữ 4.5:1; giữ trắng biểu mẫu gốc, không đưa màu giao diện vào PDF. Cache riêng V5.54 giữ phiên trước; không ép tải lại khi đang làm.
+
 ## V5.53 – Thanh công cụ EREPORT và chuyển biểu mẫu trực tiếp
 
 - Mở chuyến và mẫu cần làm: các nút Máy tính, LƯU TRỮ, CHUYỂN BIỂU MẪU và NHẬN BIỂU MẪU nằm trực tiếp trên thanh công cụ. Bấm LƯU TRỮ để chọn LƯU NHÁP, LƯU DỮ LIỆU (JSON/chia sẻ), KHÔI PHỤC, Hồ sơ đã lưu hoặc Tạo nháp. Tự lưu không thay đổi. Nút HOÀN TẤT riêng; mục THÊM giữ FDS và dọn dữ liệu.

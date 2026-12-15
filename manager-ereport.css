@@ -446,3 +446,51 @@ html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-fi
 }
 
 .er553-storage .er518-actions button{justify-content:flex-start!important;text-align:left;gap:8px!important}.er553-storage .er518-actions button svg{width:19px;height:19px;flex:0 0 19px}
+
+/* V5.54 preview — Soft Color / mobile first. Chrome only; never style paper cells or exports. */
+@media screen{
+.er554-chrome{--soft-base:#edf3f8;--soft-card:#fff;--soft-border:#d9e5ee;--soft-text:#173c56;--soft-muted:#536b7e;--soft-neutral:#e9eef3;--soft-neutral-ink:#425a70;--soft-blue:#e3efff;--soft-blue-ink:#24578f;--soft-lavender:#eee9fa;--soft-lavender-ink:#634b98;--soft-peach:#fcebdc;--soft-peach-ink:#884b19;--soft-mint:#e1f3ef;--soft-mint-ink:#286b60;--soft-leaf:#e7f1dc;--soft-leaf-ink:#4d6b2f;--soft-storage:#e3eaf5;--soft-storage-ink:#35557f;--soft-rose:#fce8e8;--soft-rose-ink:#943e48;--soft-send:#dcecf8;--soft-send-ink:#225a85;--soft-receive:#dcf2e7;--soft-receive-ink:#246547;--soft-done:#197560;--soft-done-ink:#fff}
+html[data-manager-theme=dark] .er554-chrome{--soft-base:#12212e;--soft-card:#192d3c;--soft-border:#344d61;--soft-text:#edf4f8;--soft-muted:#b4c9d8;--soft-neutral:#2a3c4d;--soft-neutral-ink:#d2dfeb;--soft-blue:#213d5b;--soft-blue-ink:#b6d9ff;--soft-lavender:#3a3054;--soft-lavender-ink:#e1d3ff;--soft-peach:#4b3728;--soft-peach-ink:#ffd6b1;--soft-mint:#213f40;--soft-mint-ink:#b9eade;--soft-leaf:#34442b;--soft-leaf-ink:#d5eab9;--soft-storage:#2d405b;--soft-storage-ink:#d4e5ff;--soft-rose:#4a303b;--soft-rose-ink:#ffd1d6;--soft-send:#23435d;--soft-send-ink:#bce0fc;--soft-receive:#254837;--soft-receive-ink:#bcebcf;--soft-done:#197560;--soft-done-ink:#fff}
+html body :is(#v300Page,body) .er554-chrome .er389-editor{background:var(--soft-base)!important;color:var(--soft-text)!important;box-shadow:none!important}
+html body :is(#v300Page,body) .er554-chrome :is(.er386-flight-block,.er386-current){background:var(--soft-card)!important;border-color:var(--soft-border)!important;color:var(--soft-text)!important;box-shadow:0 2px 8px #173c5608!important;border-radius:12px!important}
+html body :is(#v300Page,body) .er554-chrome .er386-current{gap:5px 8px!important;align-items:center}
+html body :is(#v300Page,body) .er554-chrome .er386-current strong:not(.er399-serial){font-size:15px!important;color:var(--soft-text)!important}
+html body :is(#v300Page,body) .er554-chrome .er386-current span{font-size:12px!important;color:var(--soft-text)!important;min-width:0}
+html body :is(#v300Page,body) .er554-chrome .er386-current small{font-size:11px!important;color:var(--soft-muted)!important}
+html body :is(#v300Page,body) .er554-chrome .er386-forms>button{background:var(--soft-card)!important;color:var(--soft-text)!important;-webkit-text-fill-color:var(--soft-text)!important;border-color:var(--soft-border)!important;border-radius:9px!important;min-height:44px!important}
+html body :is(#v300Page,body) .er554-chrome .er386-forms>button[aria-pressed=true]{background:#397aab!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#397aab!important}
+html body :is(#v300Page,body) .er554-chrome .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools{grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:5px!important;padding:5px!important;background:var(--soft-card)!important;border:1px solid var(--soft-border)!important;border-radius:12px!important;position:static!important;box-sizing:border-box;align-items:stretch!important}
+.er554-tools>button{--tool-bg:var(--soft-neutral);--tool-ink:var(--soft-neutral-ink)}
+.er554-tools>button[data-er-action=quick]{--tool-bg:var(--soft-blue);--tool-ink:var(--soft-blue-ink)}
+.er554-tools>button[data-er-action=signature]{--tool-bg:var(--soft-lavender);--tool-ink:var(--soft-lavender-ink)}
+.er554-tools>button[data-er-action=bbbt]{--tool-bg:var(--soft-peach);--tool-ink:var(--soft-peach-ink)}
+.er554-tools>button[data-er-action=calc]{--tool-bg:var(--soft-mint);--tool-ink:var(--soft-mint-ink)}
+.er554-tools>button[data-er-action=marks]{--tool-bg:var(--soft-leaf);--tool-ink:var(--soft-leaf-ink)}
+.er554-tools>button[data-er-action=save]{--tool-bg:var(--soft-storage);--tool-ink:var(--soft-storage-ink)}
+.er554-tools>button[data-er-action=pdf]{--tool-bg:var(--soft-rose);--tool-ink:var(--soft-rose-ink)}
+.er554-tools>button[data-er-action=qr]{--tool-bg:var(--soft-send);--tool-ink:var(--soft-send-ink)}
+.er554-tools>button[data-er-action=scan]{--tool-bg:var(--soft-receive);--tool-ink:var(--soft-receive-ink)}
+html body :is(#v300Page,body) .er554-chrome .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button{background:var(--tool-bg)!important;color:var(--tool-ink)!important;-webkit-text-fill-color:var(--tool-ink)!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:10px!important;min-height:48px!important;font-size:11px!important;line-height:1.16!important;font-weight:750!important;padding:4px 2px!important;gap:3px!important;order:0!important}
+html body :is(#v300Page,body) .er554-chrome .er554-tools>button>svg{width:19px!important;height:19px!important;flex:0 0 19px!important;color:inherit!important}
+html body :is(#v300Page,body) .er554-chrome .er554-tools>button>span{color:inherit!important;-webkit-text-fill-color:inherit!important}
+html body :is(#v300Page,body) .er554-chrome .er554-tools>button:focus-visible,html body :is(#v300Page,body) .er554-chrome .er554-more:focus-visible{outline:2px solid #397aab!important;outline-offset:2px}
+html body :is(#v300Page,body) .er554-chrome .er554-tools>button:active:not(:disabled){filter:brightness(.94)}
+html body :is(#v300Page,body) .er554-chrome .er554-tools>button:disabled{opacity:.48;cursor:not-allowed}
+html body :is(#v300Page,body) .er554-chrome .er554-more{display:inline-flex!important;align-items:center;justify-content:center;gap:3px!important;min-height:44px!important;min-width:44px!important;padding:4px 7px!important;font-size:10px!important;color:var(--soft-neutral-ink)!important;-webkit-text-fill-color:var(--soft-neutral-ink)!important;background:var(--soft-neutral)!important;border-color:transparent!important;border-radius:9px!important;margin-left:auto}
+html body :is(#v300Page,body) .er554-chrome .er554-more svg{width:16px;height:16px;flex-basis:16px}
+html body :is(#v300Page,body) .er554-chrome .er548-complete{background:var(--soft-base)!important}
+html body :is(#v300Page,body) .er554-chrome .er548-complete>button{background:var(--soft-done)!important;color:var(--soft-done-ink)!important;-webkit-text-fill-color:var(--soft-done-ink)!important;border-color:var(--soft-done)!important;border-radius:10px!important}
+html body :is(#v300Page,body) .er554-chrome .er553-storage .er518-actions{grid-template-columns:minmax(0,1fr)!important}
+html body :is(#v300Page,body) .er554-chrome .er553-storage .er518-actions button{min-height:44px!important;border-radius:10px!important;padding:8px 10px!important}
+@media(max-width:767px){
+html body :is(#v300Page,body) .er554-chrome .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+html body :is(#v300Page,body) .er554-chrome .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button:is(.er553-transfer,.er553-receive){grid-column:span 2!important;flex-direction:row!important;gap:5px!important}
+html body :is(#v300Page,body) .er554-chrome .er386-forms{grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:3px!important;margin:6px 0!important}
+html body :is(#v300Page,body) .er554-chrome .er386-forms>button{font-size:11px!important;padding:4px 1px!important;min-height:44px!important}
+html body :is(#v300Page,body) .er554-chrome .er386-flight-block{padding:8px!important;gap:6px!important;margin:6px 0!important}
+html body :is(#v300Page,body) .er554-chrome .er386-current{padding:5px 7px!important;margin:2px 0!important}
+html body :is(#v300Page,body) .er554-chrome .er386-current span{flex:1 1 100%!important}
+html body :is(#v300Page,body) .er554-chrome .er554-more{min-height:44px!important}
+}
+@media(prefers-reduced-motion:reduce){.er554-chrome .er554-tools>button{transition:none!important}}
+}
