@@ -160,7 +160,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        problems.push('Application outer layout still constrained by 1680px cap: '+JSON.stringify(simulated.outer));
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
      if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');
-     assert.equal(await page.locator('.v407-module').count(),10,'ADMIN sees ten available modules');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');assert.equal(await page.locator('#managerThemeToggle').getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('sags-manager-theme-v1')),'dark');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'light');
+     assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');assert.equal(await page.locator('#managerThemeToggle').getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('sags-manager-theme-v1')),'dark');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'light');
      assert.equal(await page.locator('#managerAccountDialog').isVisible(),false,'Account actions stay closed');
      assert.equal(await page.locator('#signout').isVisible(),false,'Logout does not occupy header');
      assert.equal(await page.locator('#managerSecurity').isVisible(),false,'Passkey does not occupy header');
@@ -182,7 +182,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      await page.screenshot({path:path.join(dir,label+'-real-workspace.png'),fullPage:true});
      if(label==='desktop'){await page.getByRole('button',{name:'E-REPORT',exact:true}).click();await page.getByRole('button',{name:'TẢI ROSTER',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Tải lịch bay',exact:true}).count(),0);await page.getByRole('button',{name:'TẠO BIỂU MẪU THỦ CÔNG',exact:true}).waitFor();assert.ok(await page.locator('#v300Page').getByLabel('Ngày khai thác',{exact:true}).isVisible(),'Actual Manager E-REPORT must mount');await page.getByRole('button',{name:'TRA CỨU VĂN BẢN',exact:true}).click();await page.locator('#managerRnsAccess').waitFor();await page.getByRole('button',{name:'Báo cáo BTGĐ',exact:true}).first().click();}
      if(width<=767){
-       for(const route of ['ereport','data-storage','viber-report','quick-shift-report','shuttle','read-sign','admin','report']){
+       for(const route of ['ereport','data-storage','viber-report','quick-shift-report','night-report','shuttle','read-sign','admin','report']){
          const menu=page.locator('.v348-mobile-menu');if(await menu.getAttribute('aria-expanded')!=='true')await menu.click();
          const link=page.locator('#v300Nav [data-v300-route="'+route+'"]');await link.click();
          await page.waitForFunction(r=>document.querySelector('.v300-main')?.dataset.v380View===r,route); 
@@ -192,6 +192,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          }
          if(route==='data-storage'){await page.getByRole('heading',{name:'SAO LƯU TOÀN BỘ MANAGER',exact:true}).waitFor();await page.getByRole('button',{name:'XUẤT JSON NGAY',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'E-REPORT · 7 MẪU',exact:true}).count(),0);assert.ok(await page.getByLabel('Mở file JSON để truy soát').isVisible());}
          if(route==='quick-shift-report')await page.locator('#v368QuickFrame').waitFor();
+         if(route==='night-report'){await page.locator('#nrDay').waitFor();await page.getByRole('button',{name:'XUẤT WORD ĐÚNG MẪU',exact:true}).waitFor();assert.ok(await page.locator('.nr-shell').isVisible());assert.equal(await page.locator('.nr-shell .nr-body>section').count(),6);}
          const overflow=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);assert.ok(overflow<=3,'Mobile route overflow '+route+' '+overflow);
        }
        console.log('PASS mobile actual routes at '+width+'px: EREPORT, Viber, quick shift, shuttle, RNS, admin, BTGD');
@@ -267,7 +268,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        console.log('PASS embedded radio, trace, proof PDF and populated mobile admin account cards');
        await page.evaluate(()=>window.SagsWorkspaceV300.go('home-dashboard'));
        await page.evaluate(()=>{const original=sb.rpc;window.__radioTestOriginalRpc=original;sb.rpc=function(name,...args){if(name==='manager_radio_can_manage')return Promise.resolve({data:window.__radioTestGrant===true,error:null});return original.call(this,name,...args)}});
-       const matrix=[['DH',['viber-report'],false,false,['viber-report']],['PVHK',['report','shuttle'],false,false,['report','shuttle']],['VIEWER',['analysis'],true,false,['analysis','read-sign']],['VIEWER',['ereport'],false,false,['ereport','radio-custody']],['KTS',['ereport'],false,false,['ereport','radio-custody']],['VIEWER',[],false,true,['radio-custody']],['PVHK',['ereport'],false,true,['ereport','radio-custody']],['VIEWER',[],false,false,[]],['RNS_ONLY',[],true,false,['read-sign']]];
+       const matrix=[['DH',['viber-report'],false,false,['viber-report']],['DH',['quick-shift-report'],false,false,['quick-shift-report','night-report']],['PVHK',['quick-shift-report'],false,false,['quick-shift-report']],['PVHK',['report','shuttle'],false,false,['report','shuttle']],['VIEWER',['analysis'],true,false,['analysis','read-sign']],['VIEWER',['ereport'],false,false,['ereport','radio-custody']],['KTS',['ereport'],false,false,['ereport','radio-custody']],['VIEWER',[],false,true,['radio-custody']],['PVHK',['ereport'],false,true,['ereport','radio-custody']],['VIEWER',[],false,false,[]],['RNS_ONLY',[],true,false,['read-sign']]];
        // Include a manager -> non-manager transition on the same simulated account to catch stale permissions.
        for(const [role,grants,rns,manage,expected] of matrix){
          await page.evaluate(({role,grants,rns,manage})=>{window.__radioTestGrant=manage;unit=role;managerReportPermissions=grants;managerRnsAllowed=rns;document.getElementById('sessionLabel').textContent='QA quyền – '+role;if(role==='RNS_ONLY')window.SagsWorkspaceV300.mountRnsOnly();else window.SagsWorkspaceV300.mount();},{role,grants,rns,manage});

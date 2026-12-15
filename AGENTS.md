@@ -5,3 +5,5 @@ Quy tắc phát hành theo yêu cầu chủ dự án (15/12/2026):
 - Không bỏ/giảm kiểm thử hoặc merge khi CI chưa đạt. Sau khi CI của PR đạt, merge MAIN và kiểm tra workflow phát hành GitHub Pages cùng xác minh phiên bản live.
 - Chỉ báo "deploy thành công" khi workflow production thành công và phiên bản live đã được xác minh. Nếu bị giới hạn thời gian, công cụ, quyền hoặc lỗi chưa xử lý được, báo rõ trạng thái thực tế và blocker, không tuyên bố thành công hoặc hứa thực hiện nền.
 - Giữ nguyên nghiệp vụ ngoài phạm vi, cập nhật HDSD, version và cache khi phát hành. Không ghi đè bản nháp người dùng hoặc tự ép reload đang thao tác.
+
+- Theo yêu cầu chủ dự án 15/12/2026: ưu tiên thông báo ngắn gọn khi deploy đã hoàn tất và xác minh LIVE; chỉ báo giữa chừng nếu có blocker thật sự cần xử lý. Không yêu cầu duyệt lại các bước kỹ thuật trong phạm vi đã giao.

@@ -59,6 +59,7 @@
   ['report','Báo cáo BTGĐ','file-text','Nhập liệu · dự báo · Word/PDF','report'],
   ['viber-report','Báo cáo Viber','image','Ảnh sản lượng · Nội dung gửi kèm'],
   ['quick-shift-report','Báo cáo nhanh','clipboard','Ca trực · Word/PNG'],
+  ['night-report','Báo cáo đêm','file-text','Chiều đêm · Rạng sáng · Word đúng mẫu'],
   ['norms','Cấu hình định mức','settings-2','Chỉnh khi có thay đổi','norms'],
   ['shuttle','Xe giao ca','bus-front','Nhập số người và xuất bảng xe','shuttle-report'],
   ['ereport','E-REPORT','clipboard','7 biểu mẫu · Hồ sơ chuyến bay'],
@@ -73,7 +74,7 @@
  const clock=n=>n==null?'—':String(Math.floor((n%1440)/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+(n>=1440?' (+1)':'');
  const zone=b=>[31,32,33,34,35,36,37,51,52,53,54,55].includes(Number(b))?'K1':
   Number(b)>=38&&Number(b)<=42?'K2':Number(b)>=56&&Number(b)<=71?'K3':'?';
- const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','shuttle','ereport','radio-custody','data-storage','read-sign','admin'];
+ const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','data-storage','read-sign','admin'];
  const RNS_NATIVE='./rns/native.js?v=3.79';
  const BTGD_ROUTES=['overview','sources','DH','KTS','PVHK','KHO','QA_IT','analysis','report','norms'];
  let mounted=false,view='home-dashboard',state=null,loading=false, saving=false,serial=0, initialized=false,stateDay='';
@@ -92,6 +93,7 @@
    if(k==='no-access')return true;
    if(k==='radio-custody')return hasReport('ereport')||(radioManageUserId===user().id&&radioManagePermission);
    if(k==='admin')return role()==='ADMIN';
+   if(k==='night-report')return ['DH','ADMIN'].includes(role())&&hasReport('quick-shift-report');
    if(k==='read-sign')return typeof managerRnsAllowed==='undefined'||managerRnsAllowed==null?true:managerRnsAllowed===true;
    if(['report','analysis','shuttle','ereport','data-storage','quick-shift-report','viber-report'].includes(k))return hasReport(k);
    if(k==='overview')return hasReport('report');
@@ -163,7 +165,7 @@
    if(!canOpen(view))view=firstRoute();
    root.SagsEreportV371?.start();
    // Native tools are usable even while forecast data is loading; no old shell fallback.
-   if(['home-dashboard','shuttle','sources','norms','admin','quick-shift-report','viber-report','ereport','data-storage','read-sign','radio-custody','no-access'].includes(view)){render();}
+   if(['home-dashboard','shuttle','sources','norms','admin','quick-shift-report','viber-report','night-report','ereport','data-storage','read-sign','radio-custody','no-access'].includes(view)){render();}
    else if(state&&stateDay===date())render();
    else $('v300Page').innerHTML=wrapPanel('Đang đồng bộ dữ liệu','','<p class="v300-empty">Chọn chức năng từ menu MANAGER hoặc bấm Đồng bộ nếu chưa có dữ liệu.</p>');
    refresh();return true;
@@ -804,7 +806,7 @@
    const nav=$('v300Nav');
    const group=BTGD_ROUTES.includes(view)&&view!=='analysis'?'report':view;
    nav.querySelectorAll('[data-v300-route]').forEach(x=>{const on=x.dataset.v300Route===group;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
-   const kicker=$('v370Kicker');if(kicker)kicker.textContent=group==='home-dashboard'?'TRANG CHỦ':group==='analysis'?'RADAR CAO ĐIỂM · D+1':group==='no-access'?'CHƯA CẤP QUYỀN':group==='report'?'BÁO CÁO BTGĐ · D+1':group==='viber-report'?'BÁO CÁO VIBER':group==='quick-shift-report'?'BÁO CÁO NHANH CA TRỰC':group==='ereport'?'E-REPORT · OFFLINE':group==='data-storage'?'KHO DỮ LIỆU · SAO LƯU / TRUY SOÁT':group==='read-sign'?'THƯ VIỆN · TRA CỨU VĂN BẢN':group==='admin'?'QUẢN TRỊ · ADMIN':group==='radio-custody'?'BỘ ĐÀM · KÝ NHẬN / TRUY VẾT':'XE GIAO CA';
+   const kicker=$('v370Kicker');if(kicker)kicker.textContent=group==='home-dashboard'?'TRANG CHỦ':group==='analysis'?'RADAR CAO ĐIỂM · D+1':group==='no-access'?'CHƯA CẤP QUYỀN':group==='report'?'BÁO CÁO BTGĐ · D+1':group==='viber-report'?'BÁO CÁO VIBER':group==='quick-shift-report'?'BÁO CÁO NHANH CA TRỰC':group==='night-report'?'BÁO CÁO ĐÊM · 1400 – 0730':group==='ereport'?'E-REPORT · OFFLINE':group==='data-storage'?'KHO DỮ LIỆU · SAO LƯU / TRUY SOÁT':group==='read-sign'?'THƯ VIỆN · TRA CỨU VĂN BẢN':group==='admin'?'QUẢN TRỊ · ADMIN':group==='radio-custody'?'BỘ ĐÀM · KÝ NHẬN / TRUY VẾT':'XE GIAO CA';
    renderReportNav();
    const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền','','Liên hệ ADMIN để cấp quyền từng báo cáo.']:NAV[0]);
    $('v300Heading').textContent=obj[1];const mobileRoute=$('v401MobileRoute');if(mobileRoute)mobileRoute.textContent=(NAV.find(x=>x[0]===group)||obj)[1];
@@ -819,6 +821,7 @@
    if(view==='radio-custody'&&canOpen(view))return renderRadio();
    if(view==='read-sign'&&canOpen(view))return renderReadSign();
    if(view==='viber-report'&&canOpen(view))return renderViberReport();
+   if(view==='night-report'&&canOpen(view)){const uid=user().id;if(!root.SagsNightReportV557){page.textContent='Không tải được BÁO CÁO ĐÊM. Vui lòng cập nhật ứng dụng.';return}return root.SagsNightReportV557.mount(page,{userId:uid,fullName:managerAccountFullName(user()),db:db(),booking:readViberBooking,allowed:()=>view==='night-report'&&user()?.id===uid&&canOpen('night-report')})}
    if(!state||stateDay!==date()){
      if(['sources','norms','shuttle','admin'].includes(view))return attachLegacy(view);
      $('v300Page').innerHTML=wrapPanel('Chưa đồng bộ dữ liệu','','<p class="v300-empty">Bấm Đồng bộ để tải dữ liệu đúng ngày khai thác.</p>');return;

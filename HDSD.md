@@ -1,3 +1,11 @@
+## V5.57 – BÁO CÁO ĐÊM
+- Mục riêng tại Trang chủ/Nghiệp vụ, dành cho DH được cấp quyền Báo cáo nhanh và ADMIN. Không thay đổi phân quyền báo cáo khác.
+- Chọn ngày chiều đêm, tự tính ngày rạng sáng, lấy FULL NAME đã xác nhận (nhập tay nếu nguồn chưa có). Mục 1–3 và 4.1–4.3 yêu cầu xác nhận NIL hoặc nội dung phát sinh. Không mặc định NIL/00.
+- Nhập sản lượng thực tế 1400–hết chuyến và 0400–0730; tự cộng tổng. Tải lịch dự kiến để chọn nhanh chuyến/chặng/STA/STD và tham chiếu, không tự gán lịch dự kiến thành sản lượng thực tế. Nhập ETA/ETD, ATA/ATD hoặc phút trễ đã xác nhận; chọn mốc STA/STD/ETD và thêm dấu + cho giờ ngày kế tiếp. So khớp số delay với danh sách từng chuyến, không xuất khi thiếu hoặc lệch.
+- Mục 5 lấy đúng ngày kế tiếp từ bộ tạo ảnh Viber, dùng lựa chọn booking đã lưu nếu có; hiển thị chú ý khi nguồn thiếu/ước lượng. Có thể thay bằng PNG đúng ngày do trực ban xác nhận.
+- Xuất DOCX bằng chính cấu trúc mẫu 15–16/12/2026 đã cung cấp: giữ quốc hiệu, tiêu ngữ, tên đơn vị, font, căn lề, bảng, mục 4.1–4.3, ảnh và chữ ký. Mẫu sạch tích hợp sẵn, bỏ số liệu/tên cá nhân cũ, chỉ chèn dữ liệu ca hiện tại. Mục 5 bắt đầu trang mới; báo cáo dài có thể phát sinh thêm trang để không cắt nội dung. PDF: mở DOCX bằng Word và Lưu thành PDF, không dùng bộ PDF chung làm đổi bố cục.
+- Tự lưu nháp/lịch sử theo UID/ngày bằng IndexedDB trên thiết bị, không ghi dữ liệu báo cáo đêm lên Supabase; chỉ đọc lịch. Mở bản cũ tạo UPDATE, xuất Word phiên bản mới, sao lưu/khôi phục JSON cùng tài khoản, không ghi đè lịch sử/bản đang nhập; sao lưu khi đổi máy. Kiểm tra và tải file thực tế từ thư mục tải xuống.
+
 ## V5.56 – FULL NAME và thứ tự nhập giờ theo mẫu
 
 - Email/mã đăng nhập và FULL NAME là hai dữ liệu riêng; ADMIN cập nhật họ và tên đầy đủ qua Quản lý tài khoản → Họ và tên. Không dùng mã tài khoản để tự điền. Tên đã xác nhận được lưu offline theo UID, viết in hoa khi đưa vào biểu mẫu. Bản nháp chưa ký có đúng mã tài khoản cũ sẽ được sửa khi mở lại; giữ nguyên tên người khác, chữ ký, hồ sơ đã hoàn tất, xuất PDF hoặc khóa bàn giao.
