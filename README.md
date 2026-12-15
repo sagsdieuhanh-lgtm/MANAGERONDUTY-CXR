@@ -1,3 +1,16 @@
+## V5.50 – Lưu trữ chủ động và SERI BBBT 6 chữ số
+
+### V5.50 bổ sung – tự chuẩn bị offline và dọn dữ liệu
+
+- Mở EREPORT hoặc tải ROSTER: nếu có dữ liệu đã tải thì sử dụng trên máy; tự chuẩn bị tài nguyên và quyền mở lại offline (hỏi cho phép một lần trên trình duyệt tin cậy). Không còn nút MỞ E-REPORT OFFLINE; không tự chuyển URL hoặc tải lại giao diện. Khi mất mạng, tiếp tục làm; mở lại URL Manager thường dùng sẽ vào shell offline. TẢI ROSTER/cấp dải/QR/FDS khi cần có mạng. Nếu đang ở shell dự phòng, KẾT NỐI MANAGER là thao tác chủ động quay lại hệ thống online. Sao lưu đã cấu hình vẫn hoạt động theo lịch.
+- Bộ nhớ & sao lưu hoặc THÊM → DỌN DỮ LIỆU BIỂU MẪU: thống kê số biểu mẫu, bản ghi, dung lượng JSON ước tính; cho phép sao lưu JSON local trước khi xóa; nhập XÓA và xác nhận lần cuối. Xóa docs/working/recovery và phiên mở gần nhất chỉ của tài khoản hiện tại. Giữ ROSTER, chữ ký, tài khoản, SERI và tài nguyên offline. Bảo vệ khóa giao ca chưa xác nhận nhận; giữ metadata FDS/giao ca. Tạm dừng LAN để không tự nhập lại hồ sơ đã dọn; có thể chủ động chọn lại thư mục. Không xóa file đã tải ngoài ứng dụng. Không tự tải JSON khi dọn nếu không chọn sao lưu.
+
+
+- LƯU NHÁP, HOÀN TẤT và XUẤT PDF không tự tải JSON. Bản nháp và lịch sử vẫn lưu cục bộ. THÊM → LƯU TRỮ DỮ LIỆU để chủ động tải JSON/chia sẻ; sau khi xuất PDF có nút lưu trữ hồ sơ vừa lưu. Sao lưu theo lịch đã thiết lập không thay đổi.
+- SERI mới: SAGS CXR XXXXXX, 2 số đầu là dải thiết bị (01–99), 4 số cuối tăng từ 0001–9999. Máy dùng quyền EREPORT được cấp tự động khi chuẩn bị offline hoặc bấm Bộ nhớ & sao lưu → CẤP DẢI SERI CHO MÁY khi có mạng. Cùng trình duyệt dùng chung dải; không reset khi đổi ngày/tài khoản.
+- Máy chưa có dải hoặc hết số phải kết nối Manager online để cấp thêm; không tạo số ngẫu nhiên. Máy mất dữ liệu/cài lại phải nhận dải mới. Không sao chép hồ sơ trình duyệt hoặc dải số giữa thiết bị. JSON chỉ sao lưu biểu mẫu, không sao chép bộ đếm. SERI cũ giữ nguyên; máy chủ chỉ lưu thông tin cấp dải, không đồng bộ nội dung EREPORT.
+- Backend triển khai trước frontend: server/v550-bbbt-device-ranges.sql. Tổng tối đa 99 dải, mỗi dải 9.999 số. Dải cũ không tái sử dụng.
+
 ## V5.49 – Điền toàn bộ ô trống và nhập giờ liên tục
 
 - ĐIỀN DẤU: chọn NIL, N/A hoặc ╱, xác nhận số ô. Áp dụng toàn bộ các trang của mẫu đang mở, không cần chọn nhóm. Giữ ô đã có giá trị (kể cả 0, NIL), chữ ký, ảnh, nhận dạng chuyến, ô dẫn xuất và PCS/KG nhập dở. Các nút điền NIL/N/A/╱ hàng loạt trong nhập nhanh cũng áp dụng toàn mẫu; các thao tác ô đơn và tích checklist đã kiểm tra vẫn giữ riêng.
