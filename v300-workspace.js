@@ -1211,6 +1211,6 @@
  root.SagsWorkspaceV300.quickContext=quickContext;
  root.SagsWorkspaceV300.hasReport=hasReport;
  function managerAccountFullName(u){const member=typeof managerMemberIdentity!=='undefined'?managerMemberIdentity:null;const meta=u?.user_metadata||{};return String((member?.userId===u?.id&&member.fullName)||meta.full_name||meta.fullname||meta.fullName||meta.display_name||'').trim()}
- root.SagsWorkspaceV300.radioClient=frame=>{const f=$('managerRadioFrame'),u=user();return u&&f?.contentWindow===frame&&f.dataset.owner===u.id&&canOpen('radio-custody')?db():null};
  root.SagsWorkspaceV300.ereportContext=()=>(canOpen('ereport')||canOpen('data-storage'))&&db()?{db:db(),userId:user().id,accountCode:String(user().user_metadata?.employee_code||user().user_metadata?.username||''),accountFullName:managerAccountFullName(user()),personalProfile:{fullName:user().user_metadata?.signatureTemplateFullName||managerAccountFullName(user()),signature:user().user_metadata?.signatureTemplateData||user().user_metadata?.signature||user().user_metadata?.signature_data||user().user_metadata?.signatureDataUrl||''},role:role(),canEreport:canOpen('ereport'),canStorage:canOpen('data-storage'),selectedDay:date(),loadedFlights:stateDay===date()&&Array.isArray(state?.flights)?state.flights:null,beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;
+ root.SagsWorkspaceV300.radioClient=frame=>{const f=$('managerRadioFrame'),u=user();return u&&f?.contentWindow===frame&&f.dataset.owner===u.id&&canOpen('radio-custody')?db():null};
 })(window);
