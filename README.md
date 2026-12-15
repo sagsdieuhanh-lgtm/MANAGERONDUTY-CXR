@@ -1,3 +1,13 @@
+## V5.60 — EREPORT Desktop
+- PC từ 1024px với chuột: thông tin chuyến ở trên, 7 mẫu bên trái, workspace bên phải; thanh nghiệp vụ NHẬP NHANH / CHỮ KÍ / HOÀN TẤT / XUẤT PDF / LƯU TRỮ / GIAO CA / THÊM. Máy tính, điền dấu và lối tắt BBBT nằm trong THÊM; GIAO CA chứa chuyển/nhận QR. LƯU TRỮ chứa bộ nhớ, sao lưu, dọn dữ liệu và lịch sử.
+- Mobile, tablet cảm ứng, dữ liệu biểu mẫu IndexedDB, ảnh mẫu, PDF, chữ ký, SERI và quy tắc FDS giữ nguyên. Cơ chế phát hành sinh version.json từ APP_VERSION và giữ cache bản liền trước.
+
+## V5.59 – Kiểm soát ảnh bộ đàm
+- Ký nhận, ký trả và đổi máy chỉ chụp bằng camera trực tiếp trong MANAGER (getUserMedia), không mở thư viện ảnh hoặc chọn file. Ảnh được đóng dấu ngày giờ thiết bị tại lúc chụp, múi giờ Việt Nam GMT+7, kèm mã máy và NHẬN/TRẢ, lưu trực tiếp trong JPEG và hiện khi truy vết/PDF. Nếu không cấp quyền camera thì không thể chụp; không có fallback ảnh thư viện. Giờ giao dịch chính thức vẫn là signed_at do Supabase ghi. Đồng hồ thiết bị và nguồn camera có thể bị can thiệp trên thiết bị không tin cậy; không tuyên bố đây là chứng thực chống giả tuyệt đối. Đổi mã máy nhận phải chụp lại ảnh máy nhận.
+
+## V5.59 – BÁO CÁO ĐÊM Compact UI
+- Sáu mục thu gọn mặc định, mở một mục mỗi lần; xem trạng thái trên từng tiêu đề. Bảng sản lượng 2 hàng × 4 ô. DELAY ưu tiên số hiệu, phút trễ và lý do; mở GIỜ BAY / THÔNG TIN CHI TIẾT khi cần nhập giờ hoặc chỉnh nguồn. Ảnh Viber tự lấy nếu chưa có, không ghi đè ảnh đã lưu; thu gọn xem ảnh. LƯU TRỮ gom UPDATE, lịch sử, sao lưu/khôi phục JSON. Các xác nhận NIL/00 và kiểm tra trước khi xuất vẫn giữ nguyên; mẫu DOCX và engine xuất không đổi.
+
 ## V5.58 – Nhập DELAY theo số chuyến
 - BÁO CÁO ĐÊM tự tải lịch đúng ngày chiều đêm. Nhập 774 hoặc VJ774 trong ô NHẬP NHANH SỐ CHUYẾN; Enter khi khớp duy nhất hoặc bấm chọn chuyến. Ô số hiệu trong dòng nhập tay cũng hỗ trợ tra cứu. Nếu nhiều hãng trùng phần số phải chọn đúng; không khớp vẫn nhập thủ công. Tự điền chiều, khu vực, chặng, STA/STD. Nguồn lịch hiện tại chưa có ETA/ETD/ATA/ATD; giữ trống để trực ban xác nhận, không lấy giờ dự kiến thay thực tế. Khi đủ giờ, tính phút trễ; cập nhật số delay dương vào ô trống hoặc ô đang khớp số cũ, không tự xác nhận NIL/00 hay ghi đè số nhập khác. Giữ nguyên Word và dữ liệu đã lưu.
 
