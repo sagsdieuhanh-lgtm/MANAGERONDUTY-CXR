@@ -494,3 +494,11 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er554-more
 }
 @media(prefers-reduced-motion:reduce){.er554-chrome .er554-tools>button{transition:none!important}}
 }
+
+/* V5.54 preview: fixed toolbar geometry while scrolling; restore calculator caption. */
+@media screen{
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er554-tools>button.er397-calc-button span{display:inline!important;font-size:inherit!important}
+html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er500-save-line [data-phase=saved]{color:#8ee0b4!important;-webkit-text-fill-color:#8ee0b4!important}
+html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er500-save-line [data-phase=pending]{color:#ffd08b!important;-webkit-text-fill-color:#ffd08b!important}
+html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er500-save-line [data-phase=error]{color:#ffaea5!important;-webkit-text-fill-color:#ffaea5!important}
+}
