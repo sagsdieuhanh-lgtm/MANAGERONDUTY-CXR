@@ -53,3 +53,5 @@ assert.match(html,/id="permissionSection"/);
 console.log('PASS radio management and single delegated permission regression');
 
 assert.match(html,/id="traceTab"/);assert.match(html,/id="reportPhotoPrint"/);assert.match(js,/reportComplete/);assert.match(js,/link\.download/);assert.match(js,/q\.ilike\('actor_name'/);assert.match(js,/SagsRadioEmbedded/);assert.match(read('rns-admin.css'),/rnsAccountActions/);assert.match(read('rns-admin.js'),/rnsAccountTable/);console.log('PASS embedded radio, trace filters, proof download, complete report and responsive account cards');
+
+assert.match(js,/async function ensureRadioClient/);assert.match(js,/window\.parent\.SagsWorkspaceV300\?\.radioClient/);assert.match(js,/supabase-auth-fallback\.js/);assert.match(nav,/radioClient=frame=>/);assert.match(nav,/f\?\.contentWindow===frame/);assert.match(js,/await ensureRadioClient\(\);await identity\(\)/);console.log('PASS radio shared authenticated client and retryable standalone local SDK')

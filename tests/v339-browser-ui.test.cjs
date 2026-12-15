@@ -208,11 +208,15 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
            let columns='';const q={select(c){columns=c;return q},eq(k,v){queryCalls.push(['eq',k,v]);return q},ilike(k,v){queryCalls.push(['ilike',k,v]);return q},or(v){queryCalls.push(['or',v]);return q},gte(){return q},lt(){return q},lte(){return q},order(){return q},range(){return Promise.resolve(ok([event]))},maybeSingle(){return q.single()},single(){return Promise.resolve(ok(table==='ops_members'?{unit:'ADMIN',display_name:'QA',active:true}:table==='manager_radio_config'?{enabled:true}:{photo:pixel,signature:pixel,new_photo:null}))},then(resolve,reject){return Promise.resolve(ok(table==='manager_radio_devices'?[{code:'DH01',available:true,holder_id:null}]:[])).then(resolve,reject)}};
            return q;
          };
-         window.supabase={createClient:()=>({auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async()=>ok(true)})};
+         window.__radioFixtureClient={auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async()=>ok(true)};
          window.__radioFixtureCalls=queryCalls;
          window.print=()=>{window.__radioPrinted={images:document.querySelectorAll('.report-photo-pages img').length,photos:document.body.classList.contains('print-radio-photos')}};
        };
-       await context.route('**/radio/sign-only.js?**',route=>route.fulfill({status:200,contentType:'text/javascript',body:'('+radioFixture.toString()+')();\n'+fs.readFileSync(path.join(root,'radio/sign-only.js'),'utf8')}));
+       await page.evaluate(radioFixture);
+       await page.evaluate(()=>{window.__radioOldClient=sb;sb=window.__radioFixtureClient;});
+       // The embedded screen must work without loading its own SDK.
+       await context.route('**/vendor/supabase.js?**',route=>route.abort());
+       await context.route('**/radio/sign-only.js?**',route=>route.fulfill({status:200,contentType:'text/javascript',body:'window.print=()=>{window.__radioPrinted={images:document.querySelectorAll(".report-photo-pages img").length,photos:document.body.classList.contains("print-radio-photos")}};\n'+fs.readFileSync(path.join(root,'radio/sign-only.js'),'utf8')}));
        const pageCount=context.pages().length;
        await page.evaluate(()=>window.SagsWorkspaceV300.go('radio-custody'));
        await page.locator('#managerRadioFrame').waitFor();
@@ -234,7 +238,9 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        const radioFrame=page.frames().find(f=>f.url().includes('/radio/index.html'));
        await radioFrame.waitForFunction(()=>window.__radioPrinted?.photos===true);
        assert.equal(await radioFrame.evaluate(()=>window.__radioPrinted.images),2);
-       assert.ok(await radioFrame.evaluate(()=>window.__radioFixtureCalls.some(x=>x[0]==='ilike'&&x[1]==='actor_name')));
+       assert.ok(await page.evaluate(()=>window.__radioFixtureCalls.some(x=>x[0]==='ilike'&&x[1]==='actor_name')));assert.ok(await radioFrame.evaluate(()=>typeof window.supabase==='undefined'),'Embedded radio must use parent authenticated client, not its own SDK');
+       await page.evaluate(()=>{sb=window.__radioOldClient;delete window.__radioOldClient;});
+       await context.unroute('**/vendor/supabase.js?**');
        await context.unroute('**/radio/sign-only.js?**');
        // Exercise the actual account renderer with a synthetic API response.
        // With network blocked, the empty list has no height before data arrives.
