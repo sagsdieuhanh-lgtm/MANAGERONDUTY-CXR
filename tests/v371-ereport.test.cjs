@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5490/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5500/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -164,3 +164,5 @@ assert.match(js,/function decodeSignature\(src\)/);assert.match(js,/decodedSigna
 }
 
 {const start=js.indexOf(' const BULK_CHECK_KEYS='),end=js.indexOf(' function personalNameField(',start);const api=vm.runInNewContext(js.slice(start,end)+';({bulkPlan,markableField})');for(const f of forms){const values={},eligible=f.fields.filter(api.markableField);if(!eligible.length)continue;values[eligible[0].key]=0;for(const action of ['nil','na','slash']){const plan=api.bulkPlan(f.fields,values,action);assert.equal(plan.length,eligible.length-1);assert.ok(plan.every(([k])=>k!==eligible[0].key&&api.markableField(f.fields.find(d=>d.key===k))))}}assert.match(js,/bulkPlan\(\[\.\.\.defs\.values\(\)\],fields,a,quickRaw\)/);assert.doesNotMatch(js,/Nhóm cần điền/);assert.match(js,/enterKeyHint/);assert.match(js,/function advanceTime/);console.log('PASS whole-form mark plans across all form pages; time Next routing')}
+
+{const a=js.indexOf(' function bbbtSerialText('),b=js.indexOf(' async function bbbtRangeTransaction(',a);const fmt=vm.runInNewContext(js.slice(a,b)+';bbbtSerialText');assert.equal(fmt(1,1),'SAGS CXR 010001');assert.equal(fmt(20,9999),'SAGS CXR 209999');assert.equal(fmt(99,9999),'SAGS CXR 999999');assert.throws(()=>fmt(1,10000));assert.throws(()=>fmt(100,1));assert.doesNotMatch(js,/autoArchive\(/);assert.match(js,/manager_ereport_allocate_bbbt_range/);console.log('PASS six-digit serial format, bounded range, no automatic per-form JSON')}
