@@ -410,3 +410,11 @@ html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-fi
 }
 }
 @media print{.er548-complete,.er548-sheet{display:none!important}}
+
+/* V5.49 — whole-form marks and continuous time entry. */
+.er549-global .er371-row{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+.er549-mark-option{display:grid;gap:4px;min-width:0;text-align:center}.er549-mark-option button{width:100%;min-height:48px!important;font-size:18px!important}.er549-mark-option small{font-size:11px;color:#496579}
+.er392-foot .er549-next{background:#105c68!important;color:#fff!important;border:1px solid #105c68!important;border-radius:12px!important;min-width:88px;white-space:nowrap}
+.er392-foot .er549-next[hidden]{display:none!important}
+.er392-sheet input[data-er549-time]:focus{outline:2px solid #1683dc!important;outline-offset:1px}
+@media(max-width:600px){.er392-foot:has(.er549-next:not([hidden])){display:grid!important;grid-template-columns:1.3fr 1fr 1fr;gap:5px!important;padding:6px 10px max(8px,env(safe-area-inset-bottom))!important}.er392-foot:has(.er549-next:not([hidden])) .er392-feedback{grid-column:1/-1}.er392-foot:has(.er549-next:not([hidden])) button{min-width:0!important;padding:6px!important;font-size:13px!important}.er392-foot:has(.er549-next:not([hidden])) .er392-feedback:empty{display:none}}

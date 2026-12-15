@@ -1,3 +1,9 @@
+## V5.49 – Điền toàn bộ ô trống và nhập giờ liên tục
+
+- ĐIỀN DẤU: chọn NIL, N/A hoặc ╱, xác nhận số ô. Áp dụng toàn bộ các trang của mẫu đang mở, không cần chọn nhóm. Giữ ô đã có giá trị (kể cả 0, NIL), chữ ký, ảnh, nhận dạng chuyến, ô dẫn xuất và PCS/KG nhập dở. Các nút điền NIL/N/A/╱ hàng loạt trong nhập nhanh cũng áp dụng toàn mẫu; các thao tác ô đơn và tích checklist đã kiểm tra vẫn giữ riêng.
+- NHẬP NHANH GIỜ: bàn phím số, Next/Tab/Enter hoặc TIẾP → chuyển ô giờ kế tiếp trong danh sách đang hiển thị, tự chọn nội dung và cuộn đến ô. Giờ chưa hợp lệ không chuyển; ô cuối có XONG GIỜ. Tự lưu cục bộ, không đổi nghiệp vụ.
+- Đồng bộ cache EREPORT offline V5.49; giữ V5.48 cho phiên cũ. Không đổi schema hay dữ liệu Supabase.
+
 ## V5.48 – EREPORT gọn trên Mobile và PC
 
 - Thanh công cụ: NHẬP NHANH, CHỮ KÍ, BBBT, ĐIỀN DẤU, TOÀN MÀN / THU NHỎ, XUẤT PDF, LƯU NHÁP, THÊM. Mobile 4 cột, PC 8 cột; chức năng không áp dụng cho mẫu hiện tại không hiển thị. Khi cuộn xuống ở chế độ toàn màn, thanh công cụ thu gọn icon; cuộn lên để hiện lại.
