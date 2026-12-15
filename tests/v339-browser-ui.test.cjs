@@ -123,7 +123,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
    let simulated;
    try{
      simulated=await page.evaluate(async()=>{
-       me={id:'synthetic-ui-test',email:'qa@example.invalid',app_metadata:{}};
+       me={id:'synthetic-ui-test',email:'qa@example.invalid',app_metadata:{},user_metadata:{}};
+       managerMemberIdentity={userId:me.id,fullName:'Nguyễn Văn Test'};
        unit='ADMIN';
        document.getElementById('sessionLabel').textContent='QA UI – ADMIN';
        document.getElementById('signout').classList.remove('hidden');
@@ -132,6 +133,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        document.getElementById('app').classList.remove('hidden');
        const legacyBefore=[...document.querySelectorAll('#managerCompat > *')].filter(x=>x.getClientRects().length).length;
        const ok=window.SagsWorkspaceV300?.mount();
+       if(window.SagsWorkspaceV300.ereportContext()?.accountFullName!=='Nguyễn Văn Test')throw Error('EREPORT did not use ops_members full name');
        switchTab('radar');
        const legacyAfter=[...document.querySelectorAll('#managerCompat > *')].filter(x=>x.getClientRects().length).length;
        const outer=document.querySelector('main.layout');
