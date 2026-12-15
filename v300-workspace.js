@@ -754,7 +754,7 @@
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
-   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.52&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.53&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
  function renderReadSign(){
@@ -1210,7 +1210,7 @@
  root.SagsWorkspaceV300.mountRnsOnly=mountRnsOnly;
  root.SagsWorkspaceV300.quickContext=quickContext;
  root.SagsWorkspaceV300.hasReport=hasReport;
- function managerAccountFullName(u){const member=typeof managerMemberIdentity!=='undefined'?managerMemberIdentity:null;const meta=u?.user_metadata||{};return String((member?.userId===u?.id&&member.fullName)||meta.full_name||meta.fullname||meta.fullName||meta.display_name||'').trim()}
+ function managerAccountFullName(u){const member=typeof managerMemberIdentity!=='undefined'?managerMemberIdentity:null;const meta=u?.user_metadata||{};return String(meta.display_name||meta.full_name||meta.fullname||meta.fullName||(member?.userId===u?.id&&member.fullName)||'').trim()}
  root.SagsWorkspaceV300.ereportContext=()=>(canOpen('ereport')||canOpen('data-storage'))&&db()?{db:db(),userId:user().id,accountCode:String(user().user_metadata?.employee_code||user().user_metadata?.username||''),accountFullName:managerAccountFullName(user()),personalProfile:{fullName:user().user_metadata?.signatureTemplateFullName||managerAccountFullName(user()),signature:user().user_metadata?.signatureTemplateData||user().user_metadata?.signature||user().user_metadata?.signature_data||user().user_metadata?.signatureDataUrl||''},role:role(),canEreport:canOpen('ereport'),canStorage:canOpen('data-storage'),selectedDay:date(),loadedFlights:stateDay===date()&&Array.isArray(state?.flights)?state.flights:null,beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;
  root.SagsWorkspaceV300.radioClient=frame=>{const f=$('managerRadioFrame'),u=user();return u&&f?.contentWindow===frame&&f.dataset.owner===u.id&&canOpen('radio-custody')?db():null};
 })(window);

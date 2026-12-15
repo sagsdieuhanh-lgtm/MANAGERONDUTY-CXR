@@ -286,7 +286,7 @@
     status('AUTO FDS: xóa CR cũ theo xác nhận; chờ kiểm tra lại.');
     if(old.control.form)old.control.form.target='_self';
     old.control.click();
-    await pause(2500);const a=await send({op:'autoContext'});if(a.job?.id===j.id&&a.phase==='replace')location.reload();return;
+    await pause(2500);const a=await send({op:'autoContext'});if(a.job?.id===j.id&&a.phase==='replace'){const next=await send({op:'autoReplaceRefresh',id:j.id,heading:h});if(!next.navigated)throw targetError('Chưa mở lại được hồ sơ CR bằng GET.')}return;
    }
    if(!scope||!vacant(scope))throw targetError('Không xác minh được CR trống.');
    const r=await send({op:'claim',id:j.id,heading:h});
@@ -299,7 +299,7 @@
   if(phase==='detail'){
    try{await until(()=>{dismissMissingModal(j);return heading(t)===h&&receiptProof(j.filename)},20000)}catch{}
    const active=await send({op:'autoContext'});if(active.job?.id!==j.id||active.phase!=='detail')return;
-   const receipt=await send({op:'autoReloadReceipt',id:j.id,heading:h});if(!receipt.navigated)location.reload();return
+   const receipt=await send({op:'autoReloadReceipt',id:j.id,heading:h});if(!receipt.navigated){const u=detailURL(j.detailURL||detail);if(!u)throw Error('Không xác định được đường dẫn CR để kiểm tra bằng GET.');const get=E('form');get.method='GET';get.action=new URL(u).origin+new URL(u).pathname;const id=E('input');id.type='hidden';id.name='id';id.value=new URL(u).searchParams.get('id');get.append(id);document.body.append(get);get.submit()}return
   }
   let proof;try{proof=await until(()=>{dismissMissingModal(j);return heading(t)===h&&receiptProof(j.filename)},8000)}
   catch(e){showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'Không thấy tên PDF hoặc trạng thái Download của CR sau tải lại.'+(warnings(j)?' Cảnh báo FDS: '+warnings(j):'')}));return}

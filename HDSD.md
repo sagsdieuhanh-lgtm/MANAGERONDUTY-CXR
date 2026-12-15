@@ -1,3 +1,10 @@
+## V5.53 – AUTO FDS không tải lại POST, nhập nhanh một danh sách
+
+- AUTO FDS V2.0.14: không dùng reload sau POST; mở lại đúng URL CR/danh sách bằng GET qua tab trung gian, không tự xác nhận gửi lại form. Giữ điều kiện kiểm tra đúng hồ sơ, không cấp lại PDF đã gửi, không tự xóa CR ngoài xác nhận hiện hành.
+- EREPORT trên PC: mục FDS hiện tại màn hình chính, tải ZIP, kiểm tra kết nối, bật/tắt AUTO FDS theo tài khoản. Ping thử lại khi worker chưa sẵn sàng, không retry enqueue không rõ kết quả. Cài V2.0.14, tắt tiện ích cũ, tải lại MANAGER.
+- NHẬP NHANH: bỏ bộ chọn nhóm, ARR/DEP/KHÁC và mọi nút TÍCH ALL / N/A/NIL toàn nhóm. Cuộn một danh sách đầy đủ, các tiêu đề mục chỉ để đọc; giữ nhập từng ô, giờ TIẾP/Tab, tự lưu, BBBT riêng. Nút điền dấu ngoài Nhập nhanh giữ nguyên.
+- FULL NAME ưu tiên họ tên khai báo lúc đăng ký (auth user_metadata.display_name), fallback tên đầy đủ hồ sơ thành viên nếu không có metadata; không lấy username/email. Giữ ngày DD/MM/YYYY, fix SERI và radio V5.52; kiểm thử nét SERI theo kích thước chữ thực tế đã co.
+
 ## V5.52 – Sửa nguồn FULL NAME tài khoản MANAGER thực tế
 
 ### V5.52 – Sửa kết nối Ký nhận bộ đàm
