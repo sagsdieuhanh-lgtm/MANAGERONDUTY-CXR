@@ -1,3 +1,15 @@
+## V5.52 – Sửa nguồn FULL NAME tài khoản MANAGER thực tế
+
+### V5.52 – Sửa kết nối Ký nhận bộ đàm
+
+- Trong MANAGER, dùng trực tiếp Supabase client đang đăng nhập của đúng tài khoản và đúng iframe có quyền bộ đàm; không tải/khởi tạo SDK riêng. Vẫn xác thực tài khoản và kiểm tra quyền ký/quản lý bằng RPC hiện có.
+- Mở trang bộ đàm độc lập: tự thử thư viện local, tải lại và bản dự phòng local; nếu lỗi, Làm mới thử lại. Không báo ký thành công khi chưa xác nhận máy chủ. Không thay đổi dữ liệu kho hoặc giao dịch ký nhận.
+
+
+- Lấy FULL NAME từ ops_members.display_name đã đọc lúc đăng nhập (cùng tên hiển thị tài khoản), không phụ thuộc mẫu chữ ký; fallback metadata full_name/display_name nếu thiếu. Cache riêng theo UID để tiếp tục offline. Không lấy email làm họ tên.
+- Khi mở biểu mẫu mới hoặc mở lại bản nháp chưa xuất/hoàn tất, tự bổ sung ô tên còn trống và chưa ký; không ghi đè tên đã có, hồ sơ đã ký ở ô tương ứng, hồ sơ giao ca/đang khóa. BBBT tiếp tục lấy Duty đúng mẫu nguồn.
+- Sửa kiểm thử render SERI theo DOM hiện tại, tránh thao tác trên trang đã bị thay thế trong lúc tự lưu. Kiểm tra cả nguồn tên tài khoản thực tế của giao diện MANAGER.
+
 ## V5.51 – Tự điền FULL NAME tài khoản và sửa hiển thị SERI BBBT
 
 - Ngày trên biểu mẫu và PDF hiển thị DD/MM/YYYY, kể cả Flight No./Date và BBBT. Giữ nguyên ngày ISO YYYY-MM-DD dùng trong hồ sơ, ROSTER, lưu trữ và truy vấn.
