@@ -424,7 +424,7 @@ html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-fi
 html body .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools,
 html body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools,
 html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools {
-grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:3px!important;padding:3px 0!important;position:static!important;
+grid-template-columns:repeat(6,minmax(0,1fr))!important;gap:3px!important;padding:3px 0!important;position:static!important;
 }
 html body .er386 .er553-tools>button,
 html body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools>button,
@@ -444,3 +444,5 @@ html body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-tool
 html[data-manager-theme] body #v300Root #v300Page .er386 .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools{grid-template-columns:repeat(4,minmax(0,1fr))!important}
 }
 }
+
+.er553-storage .er518-actions button{justify-content:flex-start!important;text-align:left;gap:8px!important}.er553-storage .er518-actions button svg{width:19px;height:19px;flex:0 0 19px}

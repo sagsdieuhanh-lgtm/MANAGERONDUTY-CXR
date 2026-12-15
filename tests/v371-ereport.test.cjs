@@ -179,3 +179,8 @@ assert.match(js,/button\('CHUYỂN BIỂU MẪU',\(\)=>handStart\(\),toolbar\)/)
 assert.match(js,/button\('NHẬN BIỂU MẪU',handScanner,toolbar\)/);
 assert.match(js,/if\(standalone\)\{for\(const b of \[transferButton,receiveButton\]\)/);
 console.log('PASS V5.53 direct handover actions; offline QR gate');
+
+assert.match(js,/storagePanel\.showModal\(\)/);
+assert.match(js,/button\('LƯU NHÁP',\(\)=>\{closeStorage\(\);return save\(\)\},storageActions\)/);
+assert.match(js,/const versions=row\(storagePanel\)/);
+console.log('PASS V5.53 consolidated storage menu and revision controls');
