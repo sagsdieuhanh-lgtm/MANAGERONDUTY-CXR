@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5520/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5530/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -174,3 +174,13 @@ assert.doesNotMatch(js,/button\('MỞ E-REPORT OFFLINE'/);assert.match(js,/funct
 {const a=js.indexOf(' function formDateField('),b=js.indexOf(' function unifiedFieldValue(',a);const fmt=vm.runInNewContext(js.slice(a,b)+';({formDateDisplay,formDateStorage})',{validDay:d=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d});for(const key of ['date','f421_date','f551_date','bbbtDateText','FSAGS54_flightDate','clc94_flightDate']){const def={key,type:key.endsWith('Date')?'text':key==='bbbtDateText'?'computed':'date'};const iso='2026-12-15',shown='15/12/2026';assert.equal(fmt.formDateDisplay(def,iso),shown);assert.equal(fmt.formDateStorage(def,shown),iso);assert.equal(fmt.formDateDisplay(def,'VJ102 / '+iso),'VJ102 / '+shown);assert.equal(fmt.formDateStorage(def,'VJ102 / '+shown),'VJ102 / '+iso)}assert.equal(fmt.formDateDisplay({key:'remark'},'2026-12-15'),'2026-12-15');assert.equal(fmt.formDateStorage({type:'date'},'31/02/2026'),'31/02/2026');console.log('PASS Vietnamese date display without changing service date or ISO storage')}
 
 {const a=ws.indexOf(' function managerAccountFullName('),b=ws.indexOf(' root.SagsWorkspaceV300.ereportContext=',a);const ctx={managerMemberIdentity:{userId:'u1',fullName:'Nguyễn Văn An'}};const get=vm.runInNewContext(ws.slice(a,b)+';managerAccountFullName',ctx);assert.equal(get({id:'u1',user_metadata:{}}),'Nguyễn Văn An');assert.equal(get({id:'u2',user_metadata:{display_name:'Trần Văn Bình'}}),'Trần Văn Bình');assert.equal(get({id:'u2',email:'example@test.invalid'}),'');assert.equal(get({id:'u1',user_metadata:{full_name:'OLD'}}),'Nguyễn Văn An');assert.match(html,/managerMemberIdentity=\{userId:me\.id,fullName:String\(member\.display_name/);const p=js.indexOf(' function accountNamePlan('),q=js.indexOf(' const accountNameKey=',p);const plan=vm.runInNewContext(js.slice(p,q)+';accountNamePlan');assert.deepEqual(JSON.parse(JSON.stringify(plan('fsags423',{sigArr:'already-signed'},'Nguyễn Văn An'))),{coordDepName:'NGUYỄN VĂN AN'});assert.deepEqual(JSON.parse(JSON.stringify(plan('bbbt',{bbbtSigAgent1:'already-signed'},'Nguyễn Văn An','fsags421'))),{});console.log('PASS V5.52 actual ops_members display_name, metadata fallback, UID isolation and signed-name protection')}
+
+assert.match(js,/button\('CHUYỂN BIỂU MẪU',\(\)=>handStart\(\),toolbar\)/);
+assert.match(js,/button\('NHẬN BIỂU MẪU',handScanner,toolbar\)/);
+assert.match(js,/if\(standalone\)\{for\(const b of \[transferButton,receiveButton\]\)/);
+console.log('PASS V5.53 direct handover actions; offline QR gate');
+
+assert.match(js,/storagePanel\.showModal\(\)/);
+assert.match(js,/button\('LƯU NHÁP',\(\)=>\{closeStorage\(\);return save\(\)\},storageActions\)/);
+assert.match(js,/const versions=row\(storagePanel\)/);
+console.log('PASS V5.53 consolidated storage menu and revision controls');
