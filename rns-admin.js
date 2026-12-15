@@ -2,6 +2,7 @@
 (function(){
  const $=id=>document.getElementById(id);
  const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const validFullName=(name,email='')=>{const n=String(name??'').normalize('NFC').trim().replace(/\s+/g,' ');return n.length<=120&&/^[\p{L}\p{M}]+(?:[-’'][\p{L}\p{M}]+)*(?: +[\p{L}\p{M}]+(?:[-’'][\p{L}\p{M}]+)*)+$/u.test(n)&&n.toLocaleUpperCase('vi-VN')!==String(email).split('@')[0].toLocaleUpperCase('vi-VN')};
  const roles={ADMIN:'ADMIN',DH:'ĐIỀU HÀNH',KTS:'PVSĐ',PVHK:'PVHK',KHO:'KHO HÀNG',QA:'QA',IT:'IT',VIEWER:'CHỈ XEM'};
  let loading=null,accounts=[],picked=null,accountBusy=false,loaded=false,adminPanel=null,adminTab='accounts';
  const permissionApi=()=>window.SagsReportPermissionsV406;
@@ -75,7 +76,7 @@
    const rnsAccess=$('rnsInviteRnsAccess')?.checked===true;
    if(!managerAccess&&!rnsAccess)return mark('rnsInviteStatus','Phải chọn ít nhất một ứng dụng được phép sử dụng.',true);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return mark('rnsInviteStatus','Nhập email nhân viên hợp lệ.',true);
-   if(name.length>120)return mark('rnsInviteStatus','Họ tên dài quá 120 ký tự.',true);
+   if(!validFullName(name,email))return mark('rnsInviteStatus','Nhập HỌ VÀ TÊN đầy đủ, không dùng mã nhân viên hoặc username.',true);
    if(!Object.hasOwn(roles,target)||target==='ADMIN')
      return mark('rnsInviteStatus','Vai trò Radar không hợp lệ.',true);
    const btn=$('rnsInviteButton');
@@ -106,8 +107,8 @@
    if(!managerAccess&&!rnsAccess)return mark('rnsCreateStatus','Phải cấp quyền cho ít nhất một ứng dụng.',true);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)
      return mark('rnsCreateStatus','Vui lòng nhập đúng email của nhân viên.',true);
-   if(!displayName||displayName.length>120)
-     return mark('rnsCreateStatus','Cần nhập họ tên nhân viên (tối đa 120 ký tự).',true);
+   if(!validFullName(displayName,email))
+     return mark('rnsCreateStatus','Nhập HỌ VÀ TÊN đầy đủ (không dùng username, tối đa 120 ký tự).',true);
    if(!Object.hasOwn(roles,target)||target==='ADMIN'||!['viewer','editor'].includes(rnsRole))
      return mark('rnsCreateStatus','Vai trò được chọn không hợp lệ.',true);
    if(!$('rnsCreateVerifiedEmail')?.checked)
@@ -166,7 +167,7 @@
    picked=x.id;closeReset();
    $('rnsEditIdentity').value=x.email;
    $('rnsEditEmail').value=x.email;
-   $('rnsEditName').value=x.display_name||'';
+   $('rnsEditName').value=x.display_name||'';$('rnsEditName').placeholder='HỌ VÀ TÊN đầy đủ (không dùng username)';
    $('rnsEditUnit').value=x.radar_unit;
    $('rnsEditActive').checked=x.radar_active===true;
    $('rnsEditSave').disabled=false;
@@ -181,7 +182,7 @@
    const email=$('rnsEditEmail').value.trim().toLowerCase();
    const name=$('rnsEditName').value.trim(),target=$('rnsEditUnit').value;
    const active=$('rnsEditActive').checked;
-   if(!name||name.length>120)return mark('rnsEditStatus','Họ tên phải từ 1–120 ký tự.',true);
+   if(!validFullName(name,email))return mark('rnsEditStatus','Nhập HỌ VÀ TÊN đầy đủ, không dùng username (tối đa 120 ký tự).',true);
    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254)
      return mark('rnsEditStatus','Email không hợp lệ.',true);
    if(!Object.hasOwn(roles,target)||target==='ADMIN')

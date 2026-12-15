@@ -1,3 +1,8 @@
+## V5.56 – FULL NAME và thứ tự nhập giờ theo mẫu
+
+- Email/mã đăng nhập và FULL NAME là hai dữ liệu riêng; ADMIN cập nhật họ và tên đầy đủ qua Quản lý tài khoản → Họ và tên. Không dùng mã tài khoản để tự điền. Tên đã xác nhận được lưu offline theo UID, viết in hoa khi đưa vào biểu mẫu. Bản nháp chưa ký có đúng mã tài khoản cũ sẽ được sửa khi mở lại; giữ nguyên tên người khác, chữ ký, hồ sơ đã hoàn tất, xuất PDF hoặc khóa bàn giao.
+- Nhập trực tiếp trên biểu mẫu: thứ tự theo trang, hàng từ trên xuống và cột từ trái sang phải; riêng bảng chính 42.1/42.3 theo mục 5, 6, 7, 8 START–FINISH, 9 START–FINISH… 24; bảng giờ phụ đi sau bảng chính. Nhập nhanh cùng thứ tự trong bảng/nhóm được chọn; TIẾP, ENTER, TAB và SHIFT+TAB nhất quán. Không đổi tọa độ, mẫu PDF, giá trị giờ hoặc tự ký.
+
 ## V5.55 – Báo cáo Viber
 - Bổ sung UQ (Urumqi Air) theo mã IATA, kiểm tra chuyến UQ2655/UQ2656 từ lịch 16/12/2026. Thống kê độc lập từng nhóm; không xóa số đã xác nhận khi nhóm khác chưa phân loại. Dấu * là số đã xác nhận nhưng còn chuyến có thể thuộc nhóm; dấu — là chưa đủ căn cứ. Liệt kê chuyến chưa phân loại, giữ bố cục ảnh và biểu đồ, không thay đổi dữ liệu nguồn.
 
