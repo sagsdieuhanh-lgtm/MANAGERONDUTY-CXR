@@ -502,3 +502,16 @@ html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) 
 html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er500-save-line [data-phase=pending]{color:#ffd08b!important;-webkit-text-fill-color:#ffd08b!important}
 html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er500-save-line [data-phase=error]{color:#ffaea5!important;-webkit-text-fill-color:#ffaea5!important}
 }
+
+/* V5.55: handover is a read-only document viewer, not a blank lock screen. */
+@media screen{
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er555-hand-banner{padding:10px;border:1px solid var(--soft-border,#d9e5ee);border-radius:12px;background:var(--soft-card,#fff);color:var(--soft-text,#173c56);display:grid;gap:4px}
+.er555-hand-banner strong{font-size:16px}.er555-hand-banner p{font-size:12px;margin:0;color:var(--soft-muted,#536b7e)}
+.er555-hand-state{width:fit-content;padding:4px 8px;border-radius:8px;background:var(--soft-peach,#fcebdc);color:var(--soft-peach-ink,#884b19);font-weight:800;font-size:12px}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er555-hand-actions{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er555-hand-actions>button{min-height:44px!important;min-width:0!important;font-size:12px!important;white-space:normal!important;border-radius:10px!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er555-hand-actions>button:first-child{grid-column:1/-1;background:var(--soft-send,#dcecf8)!important;color:var(--soft-send-ink,#225a85)!important;-webkit-text-fill-color:var(--soft-send-ink,#225a85)!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er555-hand-tools label{min-width:0!important;flex:1 1 100%;max-width:100%!important}
+.er555-hand-tools select{width:100%;min-height:44px!important;font-size:16px!important}.er555-hand-paper{min-width:0;max-width:100%}
+.er555-hand-view .er371-cell{cursor:default!important;pointer-events:none!important}
+}

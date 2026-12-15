@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5540/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5550/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -186,3 +186,5 @@ assert.match(js,/const versions=row\(storagePanel\)/);
 console.log('PASS V5.53 consolidated storage menu and revision controls');
 
 assert.match(js,/er554-chrome/);assert.match(js,/er554-tools/);assert.match(js,/info\.append\(moreButton\)/);console.log('PASS V5.54 scoped Soft Color UI; More remains directly accessible');
+
+assert.match(js,/paper\(form,option.values,false\)/);assert.match(js,/if\(handViewing\(\)\)return draftWrites/);assert.match(js,/async function openHandView/);assert.match(js,/await renderHandViewer\(editor,uid,lock\)/);console.log('PASS V5.55 read-only handover viewer and local draft gate');
