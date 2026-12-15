@@ -557,3 +557,5 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er555-hand-tools label{m
  html:root body .er560-layout>.er555-hand-view{grid-column:1/-1!important}
  .er560-layout .er392-sheet:not([class*=er397-bbbt]){inset:0!important;margin:auto!important;width:min(92vw,1050px)!important;max-width:92vw!important;max-height:90dvh!important;border-radius:16px!important}
 }
+
+@media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){html:root body .er560-layout .er560-desktop-only{display:none!important}}

@@ -1080,12 +1080,12 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   const editor=host.querySelector('.er389-editor'),paper=editor?.querySelector('.er371-paper-wrap'),quick=editor?.querySelector('.er392-sheet');
   if(!editor||editor.dataset.viewKey!==editorViewKey())return null;
   const ancestors=[];for(let n=host;n&&n!==document.body&&n!==document.documentElement;n=n.parentElement)ancestors.push({node:n,top:n.scrollTop,left:n.scrollLeft});
-  return {key:editor.dataset.viewKey,expanded:editor.classList.contains('er389-fullscreen'),top:editor.scrollTop,left:editor.scrollLeft,paperTop:paper?.scrollTop||0,paperLeft:paper?.scrollLeft||0,zoom:paper?.dataset.zoom||'100',x:root.scrollX,y:root.scrollY,ancestors,quickGroup:quick?.dataset.group,quickPhase:quick?.dataset.phase,quickTop:quick?.querySelector('.er392-scroll')?.scrollTop||0,quickOpen:!!quick?.open,rosterOpen:!!editor.querySelector('.er526-roster-ref')?.open}
+  return {key:editor.dataset.viewKey,expanded:editor.classList.contains('er389-fullscreen')&&!root.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches,top:editor.scrollTop,left:editor.scrollLeft,paperTop:paper?.scrollTop||0,paperLeft:paper?.scrollLeft||0,zoom:paper?.dataset.zoom||'100',x:root.scrollX,y:root.scrollY,ancestors,quickGroup:quick?.dataset.group,quickPhase:quick?.dataset.phase,quickTop:quick?.querySelector('.er392-scroll')?.scrollTop||0,quickOpen:!!quick?.open,rosterOpen:!!editor.querySelector('.er526-roster-ref')?.open}
  }
  function restoreEditorView(host,v){
   if(!v||v.key!==editorViewKey())return;const editor=host.querySelector('.er389-editor');if(!editor||editor.dataset.viewKey!==v.key)return;
   const paper=editor.querySelector('.er371-paper-wrap');if(paper){paper.scrollTop=v.paperTop;paper.scrollLeft=v.paperLeft}
-  if(v.expanded===editor.classList.contains('er389-fullscreen')){editor.scrollTop=v.top;editor.scrollLeft=v.left;for(const p of v.ancestors){if(p.node.isConnected){p.node.scrollTop=p.top;p.node.scrollLeft=p.left}}if(!v.expanded)root.scrollTo(v.x,v.y)}
+  if(v.expanded===(editor.classList.contains('er389-fullscreen')&&!root.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)').matches)){editor.scrollTop=v.top;editor.scrollLeft=v.left;for(const p of v.ancestors){if(p.node.isConnected){p.node.scrollTop=p.top;p.node.scrollLeft=p.left}}if(!v.expanded)root.scrollTo(v.x,v.y)}
   const quick=editor.querySelector('.er392-sheet');if(quick?.open&&v.quickOpen){const list=quick.querySelector('.er392-scroll');if(list)list.scrollTop=v.quickTop}
  }
 
@@ -1178,7 +1178,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   move(calcButton,moreActions);move(toolbar.querySelector('[data-er-action="marks"]'),moreActions);if(direct&&direct.getAttribute('aria-label')!=='Quay lại biểu mẫu trước')move(direct,moreActions);
   move(completeButton,toolbar);move(moreButton,toolbar);move(transferButton,actions);move(receiveButton,actions);move(storageTools,storagePanel);
   completeButton.classList.add('er560-complete-action');
-  const apply=()=>{if(!toolbar.isConnected)return;const pc=mq.matches;if(!pc)close();for(const {node,target,anchor} of moves){if(pc)target.append(node);else anchor.after(node)}editor.classList.toggle('er560-pc-active',pc);if(pc){const primary=[toolbar.querySelector('[data-er-action="quick"]'),toolbar.querySelector('[data-er-action="signature"]'),completeButton,toolbar.querySelector('[data-er-action="pdf"]'),toolbar.querySelector('[data-er-action="save"]'),handButton,moreButton];for(const n of primary)if(n)toolbar.append(n)}};
+  const apply=()=>{if(!toolbar.isConnected)return;const pc=mq.matches;if(!pc)close();for(const {node,target,anchor} of moves){if(pc)target.append(node);else anchor.after(node)}editor.classList.toggle('er560-pc-active',pc);if(pc){const side=editor.parentElement?.querySelector(':scope>.er386-forms');if(side)er560FormStatus(side,owner,day,flightId);const primary=[toolbar.querySelector('[data-er-action="quick"]'),toolbar.querySelector('[data-er-action="signature"]'),completeButton,toolbar.querySelector('[data-er-action="pdf"]'),toolbar.querySelector('[data-er-action="save"]'),handButton,moreButton];for(const n of primary)if(n)toolbar.append(n)}};
   // Restore original DOM order, including the main toolbar, on a viewport change.
   const responsive=()=>{if(!toolbar.isConnected)return;apply();if(!mq.matches)for(const n of originalToolbar)toolbar.append(n)};mq.addEventListener('change',responsive);apply();er560Cleanup=()=>{mq.removeEventListener('change',responsive);close()};
  }
@@ -1186,7 +1186,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   const mq=root.matchMedia('(min-width:1024px) and (hover:hover) and (pointer:fine)');
   if(!mq.matches||!f)return;
   for(const b of bar.querySelectorAll('button[data-form]')){
-   const code=b.dataset.form,tag=el('small','Đang đọc…','er560-form-status');tag.setAttribute('aria-hidden','true');b.append(tag);
+   if(b.querySelector('.er560-form-status'))continue;const code=b.dataset.form,tag=el('small','Đang đọc…','er560-form-status');tag.setAttribute('aria-hidden','true');b.append(tag);
    Promise.all([localRecord(localKey('docs',uid,d,f,code)),localRecord(localKey('working',uid,d,f,code))]).then(([saved,working])=>{if(!tag.isConnected||owner!==uid||day!==d||flightId!==f)return;const latest=Array.isArray(saved)?saved.slice().sort((a,b)=>String(b.created_at||'').localeCompare(String(a.created_at||''))||b.revision-a.revision)[0]:null;tag.textContent=working?.fields&&!working?.completed_at?'BẢN NHÁP':latest?.payload?.completed_at||working?.completed_at?'HOÀN TẤT':latest||working?'BẢN NHÁP':'CHƯA LƯU'}).catch(()=>{if(tag.isConnected)tag.textContent='CHƯA XÁC MINH'});
   }
  }
