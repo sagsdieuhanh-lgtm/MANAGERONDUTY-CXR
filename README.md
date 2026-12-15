@@ -1,3 +1,12 @@
+## V5.55 – Báo cáo Viber
+- Bổ sung UQ (Urumqi Air) theo mã IATA, kiểm tra chuyến UQ2655/UQ2656 từ lịch 16/12/2026. Thống kê độc lập từng nhóm; không xóa số đã xác nhận khi nhóm khác chưa phân loại. Dấu * là số đã xác nhận nhưng còn chuyến có thể thuộc nhóm; dấu — là chưa đủ căn cứ. Liệt kê chuyến chưa phân loại, giữ bố cục ảnh và biểu đồ, không thay đổi dữ liệu nguồn.
+
+## V5.55 – Xem lại biểu mẫu và QR sau bàn giao
+
+- Sau khi CHUYỂN BIỂU MẪU, máy giao vẫn xem được tất cả mẫu đã lưu của chuyến, bản tự lưu và lịch sử phiên bản; có thể phóng to/thu nhỏ. Chỉ đọc, không nhập nhanh, ký, lưu, khôi phục ghi đè, hoàn tất hay xuất PDF ghi phiên bản mới. Không tạo mẫu chưa tồn tại hoặc cấp SERI mới trong chuyến bị khóa.
+- Bấm XEM LẠI QR / TRẠNG THÁI để mở đúng giao dịch đã tạo trong thời hạn 24 giờ. Đóng popup để xem hồ sơ. Sau khi nhận thành công vẫn xem bản lưu, không phát QR để nhận lần nữa. Nếu chưa nhận và hủy được giao dịch, mở lại bản làm việc để tiếp tục sửa. QR/trạng thái cần MANAGER online, xem bản lưu hỗ trợ offline.
+- Giữ nguyên checksum, quyền, RPC và khóa IndexedDB; không ghi đè dữ liệu người nhận. Cache V5.55 giữ phiên trước.
+
 ## V5.54 – THỬ NGHIỆM Mobile First · Soft Color UI
 
 - Phạm vi: giao diện EREPORT; không thay đổi quy trình, dữ liệu, phân quyền, PDF, ảnh mẫu, tọa độ trường, QR hoặc logic offline. Nhánh thử nghiệm riêng, chưa phát hành MAIN.

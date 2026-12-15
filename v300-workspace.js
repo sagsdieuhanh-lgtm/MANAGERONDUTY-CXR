@@ -978,7 +978,7 @@
      const override=rememberViberBooking(day);
      const result=await root.SagsProductionV362.exportImage(db(),day,()=>view==='viber-report'&&day===date()&&canOpen('viber-report'),override);
      const field=$('v367ProductionMessage');if(field)field.value=result.message;
-     status('Đã xuất '+result.filename+' · Sao chép nội dung gửi kèm ảnh bằng nút SAO CHÉP'+(result.missing.length?' · Thiếu lịch sử '+result.missing.join(', '):'')+(result.unknown?' · Một số nhóm chưa đủ căn cứ phân loại.':''));
+     status('Đã xuất '+result.filename+' · Sao chép nội dung gửi kèm ảnh bằng nút SAO CHÉP'+(result.missing.length?' · Thiếu lịch sử '+result.missing.join(', '):'')+(result.unknown?' · Chưa phân loại: '+(result.unresolved||[]).map(x=>x.no+' '+x.side+' ('+x.reason+')').join(', '):''));
    }catch(e){status('Chưa xuất được ảnh sản lượng: '+e.message,true);}finally{button.disabled=false;}
  }
  async function exportReport(ext){
