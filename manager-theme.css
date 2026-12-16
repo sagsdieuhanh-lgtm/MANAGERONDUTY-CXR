@@ -198,3 +198,18 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   border-color:#ffe0a0!important;background-color:#302b24!important;
  }
 }
+
+/* Keep legacy numeric/54-94 entry dialogs identical to the approved white
+   operational panels, online and offline. Black Diamond is workspace chrome. */
+@media screen{
+ html[data-manager-theme=dark] body :is(#sagsQuickEntry,#sags5494Quick){
+  --m-surface:#fff;--m-soft:#f4f8fa;--m-ink:#15324b;--m-muted:#536b7d;--m-line:#d2e0e7;--m-accent:#0c5966;--m-accent-ink:#fff;--m-active:#e1f0f0;--m-active-ink:#075661;
+  --er-ui-surface:#fff;--er-ui-paper:#fff;--er-ui-ink:#15324b;--er-ui-muted:#536b7d;--er-ui-primary:#0c5966;--er-ui-soft:#f4f8fa;--er-ui-border:#d2e0e7;
+  color-scheme:light;
+ }
+ html[data-manager-theme=dark] body #sagsQuickEntry .sq-card.sq-card,
+ html[data-manager-theme=dark] body #sags5494Quick .q-card.q-card{
+  background:#fff!important;color:#15324b!important;border-color:#d2e0e7!important;box-shadow:0 15px 40px #001f3050!important;
+ }
+ html[data-manager-theme=dark] body :is(#sagsQuickEntry,#sags5494Quick) :is(input,select,textarea){caret-color:#15324b}
+}
