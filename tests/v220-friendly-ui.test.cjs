@@ -34,7 +34,7 @@ for(const file of ['assets/shuttle-29.webp','assets/shuttle-45.webp']){
  const b=fs.readFileSync(file);assert.equal(b.subarray(0,4).toString(),'RIFF');assert.equal(b.subarray(8,12).toString(),'WEBP');
 }
 assert.ok(!shuttle.includes('loadVehicleIcons()'),'Compact shuttle export avoids old decorative vehicle photos');
-assert.ok(shuttle.includes('draw(data,logo,undefined,art)'),'PNG/PDF and preview share the same compact canvas with optional EREPORT art');
+assert.ok(shuttle.includes('draw(data,logo,exportSeason(),art)'),'PNG/PDF and preview share the same compact canvas with optional EREPORT art');
 assert.ok(grid.includes("shuttle-'+item.seats+'.webp")&&grid.includes('plan.units'),'Input suggestions must show vehicle images matching actual model output');
 assert.ok(shuttle.includes('GỢI Ý XE')&&shuttle.includes('model().suggestVehicles(total)'),'Shuttle export must render a real-count bus suggestion');
 for(const p of ['report-export-v29.js','office-export-v29.js'])assert.ok(fs.existsSync(p),'Keep full Word/PDF export mechanism '+p);
