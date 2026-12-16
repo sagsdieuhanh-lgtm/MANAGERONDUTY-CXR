@@ -1,3 +1,7 @@
+## V5.69 – Ảnh mạc ULD
+
+Mở **Ảnh mạc ULD** trong mẫu 42.1, 42.3 hoặc 55.1. Chụp trực tiếp trên điện thoại hoặc chọn ảnh đã có. Tối đa 12 ảnh mỗi biểu mẫu, lưu trên thiết bị và tự đưa vào phụ lục trắng cuối PDF khi có ảnh.
+
 ## V5.68 – Nhập nhanh EREPORT
 
 Mở thẳng bảng giờ trên mẫu 42.1 và 42.3. Thông tin bổ sung nằm dưới bảng và mở theo tiêu đề. Bỏ bộ lọc ARR/DEP và thanh điền dấu. Checklist chọn từng dòng trong một ô.
