@@ -559,3 +559,19 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er555-hand-tools label{m
 }
 
 @media not all and (min-width:1024px) and (hover:hover) and (pointer:fine){html:root body .er560-layout .er560-desktop-only{display:none!important}}
+
+@media screen {
+  .er397-photo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block: 8px;
+  }
+
+  .er397-photo-actions button { min-height: 44px; }
+  .er569-uld-photos .er397-photo-area + small:not(:empty) {
+    display: block;
+    margin-block: 8px;
+    color: var(--m-danger, #b42318);
+  }
+}
