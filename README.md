@@ -1,6 +1,6 @@
-## V5.70 – Tích checklist trên biểu mẫu
+## V5.71 – Tích checklist và điền ô trống
 
-Bấm **TÍCH ALL** cạnh thanh phóng to biểu mẫu EREPORT. Sau khi xác nhận, nút tích các mục checklist phù hợp còn trống và giữ các giá trị đã nhập.
+Bấm **TÍCH ALL** cạnh thanh phóng to biểu mẫu EREPORT. Chọn **N/A** hoặc **NIL** cho các ô nhập trống và xác nhận những mục checklist đã kiểm tra để tự tích các ô vuông còn trống.
 
 ## V5.69 – Ảnh mạc ULD
 
@@ -120,13 +120,13 @@ Bỏ các nút tích và điền dấu hàng loạt trong Nhập nhanh. Các m�
 
 ## V5.49 – Điền toàn bộ ô trống và nhập giờ liên tục
 
-- ĐIỀN DẤU: chọn NIL, N/A hoặc ╱, xác nhận số ô. Áp dụng toàn bộ các trang của mẫu đang mở, không cần chọn nhóm. Giữ ô đã có giá trị (kể cả 0, NIL), chữ ký, ảnh, nhận dạng chuyến, ô dẫn xuất và PCS/KG nhập dở. Các nút điền NIL/N/A/╱ hàng loạt trong nhập nhanh cũng áp dụng toàn mẫu; các thao tác ô đơn và tích checklist đã kiểm tra vẫn giữ riêng.
+- TÍCH ALL áp dụng trên toàn bộ các trang của biểu mẫu đang mở. Giữ nguyên ô đã nhập, chữ ký, ảnh, thông tin nhận dạng chuyến, ô tính tự động và PCS/KG đang nhập dở. Các ô lựa chọn loại trừ nhau vẫn nhập riêng.
 - NHẬP NHANH GIỜ: bàn phím số, Next/Tab/Enter hoặc TIẾP → chuyển ô giờ kế tiếp trong danh sách đang hiển thị, tự chọn nội dung và cuộn đến ô. Giờ chưa hợp lệ không chuyển; ô cuối có XONG GIỜ. Tự lưu cục bộ, không đổi nghiệp vụ.
 - Đồng bộ cache EREPORT offline V5.49; giữ V5.48 cho phiên cũ. Không đổi schema hay dữ liệu Supabase.
 
 ## V5.48 – EREPORT gọn trên Mobile và PC
 
-- Thanh công cụ: NHẬP NHANH, CHỮ KÍ, BBBT, ĐIỀN DẤU, TOÀN MÀN / THU NHỎ, XUẤT PDF, LƯU NHÁP, THÊM. Mobile 4 cột, PC 8 cột; chức năng không áp dụng cho mẫu hiện tại không hiển thị. Khi cuộn xuống ở chế độ toàn màn, thanh công cụ thu gọn icon; cuộn lên để hiện lại.
+- Thanh công cụ: NHẬP NHANH, CHỮ KÍ, BBBT, TOÀN MÀN / THU NHỎ, XUẤT PDF, LƯU NHÁP, THÊM. Mobile 4 cột, PC 8 cột; chức năng không áp dụng cho mẫu hiện tại không hiển thị. Khi cuộn xuống ở chế độ toàn màn, thanh công cụ thu gọn icon; cuộn lên để hiện lại.
 - THÊM mở hộp công cụ nổi (bottom sheet trên Mobile): Khôi phục, Máy tính, Giao ca QR, JSON / Zalo, Hồ sơ đã lưu, Tạo nháp và FDS trên PC. Chọn thao tác hoặc Đóng để trở về biểu mẫu.
 - HOÀN TẤT nằm ở thanh dưới; vẫn xác nhận trước khi lưu hoàn tất. Trạng thái tự lưu một dòng, giữ cảnh báo lỗi. Bỏ nút In / PDF bản nháp trùng lặp; dùng XUẤT PDF và chọn PDF nháp không FDS trong hộp kiểm tra khi có.
 - Đồng bộ cache offline V5.48, giữ cache V5.45 cho phiên đang mở. Không đổi schema, dữ liệu, chữ ký, giao ca QR, cơ chế tự lưu/JSON hay FDS.
