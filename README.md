@@ -1,3 +1,7 @@
+## V5.70 – Tích checklist trên biểu mẫu
+
+Bấm **TÍCH ALL** cạnh thanh phóng to biểu mẫu EREPORT. Sau khi xác nhận, nút tích các mục checklist phù hợp còn trống và giữ các giá trị đã nhập.
+
 ## V5.69 – Ảnh mạc ULD
 
 Mở **Ảnh mạc ULD** trong mẫu 42.1, 42.3 hoặc 55.1. Chụp trực tiếp trên điện thoại hoặc chọn ảnh đã có. Tối đa 12 ảnh mỗi biểu mẫu, lưu trên thiết bị và tự đưa vào phụ lục trắng cuối PDF khi có ảnh.
