@@ -1,6 +1,6 @@
-## V5.71 – Tích checklist và điền ô trống
+## V5.72 – Điền dấu trên thanh công cụ EREPORT
 
-Bấm **TÍCH ALL** cạnh thanh phóng to biểu mẫu EREPORT. Chọn **N/A** hoặc **NIL** cho các ô nhập trống và xác nhận những mục checklist đã kiểm tra để tự tích các ô vuông còn trống.
+Bấm **ĐIỀN DẤU** cạnh **NHẬP NHANH**. Chọn **N/A** hoặc **NIL** cho các ô nhập trống và xác nhận các mục checklist đã kiểm tra để tự tích các ô vuông còn trống.
 
 ## V5.69 – Ảnh mạc ULD
 
@@ -120,7 +120,7 @@ Bỏ các nút tích và điền dấu hàng loạt trong Nhập nhanh. Các m�
 
 ## V5.49 – Điền toàn bộ ô trống và nhập giờ liên tục
 
-- TÍCH ALL áp dụng trên toàn bộ các trang của biểu mẫu đang mở. Giữ nguyên ô đã nhập, chữ ký, ảnh, thông tin nhận dạng chuyến, ô tính tự động và PCS/KG đang nhập dở. Các ô lựa chọn loại trừ nhau vẫn nhập riêng.
+- ĐIỀN DẤU áp dụng trên toàn bộ các trang của biểu mẫu đang mở. Giữ nguyên ô đã nhập, chữ ký, ảnh, thông tin nhận dạng chuyến, ô tính tự động và PCS/KG đang nhập dở. Các ô lựa chọn loại trừ nhau vẫn nhập riêng.
 - NHẬP NHANH GIỜ: bàn phím số, Next/Tab/Enter hoặc TIẾP → chuyển ô giờ kế tiếp trong danh sách đang hiển thị, tự chọn nội dung và cuộn đến ô. Giờ chưa hợp lệ không chuyển; ô cuối có XONG GIỜ. Tự lưu cục bộ, không đổi nghiệp vụ.
 - Đồng bộ cache EREPORT offline V5.49; giữ V5.48 cho phiên cũ. Không đổi schema hay dữ liệu Supabase.
 
