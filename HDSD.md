@@ -1,3 +1,6 @@
+## V5.66 – Quyền ĐỔ ROSTER
+- Chỉ tài khoản ADMIN đang hoạt động, có quyền EREPORT được đổ/lưu DAILY_ROSTER online. ĐH và các tài khoản được cấp EREPORT vẫn tải và sử dụng ROSTER, không được ghi hoặc thay thế ROSTER chung. RLS máy chủ kiểm tra ADMIN và updated_by; không thay đổi dữ liệu ROSTER đã có. Áp dụng server/v566-roster-admin-only.sql.
+
 ## V5.66 – Bộ đàm: xác nhận bằng ảnh
 - Nhận/trả/đổi bộ đàm không cần ký tay. Chụp ảnh trực tiếp, đóng dấu ngày giờ máy theo GMT+7, mã máy và thao tác; đổi máy vẫn cần 2 ảnh. Xác nhận theo tài khoản và lưu giờ giao dịch máy chủ. Chữ ký lịch sử giữ nguyên, giao dịch mới lưu NULL chữ ký; không dùng ảnh giả chữ ký. Migration `radio/photo-only-v566.sql` cần áp dụng trước khi phát hành giao diện.
 
