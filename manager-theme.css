@@ -144,7 +144,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html[data-manager-theme=dark] body #v300Root #v300Nav button :is(strong,small,.v300-nav-icon){color:inherit!important;-webkit-text-fill-color:inherit!important}
  html[data-manager-theme=dark] body #v300Root #v300Nav button.on{background-color:#3b3020!important;background-image:linear-gradient(135deg,#8b672b55,#241e17 66%,#b88b4533)!important;border:1px solid var(--bd-edge)!important;color:#ffe3a2!important;-webkit-text-fill-color:#ffe3a2!important;box-shadow:inset 0 1px 0 #fff4,inset 0 -1px 0 #e8b45599,0 0 12px #e4a84428!important}
  html[data-manager-theme=dark] body #v300Root .v300-main{background-color:var(--m-bg)!important;background-image:radial-gradient(ellipse at 91% 0%,#b9873b20,transparent 44%),radial-gradient(ellipse at 0% 85%,#65543e1e,transparent 44%)!important;color:var(--m-ink)!important}
- html[data-manager-theme=dark] body #v300Root #v300Page :is(.v300-card,.v300-stat,.v407-welcome,.v407-module,.panel,.card):not(:is(.v19-report-sheet,.er371-paper,.v24-print-sheet) *):not(.er371-paper,.v19-report-sheet,.v24-print-sheet){
+ html[data-manager-theme=dark] body #v300Root #v300Page :is(.v300-card,.v300-stat,.panel,.card):not(:is(.v19-report-sheet,.er371-paper,.v24-print-sheet) *):not(.er371-paper,.v19-report-sheet,.v24-print-sheet,.v407-welcome,.v407-module){
   background-color:var(--m-surface)!important;background-image:var(--bd-glass)!important;border:1px solid var(--m-line)!important;box-shadow:var(--bd-depth)!important;
  }
  html[data-manager-theme=dark] body #v300Root #v300Page .v407-module{border-color:var(--bd-edge)!important;background-color:#202126!important;background-image:radial-gradient(ellipse at 8% 0%,#ffffff20,transparent 45%),linear-gradient(135deg,#39383a,#1d1e23 61%,#49351e)!important;box-shadow:var(--bd-depth),0 0 13px #bb8a3820!important}
@@ -173,4 +173,28 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   html[data-manager-theme=dark] body.v300-ready>header{backdrop-filter:none!important}
  }
  @media(prefers-reduced-motion:reduce){html[data-manager-theme=dark] body #v300Root #v300Page .v407-module{transition:none!important}}
+}
+
+/* The approved login remains a light, opaque form even in Black Diamond.
+   Isolate its local tokens and override the older dark/season login selectors. */
+@media screen {
+ html[data-manager-theme] body #authpanel.manager-login-v387.loginbox,
+ html[data-manager-theme][data-sags-season] body #authpanel.manager-login-v387.loginbox {
+  --m-surface:#fff;--m-soft:#fff;--m-ink:#15324b;--m-muted:#536b7d;--m-line:#dce6ed;--m-active-ink:#07616b;--m-danger:#a42632;
+  background:#fff!important;color:#15324b!important;border-color:#dce6ed!important;color-scheme:light;
+ }
+ html[data-manager-theme] body #authpanel.manager-login-v387 form#managerLoginFields .manager-input>input:is(#email,#password),
+ html[data-manager-theme][data-sags-season] body #authpanel.manager-login-v387 form#managerLoginFields .manager-input>input:is(#email,#password) {
+  background:#fff!important;color:#15324b!important;-webkit-text-fill-color:#15324b!important;caret-color:#15324b!important;border-color:#bccdd9!important;
+ }
+ html[data-manager-theme] body #authpanel.manager-login-v387 #managerPasswordToggle,
+ html[data-manager-theme][data-sags-season] body #authpanel.manager-login-v387 #managerPasswordToggle {
+  background:transparent!important;color:#315269!important;-webkit-text-fill-color:#315269!important;
+ }
+ html[data-manager-theme=dark] body #v300Root #v300Page .v407-module.v407-module {
+  background-color:#202126!important;background-image:radial-gradient(ellipse at 8% 0%,#ffffff20,transparent 45%),linear-gradient(135deg,#39383a,#1d1e23 61%,#49351e)!important;border:1px solid var(--bd-edge)!important;
+ }
+ html[data-manager-theme=dark] body #v300Root #v300Page .v407-module.v407-module:hover {
+  border-color:#ffe0a0!important;background-color:#302b24!important;
+ }
 }
