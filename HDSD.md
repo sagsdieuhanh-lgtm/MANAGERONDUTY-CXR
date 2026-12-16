@@ -1,3 +1,7 @@
+## V5.63 – BLACK DIAMOND
+- Giao diện tối mặc định Black Diamond theo preview: obsidian, kính khói, viền vàng, độ bóng và chiều sâu; ảnh sân đỗ có sẵn ở trang chủ PC, không tạo dữ liệu minh họa. Giữ bố cục và nút nghiệp vụ, menu, báo cáo Viber/đêm, EREPORT shell và popup; giữ nguyên form giấy, PDF, PNG và Word. Mobile dùng gradient nhẹ, không blur diện rộng. Nút Sáng/Tối vẫn chuyển được và ghi nhớ lựa chọn sau khi nâng cấp lần đầu. Login giữ nguyên form trắng đã duyệt.
+- Hoàn tất yêu cầu bổ sung LO vào PAX quốc tế: lịch 17/12/2026 xác nhận LO6107 WAW–CXR và LO6108 CXR–WAW, không charter theo nguồn, PAX TBA. LO mặc định không tính thêm chuyến ngoài lịch; cấu hình LO cũ tự được bỏ trùng, giữ các hãng tùy chỉnh khác.
+
 ## V5.62 – Ảnh Viber và bổ sung hãng hàng không
 - Bỏ dấu * trên ảnh, vẫn báo rõ chuyến chưa phân loại và các ô chưa đủ dữ liệu. Mở BÁO CÁO VIBER → Bổ sung hãng hàng không, nhập mã 2 ký tự IATA, tên và nhóm (dòng hãng riêng hoặc PAX quốc tế); thêm/sửa/xóa, lưu theo tài khoản trên trình duyệt để dùng ngày sau. Mã hãng mặc định không được sửa/xóa. Hệ thống phân loại các chuyến theo mã và chặng thực tế, giữ ưu tiên CGO/CHT, không tạo hoặc cộng thêm chuyến thủ công. Hãng quốc tế bổ sung vào dòng PAXQT, hãng dòng riêng có dòng sản lượng và so sánh riêng. Áp dụng cùng cấu hình cho ảnh Viber trong báo cáo đêm. Giữ nguyên bố cục gốc nếu không cần thêm dòng; tự tăng chiều cao khi có hãng dòng riêng.
 

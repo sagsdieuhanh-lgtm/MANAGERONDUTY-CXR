@@ -756,7 +756,7 @@
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
-   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.62&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.63&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
  function renderReadSign(){
@@ -930,7 +930,7 @@
  function readViberBooking(d){const key=viberBookingKey(d);try{return viberBookingSession.get(key)||JSON.parse(localStorage.getItem(key)||'{}')}catch{return viberBookingSession.get(key)||{}}}
  const viberAirlineSession=new Map();
  const viberAirlineKey=uid=>'sags.manager.viber.airlines.v1.'+uid;
- function readViberAirlines(){const key=viberAirlineKey(user()?.id||'');try{return root.SagsProductionV362.airlineOverrides(viberAirlineSession.get(key)||JSON.parse(localStorage.getItem(key)||'[]'))}catch{return []}}
+ function readViberAirlines(){const key=viberAirlineKey(user()?.id||'');try{return root.SagsProductionV362.airlineOverrides((viberAirlineSession.get(key)||JSON.parse(localStorage.getItem(key)||'[]')).filter(x=>String(x?.code||'').trim().toUpperCase()!=='LO'))}catch{return []}}
  function saveViberAirlines(uid,rows){if(user()?.id!==uid||!canOpen('viber-report'))throw Error('Phiên đã thay đổi.');const key=viberAirlineKey(uid),clean=root.SagsProductionV362.airlineOverrides(rows);localStorage.setItem(key,JSON.stringify(clean));viberAirlineSession.set(key,clean);return clean}
  function viberBookingValues(){return {pax:$('v52ViberPax')?.value??'',load:$('v52ViberLoad')?.value??''}}
  function rememberViberBooking(d){const key=viberBookingKey(d),raw=viberBookingValues();viberBookingSession.set(key,raw);try{localStorage.setItem(key,JSON.stringify(raw))}catch{}return raw}

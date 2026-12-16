@@ -4,7 +4,7 @@
  const fmt=d=>d.split('-').reverse().join('/');
  function message(day){if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||dateshift(day,0)!==day)throw Error('Ngày khai thác không hợp lệ.');const weekdays=['CHỦ NHẬT','THỨ HAI','THỨ BA','THỨ TƯ','THỨ NĂM','THỨ SÁU','THỨ BẢY'];const weekday=d=>weekdays[new Date(d+'T00:00:00Z').getUTCDay()];const today=dateshift(day,-1),priorWeek=dateshift(day,-7);return 'BÁO CÁO BAN TỔNG GIÁM ĐỐC VÀ THỦ TRƯỞNG CÁC ĐƠN VỊ, TRỰC BAN ĐIỀU HÀNH SAGS CXR XIN GỬI LỊCH BAY DỰ KIẾN NGÀY MAI '+fmt(day)+' ('+weekday(day)+'), SO SÁNH VỚI HÔM NAY '+fmt(today)+' ('+weekday(today)+') VÀ CÙNG KỲ TUẦN TRƯỚC NGÀY '+fmt(priorWeek)+' ('+weekday(priorWeek)+'):';}
  const days=['CHỦ NHẬT','THỨ HAI','THỨ BA','THỨ TƯ','THỨ NĂM','THỨ SÁU','THỨ BẢY'];
- const INT=new Set('AK FD BX LJ TW KE DV 3U N4 EO WE RF HY TR VZ B2 KA C6 UQ'.split(' '));
+ const INT=new Set('AK FD BX LJ TW KE DV 3U N4 EO WE RF HY TR VZ B2 KA C6 UQ LO'.split(' '));
  // 22 Vietnamese civil airports plus verified special-use / future airport codes; TQO is Tulum, Mexico.
  const VN=new Set('HAN SGN HPH CXR VDO DLI DIN BMV THD PXU VII TBB VDH UIH HUI VCA DAD PQC VCL VKG VCS CAH LTH SQH VTG PHA'.split(' '));
  const n=x=>Number.isInteger(x)&&x>=0;
@@ -142,7 +142,7 @@
  }
  function draw(report){
   const added=airlineOverrides(report.current.extraAirlines||[]),separate=added.filter(x=>x.group==='AIRLINE'),international=added.filter(x=>x.group==='PAXQT');
-  const intlLines=['DV, 3U, N4, EO, WE, RF, HY, TR, VZ, B2, KA, C6, UQ'];for(const x of international){const last=intlLines.length-1;if(intlLines[last].length+4>62)intlLines.push(x.code);else intlLines[last]+=', '+x.code;}
+  const intlLines=['DV, 3U, N4, EO, WE, RF, HY, TR, VZ, B2, KA, C6, UQ, LO'];for(const x of international){const last=intlLines.length-1;if(intlLines[last].length+4>62)intlLines.push(x.code);else intlLines[last]+=', '+x.code;}
   const compareExtra=Math.max(0,separate.length-2)*14,tableExtra=25*separate.length+20*(intlLines.length-1);
   const W=887,H=963+tableExtra+compareExtra,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
   const c=cv.getContext('2d');c.scale(2,2);
