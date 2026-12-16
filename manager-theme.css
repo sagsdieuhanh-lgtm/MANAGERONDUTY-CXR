@@ -118,3 +118,98 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html[data-manager-theme] body #v300Root #v300Page .er386 .er518-toolbar>button svg{width:19px;height:19px;flex-basis:19px}
  html[data-manager-theme] body #v300Root .v407-bottom-nav button>span:first-child svg{width:22px;height:22px}
 }
+
+/* V5.63 — BLACK DIAMOND. Screen-only, no report artwork or paper field changes. */
+@media screen {
+ html[data-manager-theme=dark] {
+  --m-bg:#101115;--m-surface:#222329;--m-soft:#2b2d34;--m-line:#78623b;
+  --m-ink:#fff9ee;--m-muted:#d1c8b9;--m-accent:#e9bd65;--m-accent-ink:#21170b;
+  --m-active:#3b3020;--m-active-ink:#ffe0a0;--m-nav:#151519;--m-nav-ink:#fff6e6;
+  --m-danger:#ffb5aa;--m-warning:#ffd18b;--m-good:#9aebba;
+  --m-shadow:0 7px 22px #0007,inset 0 1px 0 #fff2;--m-radius:16px;
+  --bd-edge:#b88b45;--bd-gold:#f2cb7c;
+  --bd-glass:linear-gradient(143deg,#ffffff1b 0%,#ffffff05 34%,#16171c 70%,#b88b451c 100%);
+  --bd-highlight:linear-gradient(100deg,#bc8c40 0%,#fff0b5 25%,#b17b30 56%,#f7c96b 84%,#765426 100%);
+  --bd-depth:0 9px 24px #0009,inset 0 1px 0 #fff3,inset 0 -1px 0 #f4c46b55;
+ }
+ html[data-manager-theme=dark] body.v300-ready>header{
+  background-color:var(--m-nav)!important;background-image:linear-gradient(112deg,#313036 0%,#141519 45%,#30261a 100%)!important;
+  border-bottom:1px solid var(--bd-edge)!important;box-shadow:0 3px 20px #0009,inset 0 -1px 0 #f4c46b44!important;
+ }
+ html[data-manager-theme=dark] body.v300-ready>header :is(.v23-site-brand h1,#sessionLabel,.subtitle){color:var(--m-ink)!important;-webkit-text-fill-color:var(--m-ink)!important}
+ html[data-manager-theme=dark] body.v300-ready>header .v23-site-brand h1{color:var(--bd-gold)!important;-webkit-text-fill-color:var(--bd-gold)!important;letter-spacing:.025em}
+ html[data-manager-theme=dark] body.v300-ready>header :is(#managerThemeToggle,#managerAccountOpen,#managerReleaseOpen){background-color:var(--m-soft)!important;background-image:var(--bd-glass)!important;border:1px solid var(--bd-edge)!important;color:var(--bd-gold)!important;-webkit-text-fill-color:var(--bd-gold)!important;box-shadow:inset 0 1px 0 #fff3,0 3px 10px #0005!important}
+ html[data-manager-theme=dark] body #v300Root .v300-sidebar{background-color:var(--m-nav)!important;background-image:linear-gradient(160deg,#ffffff09,transparent 42%,#bc8c4016)!important;border-right:1px solid #665132!important;box-shadow:3px 0 18px #0004}
+ html[data-manager-theme=dark] body #v300Root #v300Nav button{color:var(--m-nav-ink)!important;-webkit-text-fill-color:var(--m-nav-ink)!important;border-color:transparent!important}
+ html[data-manager-theme=dark] body #v300Root #v300Nav button :is(strong,small,.v300-nav-icon){color:inherit!important;-webkit-text-fill-color:inherit!important}
+ html[data-manager-theme=dark] body #v300Root #v300Nav button.on{background-color:#3b3020!important;background-image:linear-gradient(135deg,#8b672b55,#241e17 66%,#b88b4533)!important;border:1px solid var(--bd-edge)!important;color:#ffe3a2!important;-webkit-text-fill-color:#ffe3a2!important;box-shadow:inset 0 1px 0 #fff4,inset 0 -1px 0 #e8b45599,0 0 12px #e4a84428!important}
+ html[data-manager-theme=dark] body #v300Root .v300-main{background-color:var(--m-bg)!important;background-image:radial-gradient(ellipse at 91% 0%,#b9873b20,transparent 44%),radial-gradient(ellipse at 0% 85%,#65543e1e,transparent 44%)!important;color:var(--m-ink)!important}
+ html[data-manager-theme=dark] body #v300Root #v300Page :is(.v300-card,.v300-stat,.panel,.card):not(:is(.v19-report-sheet,.er371-paper,.v24-print-sheet) *):not(.er371-paper,.v19-report-sheet,.v24-print-sheet,.v407-welcome,.v407-module){
+  background-color:var(--m-surface)!important;background-image:var(--bd-glass)!important;border:1px solid var(--m-line)!important;box-shadow:var(--bd-depth)!important;
+ }
+ html[data-manager-theme=dark] body #v300Root #v300Page .v407-module{border-color:var(--bd-edge)!important;background-color:#202126!important;background-image:radial-gradient(ellipse at 8% 0%,#ffffff20,transparent 45%),linear-gradient(135deg,#39383a,#1d1e23 61%,#49351e)!important;box-shadow:var(--bd-depth),0 0 13px #bb8a3820!important}
+ html[data-manager-theme=dark] body #v300Root #v300Page .v407-module:hover{border-color:#ffe0a0!important;background-color:#302b24!important;box-shadow:var(--bd-depth),0 0 19px #e5b85b44!important}
+ html[data-manager-theme=dark] body #v300Root :is(.v407-module-icon,.v407-role){background-color:#3b3020!important;background-image:linear-gradient(145deg,#f2cb7c29,#a2732420)!important;border:1px solid #b88b4566;color:#ffda8f!important;-webkit-text-fill-color:#ffda8f!important}
+ html[data-manager-theme=dark] body #v300Root #v300Page .v407-welcome{background-color:#222329!important;background-image:linear-gradient(90deg,#131419fa 0%,#15161de8 48%,#17171db0 100%),url('./assets/branding/apron-night-v6494.webp')!important;background-position:center,right center!important;background-size:cover!important;border-color:var(--bd-edge)!important}
+ html[data-manager-theme=dark] body #v300Root :is(.v407-welcome h2,.v407-home-heading h2,.v300-stat strong){color:var(--bd-gold)!important;-webkit-text-fill-color:var(--bd-gold)!important}
+ html[data-manager-theme=dark] body #v300Root .v407-home-heading span{color:var(--m-muted)!important}
+ html[data-manager-theme=dark] body :is(.er371-dialog,.er392-sheet,#managerAccountDialog,#managerReleaseDialog,#sagsQuickEntry .sq-card,#sags5494Quick .q-card):not(.er397-calc){background-color:var(--m-surface)!important;background-image:var(--bd-glass)!important;border-color:var(--bd-edge)!important;box-shadow:var(--bd-depth)!important}
+ html[data-manager-theme=dark] body :is(#v300Page,.er371-dialog,.er392-sheet,#sagsQuickEntry,#sags5494Quick) :is(button.v300-primary,button.er386-primary,button.primary,button.sq-next,button.q-primary):not(.er371-cell):not(:is(.v19-report-sheet,.er371-paper,.v24-print-sheet,.er554-tools,.er527-marks) *){background-color:var(--m-accent)!important;background-image:linear-gradient(135deg,#ffe3a4,#e1ad51)!important;color:var(--m-accent-ink)!important;-webkit-text-fill-color:var(--m-accent-ink)!important;border-color:#efcb86!important;box-shadow:inset 0 1px 0 #fff9,0 3px 12px #0005!important}
+ html[data-manager-theme=dark] body #v300Page :is(.v52-viber-booking,.v409-message){border-color:var(--m-line)!important}
+ html[data-manager-theme=dark] body #v300Page .nr-shell{--nr-text:var(--m-ink);--nr-muted:var(--m-muted);--nr-line:var(--m-line);--nr-paper:var(--m-surface);--nr-soft:var(--m-soft);--nr-blue:#253b50;--nr-orange:#4a321e;--nr-green:#1e3b31;--nr-violet:#372c4d}
+ html[data-manager-theme=dark] body #v300Page .nr-shell .nr-hero{background:linear-gradient(135deg,#29282d,#3e2e1b)!important;border:1px solid var(--bd-edge);box-shadow:var(--bd-depth)}
+ html[data-manager-theme=dark] body #v300Page .nr-shell .nr-hero :is(h2,p,.nr-eyebrow){color:var(--m-ink)!important}
+ html[data-manager-theme=dark] body #v300Page .nr-shell .nr-body .nr-toggle[aria-expanded=true]{border-color:var(--bd-edge)!important;box-shadow:inset 3px 0 0 var(--bd-gold)}
+ html[data-manager-theme=dark] body #v300Root .v407-bottom-nav{border-color:var(--bd-edge)!important}
+ html[data-manager-theme=dark] body #v300Root .v407-bottom-nav button:is([aria-current=page],[aria-expanded=true]){background-color:var(--m-active)!important;color:var(--bd-gold)!important;-webkit-text-fill-color:var(--bd-gold)!important}
+ /* No backdrop filters on scrolling grids; modest blur only on the desktop shell. */
+ @media(min-width:1024px){
+  @supports(backdrop-filter:blur(10px)){html[data-manager-theme=dark] body.v300-ready>header{backdrop-filter:blur(10px)}}
+  html[data-manager-theme=dark] body #v300Root .v407-home-page{max-width:1480px}
+ }
+ @media(max-width:767px){
+  html[data-manager-theme=dark] body #v300Root #v300Page .v407-welcome{background-image:linear-gradient(135deg,#2b2828,#191a20)!important}
+  html[data-manager-theme=dark] body #v300Root #v300Page .v407-module{box-shadow:inset 0 1px 0 #fff2,0 3px 8px #0005!important}
+  html[data-manager-theme=dark] body.v300-ready>header{backdrop-filter:none!important}
+ }
+ @media(prefers-reduced-motion:reduce){html[data-manager-theme=dark] body #v300Root #v300Page .v407-module{transition:none!important}}
+}
+
+/* The approved login remains a light, opaque form even in Black Diamond.
+   Isolate its local tokens and override the older dark/season login selectors. */
+@media screen {
+ html[data-manager-theme] body #authpanel.manager-login-v387.loginbox,
+ html[data-manager-theme][data-sags-season] body #authpanel.manager-login-v387.loginbox {
+  --m-surface:#fff;--m-soft:#fff;--m-ink:#15324b;--m-muted:#536b7d;--m-line:#dce6ed;--m-active-ink:#07616b;--m-danger:#a42632;
+  background:#fff!important;color:#15324b!important;border-color:#dce6ed!important;color-scheme:light;
+ }
+ html[data-manager-theme] body #authpanel.manager-login-v387 form#managerLoginFields .manager-input>input:is(#email,#password),
+ html[data-manager-theme][data-sags-season] body #authpanel.manager-login-v387 form#managerLoginFields .manager-input>input:is(#email,#password) {
+  background:#fff!important;color:#15324b!important;-webkit-text-fill-color:#15324b!important;caret-color:#15324b!important;border-color:#bccdd9!important;
+ }
+ html[data-manager-theme] body #authpanel.manager-login-v387 #managerPasswordToggle,
+ html[data-manager-theme][data-sags-season] body #authpanel.manager-login-v387 #managerPasswordToggle {
+  background:transparent!important;color:#315269!important;-webkit-text-fill-color:#315269!important;
+ }
+ html[data-manager-theme=dark] body #v300Root #v300Page .v407-module.v407-module {
+  background-color:#202126!important;background-image:radial-gradient(ellipse at 8% 0%,#ffffff20,transparent 45%),linear-gradient(135deg,#39383a,#1d1e23 61%,#49351e)!important;border:1px solid var(--bd-edge)!important;
+ }
+ html[data-manager-theme=dark] body #v300Root #v300Page .v407-module.v407-module:hover {
+  border-color:#ffe0a0!important;background-color:#302b24!important;
+ }
+}
+
+/* Keep legacy numeric/54-94 entry dialogs identical to the approved white
+   operational panels, online and offline. Black Diamond is workspace chrome. */
+@media screen{
+ html[data-manager-theme=dark] body :is(#sagsQuickEntry,#sags5494Quick){
+  --m-surface:#fff;--m-soft:#f4f8fa;--m-ink:#15324b;--m-muted:#536b7d;--m-line:#d2e0e7;--m-accent:#0c5966;--m-accent-ink:#fff;--m-active:#e1f0f0;--m-active-ink:#075661;
+  --er-ui-surface:#fff;--er-ui-paper:#fff;--er-ui-ink:#15324b;--er-ui-muted:#536b7d;--er-ui-primary:#0c5966;--er-ui-soft:#f4f8fa;--er-ui-border:#d2e0e7;
+  color-scheme:light;
+ }
+ html[data-manager-theme=dark] body #sagsQuickEntry .sq-card.sq-card,
+ html[data-manager-theme=dark] body #sags5494Quick .q-card.q-card{
+  background:#fff!important;color:#15324b!important;border-color:#d2e0e7!important;box-shadow:0 15px 40px #001f3050!important;
+ }
+ html[data-manager-theme=dark] body :is(#sagsQuickEntry,#sags5494Quick) :is(input,select,textarea){caret-color:#15324b}
+}
