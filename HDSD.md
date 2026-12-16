@@ -1,3 +1,6 @@
+## V5.62 – Ảnh Viber và bổ sung hãng hàng không
+- Bỏ dấu * trên ảnh, vẫn báo rõ chuyến chưa phân loại và các ô chưa đủ dữ liệu. Mở BÁO CÁO VIBER → Bổ sung hãng hàng không, nhập mã 2 ký tự IATA, tên và nhóm (dòng hãng riêng hoặc PAX quốc tế); thêm/sửa/xóa, lưu theo tài khoản trên trình duyệt để dùng ngày sau. Mã hãng mặc định không được sửa/xóa. Hệ thống phân loại các chuyến theo mã và chặng thực tế, giữ ưu tiên CGO/CHT, không tạo hoặc cộng thêm chuyến thủ công. Hãng quốc tế bổ sung vào dòng PAXQT, hãng dòng riêng có dòng sản lượng và so sánh riêng. Áp dụng cùng cấu hình cho ảnh Viber trong báo cáo đêm. Giữ nguyên bố cục gốc nếu không cần thêm dòng; tự tăng chiều cao khi có hãng dòng riêng.
+
 ## V5.61 – BBBT tự điền FULL NAME
 - Tự điền Người liên quan dòng 1 khi tạo hoặc mở lại bản nháp BBBT mới nhất chưa ký. Ưu tiên FULL NAME tài khoản đã xác nhận; nếu thiếu, chỉ dùng họ tên hợp lệ của mẫu chữ ký cá nhân đã lưu cùng tài khoản (không dùng mã nhân viên). Không tự chèn chữ ký, không ghi đè tên người khác, không sửa bản hoàn tất/PDF, bản lịch sử cũ hoặc hồ sơ khóa giao ca. Giữ nguyên SERI, nhập nhanh, dữ liệu IndexedDB và chế độ offline.
 

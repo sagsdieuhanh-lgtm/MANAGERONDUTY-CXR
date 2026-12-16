@@ -756,7 +756,7 @@
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
-   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.61&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.62&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
  function renderReadSign(){
@@ -821,7 +821,7 @@
    if(view==='radio-custody'&&canOpen(view))return renderRadio();
    if(view==='read-sign'&&canOpen(view))return renderReadSign();
    if(view==='viber-report'&&canOpen(view))return renderViberReport();
-   if(view==='night-report'&&canOpen(view)){const uid=user().id;if(!root.SagsNightReportV557){page.textContent='Không tải được BÁO CÁO ĐÊM. Vui lòng cập nhật ứng dụng.';return}return root.SagsNightReportV557.mount(page,{userId:uid,fullName:managerAccountFullName(user()),db:db(),booking:readViberBooking,allowed:()=>view==='night-report'&&user()?.id===uid&&canOpen('night-report')})}
+   if(view==='night-report'&&canOpen(view)){const uid=user().id;if(!root.SagsNightReportV557){page.textContent='Không tải được BÁO CÁO ĐÊM. Vui lòng cập nhật ứng dụng.';return}return root.SagsNightReportV557.mount(page,{userId:uid,fullName:managerAccountFullName(user()),db:db(),booking:readViberBooking,airlines:readViberAirlines,allowed:()=>view==='night-report'&&user()?.id===uid&&canOpen('night-report')})}
    if(!state||stateDay!==date()){
      if(['sources','norms','shuttle','admin'].includes(view))return attachLegacy(view);
      $('v300Page').innerHTML=wrapPanel('Chưa đồng bộ dữ liệu','','<p class="v300-empty">Bấm Đồng bộ để tải dữ liệu đúng ngày khai thác.</p>');return;
@@ -928,6 +928,10 @@
  const viberBookingKey=d=>'sags.manager.viber.booking.v1.'+(user()?.id||'')+'.'+d;
  const viberBookingSession=new Map();
  function readViberBooking(d){const key=viberBookingKey(d);try{return viberBookingSession.get(key)||JSON.parse(localStorage.getItem(key)||'{}')}catch{return viberBookingSession.get(key)||{}}}
+ const viberAirlineSession=new Map();
+ const viberAirlineKey=uid=>'sags.manager.viber.airlines.v1.'+uid;
+ function readViberAirlines(){const key=viberAirlineKey(user()?.id||'');try{return root.SagsProductionV362.airlineOverrides(viberAirlineSession.get(key)||JSON.parse(localStorage.getItem(key)||'[]'))}catch{return []}}
+ function saveViberAirlines(uid,rows){if(user()?.id!==uid||!canOpen('viber-report'))throw Error('Phiên đã thay đổi.');const key=viberAirlineKey(uid),clean=root.SagsProductionV362.airlineOverrides(rows);localStorage.setItem(key,JSON.stringify(clean));viberAirlineSession.set(key,clean);return clean}
  function viberBookingValues(){return {pax:$('v52ViberPax')?.value??'',load:$('v52ViberLoad')?.value??''}}
  function rememberViberBooking(d){const key=viberBookingKey(d),raw=viberBookingValues();viberBookingSession.set(key,raw);try{localStorage.setItem(key,JSON.stringify(raw))}catch{}return raw}
  function renderViberReport(){
@@ -939,9 +943,14 @@
    dest.innerHTML=wrapPanel('Kế hoạch sản lượng · '+H(day),'',
     '<div class="v409-actions v409-viber-actions"><button class="v300-primary" data-v300-command="production-image">XUẤT ẢNH PNG</button><button data-v300-command="copy-production-message">SAO CHÉP NỘI DUNG GỬI</button></div>'+
     '<details class="v52-viber-booking"><summary>Khách trung bình / Load · tùy chọn</summary><div class="v52-viber-inputs"><label>Khách/chuyến<input id="v52ViberPax" type="number" min="0" max="1000" step="1" placeholder="Tự động" value="'+H(saved.pax??'')+'"></label><label>Load (%)<input id="v52ViberLoad" type="number" min="0" max="100" step="0.1" placeholder="Tự động" value="'+H(saved.load??'')+'"></label></div><small>Để trống: tự tính theo lịch và ngày. Số tự tính khi thiếu PAX là ước lượng kế hoạch, không phải booking/config đã xác nhận.</small></details>'+
+    '<details class="v52-viber-booking" id="v62Airlines"><summary>Bổ sung hãng hàng không</summary><div class="v52-viber-inputs"><label>Mã hãng<input id="v62AirlineCode" maxlength="2" placeholder="VD: XX" autocomplete="off"></label><label>Tên hãng<input id="v62AirlineName" maxlength="60" placeholder="Tên hãng hàng không"></label><label>Nhóm<select id="v62AirlineGroup"><option value="PAXQT">PAX quốc tế</option><option value="AIRLINE">Dòng hãng riêng (QN/QT)</option></select></label></div><button type="button" id="v62AirlineSave">＋ THÊM HÃNG</button><button type="button" id="v62AirlineCancel" hidden>HỦY SỬA</button><div id="v62AirlineRows"></div><p id="v62AirlineStatus" role="status"></p><small>Lưu theo tài khoản trên trình duyệt này. Chỉ phân loại chuyến từ lịch đã lưu; không cộng tay số chuyến.</small></details>'+
     '<label class="v409-message-label" for="v367ProductionMessage">Nội dung gửi kèm ảnh</label><textarea id="v367ProductionMessage" readonly rows="4" class="v409-message">'+H(api.message(day))+'</textarea>'+
     '<p class="v300-hint">Gửi ảnh và nội dung vào nhóm Viber. Không tự động gửi.</p>');
    for(const id of ['v52ViberPax','v52ViberLoad'])$(id).addEventListener('input',()=>rememberViberBooking(day));
+   const uid=user().id,code=$('v62AirlineCode'),name=$('v62AirlineName'),group=$('v62AirlineGroup'),save=$('v62AirlineSave'),cancel=$('v62AirlineCancel'),list=$('v62AirlineRows'),msg=$('v62AirlineStatus');let editing=null;
+   const reset=()=>{editing=null;code.value='';name.value='';group.value='PAXQT';save.textContent='＋ THÊM HÃNG';cancel.hidden=true};
+   const refresh=()=>{list.replaceChildren();const rows=readViberAirlines();for(const x of rows){const line=document.createElement('div');line.className='v409-actions';const label=document.createElement('span');label.textContent=x.code+' – '+x.name+' · '+(x.group==='PAXQT'?'PAX quốc tế':'Dòng hãng riêng');line.append(label);for(const [title,action] of [['Sửa',()=>{editing=x.code;code.value=x.code;name.value=x.name;group.value=x.group;save.textContent='LƯU HÃNG';cancel.hidden=false}],['Xóa',()=>{try{saveViberAirlines(uid,readViberAirlines().filter(a=>a.code!==x.code));if(editing===x.code)reset();refresh();msg.textContent='Đã xóa '+x.code}catch(e){msg.textContent=e.message}}]]){const b=document.createElement('button');b.type='button';b.textContent=title;b.setAttribute('aria-label',title+' hãng '+x.code);b.addEventListener('click',action);line.append(b)}list.append(line)}};
+   code.addEventListener('input',()=>{code.value=code.value.toUpperCase()});cancel.addEventListener('click',reset);save.addEventListener('click',()=>{try{const next=readViberAirlines().filter(a=>a.code!==editing);next.push({code:code.value,name:name.value,group:group.value});saveViberAirlines(uid,next);reset();refresh();msg.textContent='Đã lưu danh sách hãng.'}catch(e){msg.textContent=e.message}});refresh();
  }
  async function loadReportHistory(){
    const target=$('v354History'),day=date();if(!target||!root.SagsReportHistoryV354)return;
@@ -978,7 +987,7 @@
    if(view!=='viber-report'||!canOpen('viber-report')||button.disabled)return;
    const day=date();button.disabled=true;
    try{status('Đang tổng hợp lịch bay và dữ liệu so sánh…');
-     const override=rememberViberBooking(day);
+     const override={...rememberViberBooking(day),airlines:readViberAirlines()};
      const result=await root.SagsProductionV362.exportImage(db(),day,()=>view==='viber-report'&&day===date()&&canOpen('viber-report'),override);
      const field=$('v367ProductionMessage');if(field)field.value=result.message;
      status('Đã xuất '+result.filename+' · Sao chép nội dung gửi kèm ảnh bằng nút SAO CHÉP'+(result.missing.length?' · Thiếu lịch sử '+result.missing.join(', '):'')+(result.unknown?' · Chưa phân loại: '+(result.unresolved||[]).map(x=>x.no+' '+x.side+' ('+x.reason+')').join(', '):''));

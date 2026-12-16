@@ -33,12 +33,21 @@
   return out;
  }
  const categories=['PAXQT','VJ','9G','VU','QH','CHT','CGO'];
- function category(x){
+ const defaultCarriers=new Set([...INT,'VJ','9G','VU','QH']);
+ function airlineOverrides(raw=[]){
+  if(!Array.isArray(raw)||raw.length>12)throw Error('Tối đa 12 hãng bổ sung.');
+  const seen=new Set();return raw.map(v=>{const code=clean(v?.code),name=String(v?.name??'').trim().replace(/\s+/g,' '),group=v?.group;
+   if(!/^(?=.*[A-Z])[A-Z0-9]{2}$/.test(code)||defaultCarriers.has(code)||seen.has(code))throw Error('Mã hãng không hợp lệ hoặc đã tồn tại: '+code);
+   if(!name||name.length>60||/[\u0000-\u001f]/.test(name)||!['AIRLINE','PAXQT'].includes(group))throw Error('Nhập tên và nhóm hợp lệ cho '+code);
+   seen.add(code);return {code,name,group};
+  });
+ }
+ function category(x,extra=new Map()){
   if(x.cargo)return 'CGO';
   if(x.charter===true)return 'CHT';
   if(x.charter===null||x.ferry)return null;
-  if(['VJ','9G','VU','QH'].includes(x.carrier))return x.carrier;
-  if(x.region==='QT'&&(INT.has(x.carrier)||x.pax>0))return 'PAXQT';
+  if(['VJ','9G','VU','QH'].includes(x.carrier)||extra.get(x.carrier)==='AIRLINE')return x.carrier;
+  if(x.region==='QT'&&(INT.has(x.carrier)||extra.get(x.carrier)==='PAXQT'||x.pax>0))return 'PAXQT';
   return null;
  }
  const wide=x=>/^(A330|B767|B777|B787|A33[0-9]|B76[0-9]|B77[0-9]|B78[0-9]|33[0-9]|76[0-9]|77[0-9]|78[0-9])/.test(x.type);
@@ -75,7 +84,9 @@
   const delta=diff(now.d,prev?.d),prior=fmt(dateshift(day,-1)).slice(0,5);
   return delta===null?'- Chưa có dữ liệu ngày '+prior+' để so sánh.':delta===0?'- Tổng số chuyến bay không đổi so với hôm nay '+prior+'.':'- Tổng số chuyến bay '+(delta>0?'tăng ':'giảm ')+Math.abs(delta)+' chuyến so với hôm nay '+prior+'.';
  }
- function summarize(p){
+ function summarize(p,airlines=[]){
+  const extraAirlines=airlineOverrides(airlines),extra=new Map(extraAirlines.map(x=>[x.code,x.group])),keys=[...categories,...extraAirlines.filter(x=>x.group==='AIRLINE').map(x=>x.code)];
+  const classify=x=>category(x,extra);
   if(!p||!Array.isArray(p.flights)||!p.flights.length)return null;
   const a=legs(p,'a'),d=legs(p,'d'),cols=[a.filter(x=>x.region==='QN'),d.filter(x=>x.region==='QN'),a.filter(x=>x.region==='QT'),d.filter(x=>x.region==='QT')];
   const expected=[p.arrival_count??p.totals?.arrival_count,p.departure_count??p.totals?.departure_count];
@@ -86,35 +97,36 @@
    if(x.cargo)return ['CGO'];
    if(x.charter===true)return ['CHT'];
    if(x.ferry)return [];
-   const own=['VJ','9G','VU','QH'].includes(x.carrier)?x.carrier:x.region==='QT'||!x.region?'PAXQT':null;
+   const own=['VJ','9G','VU','QH'].includes(x.carrier)||extra.get(x.carrier)==='AIRLINE'?x.carrier:x.region==='QT'||!x.region?'PAXQT':null;
    return [...(own?[own]:[]),...(x.charter===null?['CHT']:[])];
   };
-  const unresolved=[...a.map(x=>({...x,side:'ĐẾN'})),...d.map(x=>({...x,side:'ĐI'}))].filter(x=>!x.region||category(x)===null).map(x=>({no:x.no,route:x.route,side:x.side,reason:!x.region?'thiếu chặng':x.ferry?'FERRY':x.charter===null?'chưa rõ charter':'chưa rõ nhóm hãng'}));
-  const partial=Object.fromEntries(categories.map(k=>[k,cols.map((xs,i)=>{
+  const unresolved=[...a.map(x=>({...x,side:'ĐẾN'})),...d.map(x=>({...x,side:'ĐI'}))].filter(x=>!x.region||classify(x)===null).map(x=>({no:x.no,route:x.route,side:x.side,reason:!x.region?'thiếu chặng':x.ferry?'FERRY':x.charter===null?'chưa rõ charter':'chưa rõ nhóm hãng'}));
+  const partial=Object.fromEntries(keys.map(k=>[k,cols.map((xs,i)=>{
    const side=i%2===0?a:d;
-   return xs.some(x=>category(x)===null&&candidates(x).includes(k))||side.some(x=>!x.region&&candidates(x).includes(k)&&!(k==='PAXQT'&&i<2));
+   return xs.some(x=>classify(x)===null&&candidates(x).includes(k))||side.some(x=>!x.region&&candidates(x).includes(k)&&!(k==='PAXQT'&&i<2));
   })]));
-  const confirmed=Object.fromEntries(categories.map(k=>[k,cols.map(xs=>xs.filter(x=>category(x)===k).length)]));
-  const table=Object.fromEntries(categories.map(k=>[k,confirmed[k].map((v,i)=>partial[k][i]&&v===0?null:v)]));
+  const confirmed=Object.fromEntries(keys.map(k=>[k,cols.map(xs=>xs.filter(x=>classify(x)===k).length)]));
+  const table=Object.fromEntries(keys.map(k=>[k,confirmed[k].map((v,i)=>partial[k][i]&&v===0?null:v)]));
   // Cargo and charter stay independent of unknown passenger carriers.
   const cargoCounts=confirmed.CGO.map((v,i)=>partial.CGO[i]?null:v);
-  const reconciled=cols.map((xs,i)=>Object.values(confirmed).reduce((t,counts)=>t+counts[i],0)+xs.filter(x=>category(x)===null).length===xs.length);
+  const reconciled=cols.map((xs,i)=>Object.values(confirmed).reduce((t,counts)=>t+counts[i],0)+xs.filter(x=>classify(x)===null).length===xs.length);
   if(!reconciled.every(Boolean))throw Error('Các nhóm chuyến không khớp tổng nguồn.');
   const wideCounts=cols.map((xs,i)=>totals[i]!==null&&xs.every(x=>known(x.type))?xs.filter(wide).length:null);
   const extrema=xs=>xs.length&&xs.every(x=>x.time!==null)?[...xs].sort((a,b)=>a.time-b.time):[];
   const aa=extrema(a),dd=extrema(d),dom=cols[1].filter(x=>!x.cargo&&!x.ferry);
   const domPassengerCount=totals[1]!==null?dom.length:null,domPaxKnownCount=dom.filter(x=>x.pax!==null).length,domPaxKnownTotal=dom.reduce((t,x)=>t+(x.pax??0),0);
   const paxAvg=domPassengerCount&&domPaxKnownCount===domPassengerCount?Math.round(domPaxKnownTotal/domPassengerCount):null;
-  return {a:a.length,d:d.length,totals,table,cargoCounts,wideCounts,firstA:aa[0],lastA:aa.at(-1),firstD:dd[0],lastD:dd.at(-1),paxAvg,domPassengerCount,domPaxKnownCount,domPaxKnownTotal,unknown:unresolved.length>0,unresolved,partial,confirmed};
+  return {a:a.length,d:d.length,totals,extraAirlines,table,cargoCounts,wideCounts,firstA:aa[0],lastA:aa.at(-1),firstD:dd[0],lastD:dd.at(-1),paxAvg,domPassengerCount,domPaxKnownCount,domPaxKnownTotal,unknown:unresolved.length>0,unresolved,partial,confirmed};
  }
- async function load(db,day){
+ async function load(db,day,airlines=[]){
+  const extraAirlines=airlineOverrides(airlines);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day)))throw Error('Ngày khai thác không hợp lệ.');
   const dates=[dateshift(day,-7),dateshift(day,-1),day];
   const {data,error}=await db.from('ops_forecast_snapshots').select('service_date,revision,payload').in('service_date',dates);
   if(error)throw Error(error.message);
   const result=dates.map(date=>{
    const row=(data||[]).filter(x=>x.service_date===date&&[1,2].includes(x.revision)).sort((a,b)=>b.revision-a.revision)[0];
-   return {date,revision:row?.revision??null,stats:summarize(row?.payload)};
+   return {date,revision:row?.revision??null,stats:summarize(row?.payload,extraAirlines)};
   });
   if(!result[2].stats)throw Error('Chưa có lịch bay đã lưu ngày '+fmt(day)+'. Nhập Excel trước khi xuất ảnh.');
   return {day,history:result,previous:result[1].stats,current:result[2].stats};
@@ -126,10 +138,13 @@
   const qt=diff(now.totals[3],prev?.totals[3]),cht=diff(exact(now,'CHT',3),exact(prev,'CHT',3));
   const cgo=diff(exact(now,'CGO',3),exact(prev,'CGO',3));
   const pax=[qt,cht,cgo].every(Number.isInteger)?qt-cht-cgo:null;
-  return [['*Quốc nội:',diff(now.totals[1],prev?.totals[1])],...['VJ','QH','VU','9G','CHT'].map(k=>[k+':',diff(exact(now,k,1),exact(prev,k,1))]),['*Quốc tế:',qt],['CGO:',cgo],['PAX:',pax],['CHT:',cht]];
+  return [['Quốc nội:',diff(now.totals[1],prev?.totals[1])],...['VJ','QH','VU','9G',...(now.extraAirlines||[]).filter(x=>x.group==='AIRLINE').map(x=>x.code),'CHT'].map(k=>[k+':',diff(exact(now,k,1),exact(prev,k,1))]),['Quốc tế:',qt],['CGO:',cgo],['PAX:',pax],['CHT:',cht]];
  }
  function draw(report){
-  const W=887,H=963,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
+  const added=airlineOverrides(report.current.extraAirlines||[]),separate=added.filter(x=>x.group==='AIRLINE'),international=added.filter(x=>x.group==='PAXQT');
+  const intlLines=['DV, 3U, N4, EO, WE, RF, HY, TR, VZ, B2, KA, C6, UQ'];for(const x of international){const last=intlLines.length-1;if(intlLines[last].length+4>62)intlLines.push(x.code);else intlLines[last]+=', '+x.code;}
+  const compareExtra=Math.max(0,separate.length-2)*14,tableExtra=25*separate.length+20*(intlLines.length-1);
+  const W=887,H=963+tableExtra+compareExtra,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
   const c=cv.getContext('2d');c.scale(2,2);
   const P={blue:'#5B9BD5',orange:'#ED7D31',green:'#92D050',yellow:'#FFFF00',gray:'#858585',line:'#000000',light:'#DDEBF7'};
   c.fillStyle='#fff';c.fillRect(0,0,W,H);
@@ -150,19 +165,19 @@
   ['Chuyến đến:',now.a,'Chuyến đi:',now.d].forEach((v,i)=>cell(v,X[i+1],25,width(i+1),21,i%2?P.yellow:'#fff',true));
   cell('QUỐC NỘI',451,46,205,22,P.blue,true);cell('QUỐC TẾ',656,46,231,22,P.orange,true);
   ['ĐẾN','ĐI','ĐẾN','ĐI'].forEach((v,i)=>cell(v,X[i+1],68,width(i+1),25,i%2?'#fff':P.green,true));
-  const rows=[['Tổng số chuyến bay chở khách quốc tế: AK, FD, BX, LJ, TW, KE,','PAXQT',42],['Tổng số chuyến bay VJ khai thác :','VJ',25],['Chuyến bay 9G:','9G',25],['Chuyến bay VU:','VU',25],['Tổng số chuyến bay QH khai thác :','QH',25],['CHT SVC:','CHT',25],['Freighter/Cargo:','CGO',25],['TỔNG CỘNG',null,26]];
+  const rows=[['Tổng số chuyến bay chở khách quốc tế: AK, FD, BX, LJ, TW, KE,','PAXQT',42+20*(intlLines.length-1)],['Tổng số chuyến bay VJ khai thác :','VJ',25],['Chuyến bay 9G:','9G',25],['Chuyến bay VU:','VU',25],['Tổng số chuyến bay QH khai thác :','QH',25],...separate.map(x=>['Chuyến bay '+x.code+' – '+x.name+':',x.code,25]),['CHT SVC:','CHT',25],['Freighter/Cargo:','CGO',25],['TỔNG CỘNG',null,26]];
   let y=93;
   for(const [label,key,hh] of rows){
-   if(key==='PAXQT'){rect(0,y,451,hh,'#fff');text(label,3,y+11,14,true,'left','#111',445);text('DV, 3U, N4, EO, WE, RF, HY, TR, VZ, B2, KA, C6, UQ',3,y+31,14,true);}
+   if(key==='PAXQT'){rect(0,y,451,hh,'#fff');text(label,3,y+11,14,true,'left','#111',445);intlLines.forEach((line,i)=>text(line,3,y+31+i*20,14,true,'left','#111',445));}
    else cell(label,0,y,451,hh,'#fff',true,key?'left':'center',15);
-   for(let i=0;i<4;i++){const disabled=key==='PAXQT'&&i<2;const v=key?now.table[key][i]:now.totals[i],display=key&&now.partial?.[key]?.[i]&&v!==null?v+'*':v;cell(disabled?'':display,X[i+1],y,width(i+1),hh,disabled?P.gray:key===null?(i%2?P.orange:P.green):key==='CGO'&&v===0?P.gray:'#fff',key===null);}
+   for(let i=0;i<4;i++){const disabled=key==='PAXQT'&&i<2;const v=key?now.table[key][i]:now.totals[i],display=v;cell(disabled?'':display,X[i+1],y,width(i+1),hh,disabled?P.gray:key===null?(i%2?P.orange:P.green):key==='CGO'&&v===0?P.gray:'#fff',key===null);}
    y+=hh;
   }
   rect(0,y,W,24,'#fff');y+=24;
   cell('PHỤC VỤ TÀU BAY THÂN RỘNG',0,y,451,22,'#fff',true);cell('QUỐC NỘI',451,y,205,22,P.blue,true);cell('QUỐC TẾ',656,y,231,22,P.orange,true);y+=22;
   cell('Khai thác tàu bay thân rộng A330, B767, B777, B787',0,y,451,51,'#fff',true,'center',14);
   now.wideCounts.forEach((v,i)=>cell(v,X[i+1],y,width(i+1),51,'#fff'));y+=51;
-  const chartY=y,chartH=260,plotL=30,plotR=756,plotTop=y+42,plotBottom=y+188;
+  const chartY=y,chartH=260+compareExtra,plotL=30,plotR=756,plotTop=y+42,plotBottom=y+188;
   rect(0,y,W,chartH,'#fff','#bfc1c4',.7);
   text('CHUYẾN BAY ĐI',443,y+13,15,true,'center','#B77939');text('QUỐC NỘI + QUỐC TẾ',443,y+30,15,true,'center','#B77939');
   const values=report.history.filter(x=>x.stats).map(x=>x.stats.d),max=Math.max(10,Math.ceil(Math.max(...values)/10)*10+10);
@@ -183,8 +198,8 @@
   c.strokeStyle='#999';c.lineWidth=2.7;c.beginPath();points.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.stroke();
   for(const [x,py,v] of points){c.fillStyle='#999';c.beginPath();c.arc(x,py,3.5,0,Math.PI*2);c.fill();text(v,x+5,py-14,14,false,'center','#333');}
   const comparisons=compareDepartures(now,prev);
-  rect(766,y+12,119,176,'#fff','#aaa',.7);comparisons.forEach(([k,v],i)=>text(k+' '+sign(v),776,y+24+i*14,12,false));
-  [[299,P.blue,'QUỐC NỘI'],[403,P.orange,'QUỐC TẾ'],[510,'#999','TỔNG CỘNG']].forEach(([x,col,label],i)=>{rect(x,y+235,26,6,col,null);if(i===2){c.fillStyle=col;c.beginPath();c.arc(x+13,y+238,4,0,Math.PI*2);c.fill();}text(label,x+29,y+238,12,false,'left','#555');});
+  rect(766,y+12,119,176+separate.length*14,'#fff','#aaa',.7);comparisons.forEach(([k,v],i)=>text(k+' '+sign(v),776,y+24+i*14,12,false));
+  [[299,P.blue,'QUỐC NỘI'],[403,P.orange,'QUỐC TẾ'],[510,'#999','TỔNG CỘNG']].forEach(([x,col,label],i)=>{rect(x,y+235+compareExtra,26,6,col,null);if(i===2){c.fillStyle=col;c.beginPath();c.arc(x+13,y+238+compareExtra,4,0,Math.PI*2);c.fill();}text(label,x+29,y+238+compareExtra,12,false,'left','#555');});
   y+=chartH+7;
   rect(0,y,W,H-y,P.light);
   text('Thuyết minh:',3,y+11,15,true);c.strokeStyle='#111';c.lineWidth=.8;c.beginPath();c.moveTo(3,y+19);c.lineTo(3+c.measureText('Thuyết minh:').width,y+19);c.stroke();text('Tổng chuyến bay đi QN + QT:',3,y+32,15,true);
@@ -200,16 +215,16 @@
   text(bookingText(now,report.day,report.bookingOverrides),3,y+225,15,true,'left','#111',W-6);
   text('Các đơn vị sắp xếp nhân sự đảm bảo phục vụ bay.',3,y+246,15,true);
   const gaps=report.history.filter(x=>!x.stats).map(x=>fmt(x.date).slice(0,5));
-  const notes=[now.unknown?'*: số đã xác nhận; —: chưa đủ căn cứ. Chưa phân loại: '+(now.unresolved||[]).map(x=>x.no+' '+x.side).join(', ')+'.':'',gaps.length?'Thiếu lịch sử: '+gaps.join(', ')+'.':''].filter(Boolean).join(' ');
+  const notes=[now.unknown?'Số liệu đã xác nhận; —: chưa đủ căn cứ. Chưa phân loại: '+(now.unresolved||[]).map(x=>x.no+' '+x.side).join(', ')+'.':'',gaps.length?'Thiếu lịch sử: '+gaps.join(', ')+'.':''].filter(Boolean).join(' ');
   if(notes)text(notes,3,y+265,11,false,'left','#9C231C',W-6);
   return cv;
  }
  async function exportImage(db,day,stillCurrent=()=>true,overrides={}){
-  const report=await load(db,day);report.bookingOverrides=bookingOverrides(overrides);if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
+  const report=await load(db,day,overrides.airlines||[]);report.bookingOverrides=bookingOverrides(overrides);if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
   const cv=draw(report),blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));if(!blob)throw Error('Không tạo được ảnh PNG.');
   if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='KẾ HOẠCH SẢN LƯỢNG CXR NGÀY '+fmt(day).replaceAll('/','.')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
   return {filename:a.download,message:message(day),missing:report.history.filter(x=>!x.stats).map(x=>x.date),unknown:report.current.unknown,unresolved:report.current.unresolved};
  }
- root.SagsProductionV362={load,summarize,compareDepartures,region,draw,exportImage,dateshift,planningPax,planningBooking,bookingOverrides,bookingMetrics,bookingText,bookingNote,movementText,message};
+ root.SagsProductionV362={load,summarize,compareDepartures,region,draw,exportImage,airlineOverrides,dateshift,planningPax,planningBooking,bookingOverrides,bookingMetrics,bookingText,bookingNote,movementText,message};
 })(typeof window!=='undefined'?window:globalThis);
