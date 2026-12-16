@@ -198,6 +198,9 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
     --nr-line: var(--m-line);
     --nr-paper: var(--m-surface);
     --nr-soft: var(--m-soft);
+  }
+
+  html[data-manager-theme=dark] body #v300Page .nr-shell {
     --nr-blue: #204766;
     --nr-green: #1d413e;
     --nr-orange: #493827;
@@ -238,7 +241,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   }
 
   @media (min-width: 1024px) {
-    html[data-manager-theme] body #v300Root .v300-main[data-v380-view="home-dashboard"] {
+    html[data-manager-theme=dark] body #v300Root .v300-main[data-v380-view="home-dashboard"] {
       background-image: radial-gradient(ellipse at 96% 4%, #258fb74a, transparent 50%),
         linear-gradient(155deg, #09182df2 30%, #09182d7a),
         url('./assets/branding/apron-night-v6494.webp') !important;
@@ -247,8 +250,45 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
     }
 
     html[data-manager-theme] body #v300Root #v300Page .v407-module.v407-module {
-      background-color: #122944d9 !important;
+      background-color: var(--m-surface) !important;
       backdrop-filter: blur(12px);
     }
+  }
+}
+
+@media screen {
+  html[data-manager-theme] body .er392-sheet .er390-item {
+    background: var(--m-soft);
+    border-color: var(--m-line);
+  }
+
+  html[data-manager-theme] body .er392-sheet :is(.er392-head h2, .er392-event, .er390-item strong, .er397-bbbt-group > strong) {
+    color: var(--m-ink) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+
+  html[data-manager-theme] body .er392-sheet :is(.er392-head p, .er400-group-select, .er392-column-labels, .er527-selected-mark small) {
+    color: var(--m-muted) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+
+  html[data-manager-theme] body .er392-sheet :is(.er390-item label, .er390-group h3) {
+    color: var(--m-ink) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+
+  html[data-manager-theme] body .er392-sheet .er392-section {
+    color: var(--m-accent) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+
+  html[data-manager-theme] body .er392-sheet .er390-item small {
+    color: var(--m-warning) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+
+  html[data-manager-theme] body .er392-sheet .er392-feedback {
+    color: var(--m-danger) !important;
+    -webkit-text-fill-color: currentColor !important;
   }
 }

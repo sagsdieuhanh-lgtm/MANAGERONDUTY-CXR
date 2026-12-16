@@ -1,3 +1,7 @@
+## V5.67 – Nhập nhanh EREPORT
+
+Bỏ các nút tích và điền dấu hàng loạt trong Nhập nhanh. Các mục checklist vẫn có thể nhập riêng từng dòng. Nhãn, hướng dẫn và thông báo trong Nhập nhanh dùng màu tương phản theo giao diện sáng và tối. Trang chủ và Báo cáo đêm dùng nền phù hợp với màu chữ của từng chế độ.
+
 ## V5.66 – Quyền ĐỔ ROSTER
 - Chỉ tài khoản ADMIN đang hoạt động, có quyền EREPORT được đổ/lưu DAILY_ROSTER online. ĐH và các tài khoản được cấp EREPORT vẫn tải và sử dụng ROSTER, không được ghi hoặc thay thế ROSTER chung. RLS máy chủ kiểm tra ADMIN và updated_by; không thay đổi dữ liệu ROSTER đã có. Áp dụng server/v566-roster-admin-only.sql.
 
