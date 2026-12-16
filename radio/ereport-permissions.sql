@@ -1,3 +1,5 @@
+-- Existing installs: allow explicit NULL signature while retaining historical evidence.
+alter table public.manager_radio_events alter column signature drop not null;
 begin;
 create or replace function ops_internal.radio_can_sign()
 returns boolean language sql stable security definer set search_path='' as $$
@@ -75,7 +77,8 @@ begin
  end if;
  if not exists(select 1 from public.manager_radio_config where id=1 and enabled) then raise exception 'Chưa đối soát bộ đàm và chuyển kho ký nhận'; end if;
  if p_action is null or p_action not in ('ISSUE','RETURN','SWAP') or p_request is null then raise exception 'Thao tác không hợp lệ'; end if;
- if p_photo is null or p_signature is null or length(p_photo)>700000 or length(p_photo)<100 or length(p_signature)>250000 or length(p_signature)<100 or p_photo not like 'data:image/jpeg;base64,%' or p_signature not like 'data:image/png;base64,%' then raise exception 'Thiếu ảnh hoặc chữ ký hợp lệ'; end if;
+ if p_photo is null or length(p_photo)>700000 or length(p_photo)<100 or p_photo not like 'data:image/jpeg;base64,%' then raise exception 'Thiếu ảnh hợp lệ'; end if;
+ if p_signature is not null and (length(p_signature)>250000 or length(p_signature)<100 or p_signature not like 'data:image/png;base64,%') then raise exception 'Chữ ký cũ không hợp lệ'; end if;
  if p_action='SWAP' and (p_new_code is null or p_new_code=p_code or p_new_photo is null or length(p_new_photo)>700000 or length(p_new_photo)<100 or p_new_photo not like 'data:image/jpeg;base64,%') then raise exception 'Cần máy mới và ảnh máy mới'; end if;
  if p_action<>'SWAP' and (p_new_code is not null or p_new_photo is not null) then raise exception 'Dữ liệu đổi máy không hợp lệ'; end if;
  perform 1 from public.manager_radio_devices where code in (p_code,p_new_code) order by code for update;

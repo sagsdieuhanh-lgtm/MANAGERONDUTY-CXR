@@ -756,7 +756,7 @@
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
-   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.63&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.66&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
  function renderReadSign(){

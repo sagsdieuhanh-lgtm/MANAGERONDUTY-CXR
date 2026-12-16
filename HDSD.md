@@ -1,3 +1,6 @@
+## V5.66 – Bộ đàm: xác nhận bằng ảnh
+- Nhận/trả/đổi bộ đàm không cần ký tay. Chụp ảnh trực tiếp, đóng dấu ngày giờ máy theo GMT+7, mã máy và thao tác; đổi máy vẫn cần 2 ảnh. Xác nhận theo tài khoản và lưu giờ giao dịch máy chủ. Chữ ký lịch sử giữ nguyên, giao dịch mới lưu NULL chữ ký; không dùng ảnh giả chữ ký. Migration `radio/photo-only-v566.sql` cần áp dụng trước khi phát hành giao diện.
+
 ## V5.66 – Nhắc cấp dải SERI BBBT theo thiết bị
 - Ngay khi đăng nhập Manager online bằng tài khoản được cấp quyền EREPORT, hệ thống kiểm tra dải SERI đã lưu trong IndexedDB của trình duyệt này. Nếu chưa có hoặc đã sử dụng hết thì hỏi cấp dải, nhân viên chỉ cần chọn OK. Còn số thì không hỏi và không gọi RPC cấp dải mới, kể cả đổi tài khoản cùng trình duyệt.
 - Nếu chọn Hủy, không nhắc lặp trong phiên với cùng dải; khi đăng nhập lần sau, hoặc chủ động bấm CẤP DẢI SERI CHO MÁY / CẤP SERI BBBT, có thể cấp lại. Hết dải thì hỏi khi cần số mới hoặc đăng nhập lại. Cần Internet để cấp dải, vẫn dùng số còn lại offline; không cấp số giả. Mỗi trình duyệt/hồ sơ trình duyệt có vùng lưu riêng, không đồng bộ dải qua sao lưu. Giữ nguyên RPC, bộ đếm nguyên tử, định dạng số và các biểu mẫu đã cấp.

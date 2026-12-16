@@ -219,7 +219,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
            let columns='';const q={select(c){columns=c;return q},eq(k,v){queryCalls.push(['eq',k,v]);return q},ilike(k,v){queryCalls.push(['ilike',k,v]);return q},or(v){queryCalls.push(['or',v]);return q},gte(){return q},lt(){return q},lte(){return q},order(){return q},range(){return Promise.resolve(ok([event]))},maybeSingle(){return q.single()},single(){return Promise.resolve(ok(table==='ops_members'?{unit:'ADMIN',display_name:'QA',active:true}:table==='manager_radio_config'?{enabled:true}:{photo:pixel,signature:pixel,new_photo:null}))},then(resolve,reject){return Promise.resolve(ok(table==='manager_radio_devices'?[{code:'DH01',available:true,holder_id:null}]:[])).then(resolve,reject)}};
            return q;
          };
-         window.__radioFixtureClient={auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async()=>ok(true)};
+         window.__radioFixtureClient={auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async(name,args)=>{if(name==='manager_radio_sign'){window.__radioQARequest=args;return ok({ok:true,signed_at:event.signed_at})}return ok(true)}};
          window.__radioFixtureCalls=queryCalls;
          window.print=()=>{window.__radioPrinted={images:document.querySelectorAll('.report-photo-pages img').length,photos:document.body.classList.contains('print-radio-photos')}};
        };
@@ -244,7 +244,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await radio.locator('#snap').click();await radio.locator('#photo-old').waitFor();
        assert.match(await radio.locator('#photo-time-old').innerText(),/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} \(GMT\+7\)/);
        await cameraFrame.waitForFunction(()=>{const im=document.getElementById('photo-old');return im.naturalHeight>480&&im.src.startsWith('data:image/jpeg')&&window.__qaCameraStream.getTracks().every(t=>t.readyState==='ended')});
-       await radio.locator('#cancel').click();
+       assert.equal(await radio.locator('#signature').count(),0);await radio.locator('#shift').selectOption('AM');await radio.locator('#submit').click();await radio.locator('#done[open]').waitFor();const submitted=await page.evaluate(()=>window.__radioQARequest);assert.equal(submitted.p_signature,null);assert.ok(submitted.p_photo.startsWith('data:image/jpeg;base64,'));assert.equal(submitted.p_code,'DH01');await radio.locator('#ack').click();
        await radio.locator('#traceTab').click();
        await radio.locator('#reportCode').selectOption('DH01');
        await radio.locator('#reportPerson').fill('Nguyễn');
