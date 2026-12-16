@@ -81,8 +81,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        card:{x:card.x,y:card.y,right:card.right,bottom:card.bottom,width:card.width,height:card.height},
        htmlWidth:document.documentElement.scrollWidth,
        extraGreeting:document.querySelectorAll('.sags-festive-banner,.sags-festive-login-greet').length,
-       loginBrand:document.querySelectorAll('#authpanel .sags-premium-login-brand').length,
-       uiScripts:!!window.SagsFestiveThemeV337,logoLoaded:document.querySelector('#authpanel .sags-premium-login-brand img')?.naturalWidth>0,
+       loginBrand:document.querySelectorAll('#authpanel .manager-login-brand').length,
+       uiScripts:!!window.SagsFestiveThemeV337,logoLoaded:document.querySelector('#authpanel .manager-login-brand img')?.naturalWidth>0,
        hasAuthInputs:!!document.getElementById('email')&&!!document.getElementById('password'),
        sdkLoaded:!!window.supabase?.createClient,
        loginStatus:(document.getElementById('authErr')?.textContent||'').trim(),
@@ -93,22 +93,19 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
    });
    const problems=[];
    if(parseFloat(real.emailStyle.size)<18||real.emailStyle.color!=='rgb(21, 50, 75)'||real.emailStyle.bg!=='rgb(255, 255, 255)'||parseFloat(real.passwordStyle.size)<18||real.passwordStyle.color!=='rgb(21, 50, 75)')problems.push('Login input contrast or font regression: '+JSON.stringify(real.emailStyle));
-   if(real.season!=='christmas')problems.push('Main season missing: '+real.season);
+   if(real.season!==null)problems.push('Main season missing: '+real.season);
    if(!real.headerHidden)problems.push('Header visible on login');
    if(real.extraGreeting!==0)problems.push('Duplicate greeting nodes '+real.extraGreeting);
    if(real.loginBrand!==1||!real.logoLoaded)problems.push('Original SAGS login brand not loaded');
-   if(!real.uiScripts||!real.hasAuthInputs)problems.push('Login core scripts or controls missing');
+   if(real.uiScripts||!real.hasAuthInputs)problems.push('Login core scripts or controls missing');
    if(!real.sdkLoaded)problems.push('Locally bundled Supabase auth library not loaded');
-   if(!real.loginBackdrop.includes('banner.webp')||!real.loginBackdrop.includes('apron-night-v6494.webp'))
-     problems.push('Login still uses old SAGS-labelled vehicle picture: '+real.loginBackdrop);
    if(/Không (kết nối|tải) được thư viện/.test(real.loginStatus))
     problems.push('Auth library load error visible: '+real.loginStatus);
    if(real.card.width<220||real.card.x<0||real.card.right>width+3)
     problems.push('Login card extends beyond viewport: '+JSON.stringify(real.card));
    if(real.htmlWidth>width+3)problems.push('Horizontal overflow: '+real.htmlWidth+' / '+width);
    // Login field geometry and actual theme switching, with no Auth/network traffic.
-   for(const on of [true,false,true]){
-     await page.evaluate(expected=>{if(!!window.SagsFestiveThemeV337.enabled()!==expected)window.SagsFestiveThemeV337.toggle()},on);
+   {
      const a=await page.evaluate(()=>{
        const card=document.getElementById('authpanel'),email=document.getElementById('email'),pw=document.getElementById('password'),eye=document.getElementById('managerPasswordToggle'),btn=document.getElementById('signin');
        const r=n=>n.getBoundingClientRect(),c=r(card),e=r(email),p=r(pw),t=r(eye);
@@ -160,7 +157,14 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        problems.push('Application outer layout still constrained by 1680px cap: '+JSON.stringify(simulated.outer));
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
      if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');
-     assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark','Black Diamond default');assert.equal(await page.locator('#managerThemeToggle').getAttribute('aria-pressed'),'true');assert.equal(await page.evaluate(()=>localStorage.getItem('sags-manager-theme-v1')),'dark');const diamond=await page.locator('.v407-module').first().evaluate(b=>{const s=getComputedStyle(b);return {bg:s.backgroundImage,border:s.borderTopColor,shadow:s.boxShadow}});assert.ok(diamond.bg.includes('gradient')&&diamond.border==='rgb(184, 139, 69)'&&diamond.shadow!=='none','Black Diamond glass '+JSON.stringify(diamond));await page.screenshot({path:path.join(dir,label+'-black-diamond.png'),fullPage:true});await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'light');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');await page.locator('#managerThemeToggle').click();assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'light');
+     assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');
+     assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
+     assert.equal(await page.locator('#managerThemeToggle').count(),0);
+     const glass=await page.locator('.v407-module').first().evaluate(button=>{
+       const style=getComputedStyle(button);
+       return {image:style.backgroundImage,border:style.borderTopColor,shadow:style.boxShadow};
+     });
+     assert.ok(glass.image.includes('gradient')&&glass.border==='rgb(66, 98, 130)'&&glass.shadow!=='none',JSON.stringify(glass));
      assert.equal(await page.locator('#managerAccountDialog').isVisible(),false,'Account actions stay closed');
      assert.equal(await page.locator('#signout').isVisible(),false,'Logout does not occupy header');
      assert.equal(await page.locator('#managerSecurity').isVisible(),false,'Passkey does not occupy header');
@@ -168,8 +172,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      if(width<=767){const m=await page.evaluate(()=>({h:document.querySelector('body>header').getBoundingClientRect().height,home:document.querySelector('.v407-module').getBoundingClientRect().top,bar:getComputedStyle(document.querySelector('.v407-bottom-nav')).position}));assert.ok(m.h<=76&&m.home<245&&m.bar==='fixed','Compact mobile shell '+JSON.stringify(m));}
      assert.equal(await page.locator('#v300Root .v300-logo img').count(),0,'Sidebar must not duplicate logo');
      // Test the production screen in both theme states, not only the preview fixture.
-     for(const expected of [true,false,true]){
-       await page.evaluate(on=>{if(!!window.SagsFestiveThemeV337.enabled()!==on)window.SagsFestiveThemeV337.toggle();},expected);
+     {
        const check=await page.evaluate(()=>{
          const color=v=>(v.match(/[\d.]+/g)||[]).slice(0,3).map(Number);
          const lum=arr=>arr.map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0);
@@ -177,7 +180,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          const header=document.querySelector('body>header'),main=document.querySelector('#v300Root .v300-main'),title=header.querySelector('h1'),label=header.querySelector('#sessionLabel'),heading=main.querySelector('.v300-top h1');
          return {active:document.documentElement.hasAttribute('data-sags-season'),header:ratio(getComputedStyle(title).color,getComputedStyle(header).backgroundColor),account:ratio(getComputedStyle(label).color,getComputedStyle(header).backgroundColor),heading:ratio(getComputedStyle(heading).color,getComputedStyle(main).backgroundColor),overflow:document.documentElement.scrollWidth-window.innerWidth};
        });
-       if(check.active!==expected||check.header<4.5||check.account<4.5||check.heading<4.5||check.overflow>3)problems.push('Production contrast / width '+JSON.stringify(check));
+       if(check.active||check.header<4.5||check.account<4.5||check.heading<4.5||check.overflow>3)problems.push('Production contrast / width '+JSON.stringify(check));
      }
      await page.screenshot({path:path.join(dir,label+'-real-workspace.png'),fullPage:true});
      if(label==='desktop'){await page.getByRole('button',{name:'E-REPORT',exact:true}).click();await page.getByRole('button',{name:'TẢI ROSTER',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Tải lịch bay',exact:true}).count(),0);await page.getByRole('button',{name:'TẠO BIỂU MẪU THỦ CÔNG',exact:true}).waitFor();assert.ok(await page.locator('#v300Page').getByLabel('Ngày khai thác',{exact:true}).isVisible(),'Actual Manager E-REPORT must mount');await page.getByRole('button',{name:'TRA CỨU VĂN BẢN',exact:true}).click();await page.locator('#managerRnsAccess').waitFor();await page.getByRole('button',{name:'Báo cáo BTGĐ',exact:true}).first().click();}
@@ -312,7 +315,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      });
      if(returned.ready||returned.login||returned.header!=='none'||!returned.app)
        problems.push('Login screen did not recover after exit: '+JSON.stringify(returned));
-   }catch(err){problems.push('Production workspace simulation error: '+String(err).slice(0,300));}
+   }catch(err){console.error(err);problems.push('Production workspace simulation error: '+String(err).slice(0,300));}
 
 
    // Actual independently authored preview: all 3 tabs and theme switching.

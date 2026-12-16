@@ -60,7 +60,8 @@ jobs:
       - name: Stage Manager On Duty
         run: |
           mkdir -p _site/assets/holiday _site/assets/branding _site/vendor
-          cp index.html bao-cao-nhanh-ca-truc.html festive-preview-v335.html festive-preview-v336.html festive-preview-v337.html festive-preview-v338.html festive-preview-v339.html ./*.js ./*.css _site/
+          cp index.html bao-cao-nhanh-ca-truc.html ./*.js ./*.css _site/
+          rm -f _site/v33*-festive.css _site/v33*-festive.js _site/v335-ereport-premium.css
           cp assets/logo-sags.png assets/shuttle-29.webp assets/shuttle-45.webp _site/assets/
           cp assets/holiday/*.webp _site/assets/holiday/
           cp assets/branding/logo.png assets/branding/apron-night-v6494.webp _site/assets/branding/

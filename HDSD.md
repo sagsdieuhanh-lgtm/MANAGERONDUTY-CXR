@@ -1,3 +1,7 @@
+## V5.65 – AVIATION LIQUID GLASS
+
+- Giao diện điều hành thống nhất với nền navy, mặt kính và điểm nhấn cyan. Áp dụng tự động khi mở ứng dụng.
+
 ## V5.63 – BLACK DIAMOND
 - Giao diện tối mặc định Black Diamond theo preview: obsidian, kính khói, viền vàng, độ bóng và chiều sâu; ảnh sân đỗ có sẵn ở trang chủ PC, không tạo dữ liệu minh họa. Giữ bố cục và nút nghiệp vụ, menu, báo cáo Viber/đêm, EREPORT shell và popup; giữ nguyên form giấy, PDF, PNG và Word. Mobile dùng gradient nhẹ, không blur diện rộng. Nút Sáng/Tối vẫn chuyển được và ghi nhớ lựa chọn sau khi nâng cấp lần đầu. Login giữ nguyên form trắng đã duyệt.
 - Hoàn tất yêu cầu bổ sung LO vào PAX quốc tế: lịch 17/12/2026 xác nhận LO6107 WAW–CXR và LO6108 CXR–WAW, không charter theo nguồn, PAX TBA. LO mặc định không tính thêm chuyến ngoài lịch; cấu hình LO cũ tự được bỏ trùng, giữ các hãng tùy chỉnh khác.
