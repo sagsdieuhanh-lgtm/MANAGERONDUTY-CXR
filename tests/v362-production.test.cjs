@@ -90,12 +90,12 @@ const intlDay=xs=>api.summarize({flights:xs.map((x,i)=>({departure:x[0]+(i+101),
 const compareIntl=(a,b)=>Object.fromEntries(api.compareDepartures(a,b).slice(-4));
 const before=intlDay([['N4','PAX'],['XX','PAX'],['JA','CHT']]);
 const after=intlDay([['N4','PAX'],['XX','PAX'],['ZZ','PAX'],['JA','CHT'],['JJ','CHT']]);
-assert.deepEqual(compareIntl(after,before),{'*Quốc tế:':2,'CGO:':0,'PAX:':1,'CHT:':1});
-assert.deepEqual(compareIntl(before,after),{'*Quốc tế:':-2,'CGO:':0,'PAX:':-1,'CHT:':-1});
+assert.deepEqual(compareIntl(after,before),{'Quốc tế:':2,'CGO:':0,'PAX:':1,'CHT:':1});
+assert.deepEqual(compareIntl(before,after),{'Quốc tế:':-2,'CGO:':0,'PAX:':-1,'CHT:':-1});
 const swapped=intlDay([['N4','PAX'],['JA','CHT'],['JJ','CHT']]);
-assert.deepEqual(compareIntl(swapped,before),{'*Quốc tế:':0,'CGO:':0,'PAX:':-1,'CHT:':1});
+assert.deepEqual(compareIntl(swapped,before),{'Quốc tế:':0,'CGO:':0,'PAX:':-1,'CHT:':1});
 const cargo=intlDay([['N4','PAX'],['XX','PAX'],['JA','CHT'],['CG','CGO']]);
-assert.deepEqual(compareIntl(cargo,before),{'*Quốc tế:':1,'CGO:':1,'PAX:':0,'CHT:':0});
+assert.deepEqual(compareIntl(cargo,before),{'Quốc tế:':1,'CGO:':1,'PAX:':0,'CHT:':0});
 assert.equal(compareIntl(after,null)['PAX:'],null);
 assert.equal(compareIntl(api.summarize({flights:[{departure:'XX1',departure_route:'CXR-ICN'}]}),before)['PAX:'],null);
 console.log('PASS international PAX signed residual, unknown carriers, charter and cargo reconciliation');
@@ -112,3 +112,9 @@ console.log('PASS international PAX signed residual, unknown carriers, charter a
 
 // Reproduce the verified 16 Dec 2026 aggregate with independent fixture legs (not live PAX records).
 const aggregate16=[['arrival','QN','VJ',8],['arrival','QN','9G',5],['arrival','QN','VU',1],['departure','QN','VJ',10],['departure','QN','9G',5],['departure','QN','VU',1],['arrival','QT','VJ',9],['departure','QT','VJ',5]];for(const side of ['arrival','departure'])for(const [carrier,count] of [['BX',2],['FD',1],['KE',1],['LJ',1],['N4',1],['RF',1],['TR',1],['TW',4],['UQ',1],['VZ',1],['WE',1]])aggregate16.push([side,'QT',carrier,count]);let fixtureNo=1000;const fixture16=api.summarize({arrival_count:38,departure_count:36,flights:aggregate16.flatMap(([side,region,carrier,count])=>Array.from({length:count},()=>sampleLeg(side,carrier+(fixtureNo++),side==='arrival'?(region==='QN'?'HAN-CXR':'ICN-CXR'):(region==='QN'?'CXR-HAN':'CXR-ICN'))))});assert.deepEqual(fixture16.totals,[14,16,24,20]);assert.deepEqual(fixture16.table.VJ,[8,10,9,5]);assert.deepEqual(fixture16.table.PAXQT,[0,0,15,15]);assert.equal(fixture16.unknown,false);console.log('PASS verified 38 arrivals / 36 departures aggregate, all four columns reconcile');
+
+// V5.62: explicit airline configuration, source-only counts and no star markers in PNG.
+const extra=[{code:'ZZ',name:'New international',group:'PAXQT'},{code:'XY',name:'New domestic',group:'AIRLINE'}];
+const source={flights:[flight('ZZ101','CXR-ICN'),flight('XY102','CXR-HAN'),flight('XY103','CXR-ICN'),flight('ZZ104','CXR-ICN','##ZZ104'),sampleLeg('departure','ZZ105','CXR-ICN','ZZ105',null,'CGO')]};
+const configured=api.summarize(source,extra);assert.deepEqual(configured.table.PAXQT,[0,0,0,1]);assert.deepEqual(configured.table.XY,[0,1,0,1]);assert.equal(configured.table.CHT[3],1);assert.equal(configured.table.CGO[3],1);assert.equal(configured.d,5);assert.equal(configured.unknown,false);assert.equal(api.summarize(source).unknown,true);assert.throws(()=>api.airlineOverrides([{code:'UQ',name:'duplicate',group:'PAXQT'}]));assert.throws(()=>api.airlineOverrides([...extra,extra[0]]));assert.throws(()=>api.airlineOverrides([{code:'ABC',name:'invalid',group:'AIRLINE'}]));assert.equal(api.compareDepartures(configured,configured).find(x=>x[0]==='XY:')[1],0);
+const texts=[],noop=()=>{};globalThis.document={createElement:()=>({getContext:()=>({scale:noop,fillRect:noop,strokeRect:noop,fillText:v=>texts.push(v),beginPath:noop,moveTo:noop,lineTo:noop,stroke:noop,arc:noop,fill:noop,measureText:v=>({width:v.length*6})})})};const cv=api.draw({day:date,current:configured,previous:configured,history:[{date,stats:configured}]});assert.ok(cv.height>1926);assert.ok(texts.some(x=>x.includes('XY – New domestic')));assert.ok(texts.some(x=>x.includes('UQ, ZZ')));assert.ok(texts.every(x=>!x.includes('*')));texts.length=0;api.draw({day:date,current:unknown16,previous:null,history:[{date,stats:unknown16}]});assert.ok(texts.every(x=>!x.includes('*')));assert.ok(texts.some(x=>x.includes('Chưa phân loại: ZZ999')));delete globalThis.document;console.log('PASS V5.62 configured airline reconciliation, dynamic rows, no stars, uncertainty retained');
