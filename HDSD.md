@@ -1,3 +1,6 @@
+## V5.61 – BBBT tự điền FULL NAME
+- Tự điền Người liên quan dòng 1 khi tạo hoặc mở lại bản nháp BBBT mới nhất chưa ký. Ưu tiên FULL NAME tài khoản đã xác nhận; nếu thiếu, chỉ dùng họ tên hợp lệ của mẫu chữ ký cá nhân đã lưu cùng tài khoản (không dùng mã nhân viên). Không tự chèn chữ ký, không ghi đè tên người khác, không sửa bản hoàn tất/PDF, bản lịch sử cũ hoặc hồ sơ khóa giao ca. Giữ nguyên SERI, nhập nhanh, dữ liệu IndexedDB và chế độ offline.
+
 ## V5.60 — EREPORT Desktop
 - PC từ 1024px với chuột: thông tin chuyến ở trên, 7 mẫu bên trái, workspace bên phải; thanh nghiệp vụ NHẬP NHANH / CHỮ KÍ / HOÀN TẤT / XUẤT PDF / LƯU TRỮ / GIAO CA / THÊM. Máy tính, điền dấu và lối tắt BBBT nằm trong THÊM; GIAO CA chứa chuyển/nhận QR. LƯU TRỮ chứa bộ nhớ, sao lưu, dọn dữ liệu và lịch sử.
 - Mobile, tablet cảm ứng, dữ liệu biểu mẫu IndexedDB, ảnh mẫu, PDF, chữ ký, SERI và quy tắc FDS giữ nguyên. Cơ chế phát hành sinh version.json từ APP_VERSION và giữ cache bản liền trước.
