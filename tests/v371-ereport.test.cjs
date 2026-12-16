@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5670/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5680/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -21,7 +21,7 @@ const native=fs.readFileSync('rns/native.js','utf8');assert.ok(native.includes('
 
 assert.equal(sandbox.window.SagsEreportRetiredFormsV388[0].id,'fsags208');assert.equal(forms.find(f=>f.id==='tvj_gof_035').code,'TVJ-GOF-035');assert.ok(!forms.some(f=>f.id==='fsags208'));
 
-const groupMap=JSON.parse(js.match(/const QUICK_GROUPS=(\{.*\});const quickGroupByForm=/)[1]);for(const f of forms){const keys=groupMap[f.id].flatMap(g=>g.keys);assert.equal(keys.length,f.fields.length);assert.equal(new Set(keys).size,keys.length);assert.deepEqual([...keys].sort(),Array.from(f.fields,x=>x.key).sort())}assert.ok(groupMap.fsags421.some(g=>g.title==='MỐC GIỜ · ĐẾN'));console.log('PASS grouped field coverage');
+const groupMap=JSON.parse(js.match(/const QUICK_GROUPS=(\{.*\});/)[1]);for(const f of forms){const keys=groupMap[f.id].flatMap(g=>g.keys);assert.equal(keys.length,f.fields.length);assert.equal(new Set(keys).size,keys.length);assert.deepEqual([...keys].sort(),Array.from(f.fields,x=>x.key).sort())}assert.ok(groupMap.fsags421.some(g=>g.title==='MỐC GIỜ · ĐẾN'));console.log('PASS grouped field coverage');
 
 assert.match(js,/const TIMELINE_ROWS=/);assert.match(js,/quick\.showModal\(\)/);assert.match(js,/er392-time/);
 
@@ -45,7 +45,7 @@ assert.match(js,/function toggleBbbt/);assert.match(js,/function allocateBbbtSer
 
 for(const slug of ['sagscxr-rns-manage','sagscxr-rns-password','sagscxr-rns-attachments','sagscxr-rns-readsign','sagscxr-rns-sync','sagscxr-radar-register','sags-shuttle-zalo'])assert.ok(fs.existsSync('supabase/functions/'+slug+'/index.ts'));for(const slug of ['sagscxr-radar-register','sagscxr-rns-attachments','sagscxr-rns-readsign','sagscxr-rns-sync'])assert.equal(fs.readFileSync('server/'+slug+'.ts','utf8'),fs.readFileSync('supabase/functions/'+slug+'/index.ts','utf8'));console.log('PASS unified backend inventory and compatible mirrors');
 
-assert.equal((js.match(/button\('⚡ NHẬP NHANH'/g)||[]).length,1);assert.doesNotMatch(js,/button\('(?:NHẬP SỐ LIỆU|⚡ NHẬP NHANH MẪU ĐÃ CHỌN|⚡ NHẬP NHANH NGHIỆP VỤ)'/);assert.match(js,/jump\.hidden=false;columnHead\.hidden=!timeMode/);console.log('PASS one quick entry, shared group selector, full field coverage');
+assert.equal((js.match(/button\('⚡ NHẬP NHANH'/g)||[]).length,1);assert.doesNotMatch(js,/button\('(?:NHẬP SỐ LIỆU|⚡ NHẬP NHANH MẪU ĐÃ CHỌN|⚡ NHẬP NHANH NGHIỆP VỤ)'/);assert.match(js,/columnHead\.hidden=!isTimeline/);console.log('PASS one quick entry, collapsible sections and full field coverage');
 
 assert.match(html,/manager-mobile\.css\?v=4\.1/);assert.match(fs.readFileSync('ereport-offline/index.html','utf8'),/manager-mobile\.css\?v=4\.1/);assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/manager-mobile\.css\?v=4\.1/);assert.match(js,/er401-nav/);assert.match(js,/er401-date-tools/);console.log('PASS shared mobile layout included in offline precache');
 

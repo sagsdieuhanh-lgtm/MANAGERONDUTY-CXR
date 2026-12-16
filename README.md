@@ -1,3 +1,7 @@
+## V5.68 – Nhập nhanh EREPORT
+
+Mở thẳng bảng giờ trên mẫu 42.1 và 42.3. Thông tin bổ sung nằm dưới bảng và mở theo tiêu đề. Bỏ bộ lọc ARR/DEP và thanh điền dấu. Checklist chọn từng dòng trong một ô.
+
 ## V5.67 – Nhập nhanh EREPORT
 
 Bỏ các nút tích và điền dấu hàng loạt trong Nhập nhanh. Các mục checklist vẫn có thể nhập riêng từng dòng. Nhãn, hướng dẫn và thông báo trong Nhập nhanh dùng màu tương phản theo giao diện sáng và tối. Trang chủ và Báo cáo đêm dùng nền phù hợp với màu chữ của từng chế độ.

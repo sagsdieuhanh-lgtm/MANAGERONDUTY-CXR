@@ -292,3 +292,30 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
     -webkit-text-fill-color: currentColor !important;
   }
 }
+
+@media screen {
+  .er568-quick-section {
+    margin-block: 8px;
+    padding: 0 10px;
+    border: 1px solid var(--er-ui-border);
+    border-radius: 10px;
+    background: var(--er-ui-surface);
+  }
+
+  .er568-quick-section > summary {
+    min-height: 44px;
+    padding-block: 11px;
+    box-sizing: border-box;
+    cursor: pointer;
+    color: var(--er-ui-ink);
+    font-weight: 700;
+  }
+
+  .er568-quick-section[open] { padding-bottom: 8px; }
+  .er568-quick-section select { width: 100%; min-height: 44px; }
+
+  html[data-manager-theme] body .er392-sheet .er568-quick-section > summary {
+    color: var(--m-ink) !important;
+    -webkit-text-fill-color: currentColor !important;
+  }
+}
