@@ -77,7 +77,7 @@
  }
  let premiumArtPromise=null;
  function loadPremiumArt(force=false){
-   if(!force&&!root.SagsFestiveThemeV337?.currentSeason?.())return Promise.resolve(null);
+   if(!force&&!exportSeason())return Promise.resolve(null);
    if(!premiumArtPromise){
      premiumArtPromise=new Promise(resolve=>{
        const image=new Image();
@@ -201,6 +201,17 @@
    text('SAGS  /  CXR',W-M,bottom+55,13,P.muted,true,'right');
    return canvas;
  }
+ // Seasonal export artwork is independent of the Manager workspace palette.
+ function exportSeason(){
+   const date = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
+   try {
+     if(root.localStorage?.getItem('sags:mod:festive:2026') === 'off') return '';
+   } catch {}
+   if(date >= '2026-11-27' && date <= '2026-12-26') return 'christmas';
+   if(date >= '2026-12-27' && date <= '2027-01-03') return 'newyear';
+   return '';
+ }
+
  function draw(input,logo,overrideSeason,art){
    // V3.34: exactly the same event/window toggle as E-REPORT. Normal mode is intact.
    const season=overrideSeason||root.SagsFestiveThemeV337?.currentSeason?.()||'';
@@ -347,7 +358,7 @@
      x.confirmed=4;
    });
    const day=new Date(Date.now()+7*60*60*1000).toISOString().slice(0,10);
-   const theme=root.SagsFestiveThemeV337?.currentSeason?.()||'';
+   const theme=exportSeason()||'';
    const imageCanvas=draw({date:day,rows:base},logo,theme,art);
    // Prominent watermark prevents demo figures being mistaken for an actual report.
    const ctx=imageCanvas.getContext('2d');
@@ -414,7 +425,7 @@
    try{
      const isGif=type==='gif';
      const [data,logo,art]=await Promise.all([fetchData(),loadLogo(),loadPremiumArt(isGif)]);
-     const img=draw(data,logo,isGif?'christmas':undefined,art),base='SAGS_CXR_XE_GIAO_CA_'+data.date.replaceAll('-','');
+     const img=draw(data,logo,isGif?'christmas':exportSeason(),art),base='SAGS_CXR_XE_GIAO_CA_'+data.date.replaceAll('-','');
      if(isGif){
        const festive=root.SagsShuttleFestiveV349;
        if(!festive)throw Error('Chưa tải bộ xuất GIF.');
@@ -460,7 +471,7 @@
    el.innerHTML='<p class="v21-report-loading">Đang tạo ảnh xem trước từ dữ liệu đã xác nhận…</p>';
    try{
      const [data,logo,art]=await Promise.all([fetchData(),loadLogo(),loadPremiumArt()]);
-     const canvas=draw(data,logo,undefined,art);
+     const canvas=draw(data,logo,exportSeason(),art);
      const image=document.createElement('img');
      image.alt='Bảng tổng hợp xe giao ca đúng bản xuất GIF/PDF, gồm ĐH, PVHK, PVSĐ, QA & IT.';
      const blob=await new Promise((resolve,reject)=>{if(typeof canvas.toBlob!=='function')return reject(Error('Thiết bị không hỗ trợ ảnh PNG.'));canvas.toBlob(x=>x?resolve(x):reject(Error('Không tạo được ảnh xem trước.')),'image/png');});
