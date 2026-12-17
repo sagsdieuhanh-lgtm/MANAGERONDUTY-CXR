@@ -1,3 +1,7 @@
+## V5.78 – Xuất PDF khi hồ sơ đang giao ca
+
+Trong màn hình **Chờ nhận · Chỉ đọc**, chọn biểu mẫu và bản đã lưu rồi bấm **XUẤT PDF**. Trên iPhone/iPad, chọn **MỞ PDF** hoặc **CHIA SẺ / LƯU TỆP**. Thao tác xuất dùng bản đang xem và giữ nguyên trạng thái giao ca.
+
 ## V5.77 – Đồng bộ online EREPORT
 
 Đăng nhập cùng tài khoản MANAGER trên PC và điện thoại. Mở biểu mẫu, bấm **HOÀN TẤT → HOÀN TẤT ONLINE (ĐỒNG BỘ PC)**, rồi chọn **NHẬN ĐỒNG BỘ** ở máy kia. **HOÀN TẤT OFFLINE** lưu vào thiết bị đang dùng. Gói chỉ chứa biểu mẫu đang mở, hết hiệu lực sau 5 phút và được xóa khi máy kia đã lưu thành công hoặc theo lịch dọn tự động. Chỉnh sửa riêng trên máy nhận được bảo vệ khi có xung đột.
