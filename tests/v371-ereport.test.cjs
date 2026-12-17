@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5760/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5770/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -221,4 +221,17 @@ const ls=forms.find(x=>x.id==='fsags551'),q=ordered(ls);assert.deepEqual(q.slice
   assert.equal(manual[prefix+'arrRemarks'],'GHI CHÚ ĐÃ XÁC NHẬN');
   assert.equal(arrivalDelayMinutes(vals('00:05','23:58',''),prefix),0);
  }
+}
+
+{
+ const start=js.indexOf(' function sameSyncBase('),end=js.indexOf(' async function onlineSyncRPC(',start);
+ const sameSyncBase=vm.runInNewContext(js.slice(start,end)+';sameSyncBase');
+ const baseline={document_id:'doc',at:'initial'};
+ assert.equal(sameSyncBase({...baseline},baseline),true);
+ assert.equal(sameSyncBase({...baseline,at:'local-edit'},baseline),false);
+ assert.equal(sameSyncBase(null,baseline),false);
+ const sql=fs.readFileSync('radio/ereport-online-sync.sql','utf8');
+ assert.match(sql,/interval '5 minutes'/);
+ assert.match(sql,/owner_id=uid and device_id<>p_device and expires_at>clock_timestamp\(\)/);
+ assert.match(sql,/cron.schedule\('manager-ereport-online-sync-cleanup','\* \* \* \* \*'/);
 }

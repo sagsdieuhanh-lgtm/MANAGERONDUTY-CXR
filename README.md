@@ -1,3 +1,7 @@
+## V5.77 – Đồng bộ online EREPORT
+
+Đăng nhập cùng tài khoản MANAGER trên PC và điện thoại. Mở biểu mẫu, bấm **HOÀN TẤT → HOÀN TẤT ONLINE (ĐỒNG BỘ PC)**, rồi chọn **NHẬN ĐỒNG BỘ** ở máy kia. **HOÀN TẤT OFFLINE** lưu vào thiết bị đang dùng. Gói chỉ chứa biểu mẫu đang mở, hết hiệu lực sau 5 phút và được xóa khi máy kia đã lưu thành công hoặc theo lịch dọn tự động. Chỉnh sửa riêng trên máy nhận được bảo vệ khi có xung đột.
+
 ## V5.76 – PDF trên iOS và ARR Delay
 
 Sau khi tạo PDF trên iPhone hoặc iPad, chọn **CHIA SẺ / LƯU TỆP** hoặc **MỞ PDF**. Với FSAGS 42.1 và 42.3, EREPORT so sánh STA với CHOCK ON, hoặc ETA nếu chưa có CHOCK ON, để đánh dấu ARR Delay Yes và điền lý do TÀU VỀ TRỄ khi ô lý do còn trống.
