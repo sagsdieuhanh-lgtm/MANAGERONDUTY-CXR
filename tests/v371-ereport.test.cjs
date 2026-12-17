@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5820/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5830/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -235,3 +235,5 @@ const ls=forms.find(x=>x.id==='fsags551'),q=ordered(ls);assert.deepEqual(q.slice
  assert.match(sql,/owner_id=uid and device_id<>p_device and expires_at>clock_timestamp\(\)/);
  assert.match(sql,/cron.schedule\('manager-ereport-online-sync-cleanup','\* \* \* \* \*'/);
 }
+
+{const a=js.indexOf(' function rosterAccountPrefix('),b=js.indexOf(' function allowedFlightSource(',a);const {rosterPersonalMatch:match,rosterVisibleFlights:visible}=vm.runInNewContext(js.slice(a,b)+';({rosterPersonalMatch,rosterVisibleFlights})');const ld={id:'1',roster_only:true,roster_names:{ld:'KIENNT'}},cor={id:'2',roster_only:true,roster_names:{cor:'kiennt'}},ls={id:'3',roster_only:true,roster_names:{ls:'KIENNT'}},other={id:'4',roster_only:true,roster_names:{ld:'KIENNT2'}};const rows=[ld,cor,ls,other];assert.equal(match(ld,'kiennt@company.vn'),true);assert.equal(match(cor,'KIENNT.CXR'),true);assert.equal(match(ls,'kiennt'),true);assert.equal(match(other,'KIENNT'),false);assert.equal(visible(rows,'KIENNT',false).length,3);assert.equal(visible(rows,'KIENNT',true).length,4);assert.equal(visible(rows,'UNKNOWN',false).length,0);assert.equal(visible(rows,'KIENNT',false,'4').length,4);console.log('PASS personal ROSTER LD/COR/LS and show all')}

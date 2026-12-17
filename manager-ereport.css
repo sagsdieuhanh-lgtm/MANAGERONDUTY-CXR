@@ -575,3 +575,31 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er555-hand-tools label{m
     color: var(--m-danger, #b42318);
   }
 }
+
+/* V5.83 compact entry. */
+@media screen {
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.v300-card{min-height:0!important;height:auto!important;align-content:start!important;padding:8px!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools{align-content:start!important;gap:4px!important;padding:5px!important;margin:4px 0!important}
+.er583-compact>.er401-date-tools>.er389-ready{font-size:10px!important;line-height:1.25!important;margin:0!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er386-flight-block{align-content:start!important;gap:4px 6px!important;padding:6px!important;margin:4px 0!important}
+.er583-compact>.er386-flight-block>h3{display:none!important}
+.er583-compact>.er386-flight-block>.er525-sources{grid-column:1/-1;order:3;display:flex!important;gap:4px!important;align-items:center;flex-wrap:wrap;margin:0!important}
+.er583-compact .er525-sources>button{flex:1 1 auto;min-width:0!important;font-size:11px!important;padding:5px 6px!important;min-height:44px!important}
+.er583-compact>.er386-flight-block>.er528-roster-status{grid-column:1/-1;order:2;font-size:11px!important;margin:0!important;line-height:1.2!important}
+.er583-compact .er386-flight-block :is(input,select){margin-top:2px!important}
+.er583-compact>.er409-form-heading{margin:3px 0!important}
+.er583-compact>.er386-empty{min-height:0!important;height:auto!important;margin:3px 0!important;padding:0!important}
+.er583-compact #er371Msg:not(.er389-editor-status){font-size:11px!important;line-height:1.2!important;margin:3px 0!important}
+.er583-compact .er540-storage-tools{padding:1px 0!important;font-size:11px!important}
+}
+@media screen and (max-width:767px){
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.v300-card{display:block!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools>label{grid-column:1!important;order:-3!important;min-width:0!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools>.er409-download{grid-column:2!important;order:-2!important;align-self:end}
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools>button{min-height:44px!important;font-size:11px!important;padding:3px!important}
+.er583-compact>.er386-forms{margin:3px 0!important}
+}
+@media screen and (min-width:1024px) and (hover:hover) and (pointer:fine){
+html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.er560-layout.v300-card{grid-template-rows:repeat(6,auto)!important;align-items:start!important;align-content:start!important}
+}
