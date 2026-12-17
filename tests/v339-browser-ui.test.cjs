@@ -156,7 +156,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      if(!simulated.outer||Math.abs(simulated.outer.width-width)>3)
        problems.push('Application outer layout still constrained by 1680px cap: '+JSON.stringify(simulated.outer));
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
-     if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');
+     if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');assert.equal(await page.locator('#v300Root .sags-premium-hero,#v300Root .v300-kicker').count(),0,'No legacy promotional banner or duplicated kicker in actual shell');
      assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');
      assert.equal(await page.locator('.v407-module small, #v300Nav button small, #v300Subheading').count(),0,'Navigation shows action names without captions');
      assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
@@ -189,7 +189,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        for(const route of ['ereport','data-storage','viber-report','quick-shift-report','night-report','shuttle','read-sign','admin','report']){
          const menu=page.locator('.v348-mobile-menu');if(await menu.getAttribute('aria-expanded')!=='true')await menu.click();
          const link=page.locator('#v300Nav [data-v300-route="'+route+'"]');await link.click();
-         await page.waitForFunction(r=>document.querySelector('.v300-main')?.dataset.v380View===r,route); 
+         await page.waitForFunction(r=>document.querySelector('.v300-main')?.dataset.v380View===r,route);assert.equal(await page.locator('#v300Root .sags-premium-hero,#v300Root .v300-kicker').count(),0,'No promotional header in '+route); 
          if(route==='ereport'){
            await page.getByRole('button',{name:'TẠO BIỂU MẪU THỦ CÔNG',exact:true}).waitFor();
            const layout=await page.evaluate(()=>{const panel=document.querySelector('.er386'),nav=panel.querySelector('.er401-nav'),dates=panel.querySelector('.er401-date-tools'),b=[...nav.querySelectorAll('button')].map(n=>n.getBoundingClientRect()),p=panel.getBoundingClientRect();return {duplicate:getComputedStyle(document.querySelector('.v300-tools')).display,columns:getComputedStyle(nav).gridTemplateColumns.split(' ').length,dates:getComputedStyle(dates).gridTemplateColumns.split(' ').length,fit:b.every(r=>r.left>=p.left-1&&r.right<=p.right+1&&r.height>=43),sameRow:Math.abs(b[0].top-b[1].top)<2,width:document.documentElement.scrollWidth,win:innerWidth}});assert.equal(layout.duplicate,'none');assert.equal(layout.columns,2);assert.equal(layout.dates,2);assert.ok(layout.fit&&layout.sameRow&&layout.width<=layout.win+3,'Mobile EREPORT grid '+JSON.stringify(layout));

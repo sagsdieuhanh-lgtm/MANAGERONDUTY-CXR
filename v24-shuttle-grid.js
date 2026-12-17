@@ -182,10 +182,10 @@
    const editablePart=allowedRoles.has(who);
    const activeField=who==='ADMIN'?'TẤT CẢ CỘT':headings[V.indexOf(fieldOf(who))]||'CHỈ XEM';
    return '<div class="v24-wrap v307-compact" data-v24-active="'+who+'" data-v307-render="clock-sorted"><div class="v24-heading">'+
-     '<div><h2>XE GIAO CA</h2><p>CHỈ NHẬP SỐ NGƯỜI THEO GIỜ XE</p></div>'+
+     '<div><h2>QUÂN SỐ THEO GIỜ XE</h2></div>'+
      '<div class="v24-access">'+(editablePart?'NHẬP: '+activeField:'CHỈ XEM')+'</div></div>'+
      makeGrid('NHA_CXR',assemble(effectiveRows(),lines),who)+makeGrid('CXR_NHA',assemble(effectiveRows(),lines),who)+
-     (editablePart?'<div class="v214-actions"><span>Lưu số người của phòng ở cả hai chiều xe và lý do xe bổ sung đã chỉnh sửa.</span><button type="button" class="primary" data-v24-save-all>LƯU TẤT CẢ THAY ĐỔI</button></div>':'')+
+     (editablePart?'<div class="v214-actions"><span>Lưu quân số và lý do xe bổ sung.</span><button type="button" class="primary" data-v24-save-all>LƯU TẤT CẢ THAY ĐỔI</button></div>':'')+
      '<p class="v24-footer">MĐ = mặc định QA/IT: T2–T7 3 QA + 1 IT; CN 1 IT; xe 07:00 đi / 16:30 về; tất cả giờ khác mặc định 0. Dữ liệu đã lưu được ưu tiên. Ô trống là chưa xác nhận; 0 là xác nhận không có người. Tổng tạm tính ký hiệu ~ khi chưa đủ 4 phòng. Việc điều xe do Điều hành quyết định.</p>'+
      '<div class="v24-status" role="status"></div></div>';
  }
