@@ -1,3 +1,8 @@
+## V5.83 – EREPORT gọn và ROSTER cá nhân
+- Sau TẢI ROSTER, mặc định lọc phần đầu mã tài khoản (ví dụ KIENNT), so khớp chính xác không phân biệt hoa/thường với LD/COR/LS. Nếu thiếu mã tài khoản, thông báo và hiển thị toàn bộ. SHOW THÊM hiển thị toàn bộ; CHUYẾN CỦA TÔI thu gọn, giữ chuyến đang chọn để không gián đoạn. Không đổi ROSTER gốc hoặc quyền; dữ liệu đầy đủ vẫn lưu offline.
+- Gọn khối ngày và tải roster, tìm/chọn chuyến, mẫu ngay sát nhau, giữ thao tác nhận biểu mẫu, đồng bộ, tạo thủ công và công cụ lưu trữ. Không đổi mẫu/PDF hay dữ liệu nghiệp vụ.
+- Phát hành sau khi đã chốt: CI đạt thì merge MAIN, publish/deploy và kiểm tra LIVE, không hỏi lại từng bước kỹ thuật.
+
 ## V5.82 – Chuẩn hóa nội dung hiển thị
 - Mỗi màn hình dùng một tiêu đề chức năng ngắn, bỏ kicker lặp, banner khẩu hiệu/lễ hội và dòng nhắc chung ở footer. EREPORT, báo cáo nhanh, bộ đàm, kho dữ liệu và các màn hình dự báo dùng chung quy tắc này. Không thay nội dung ảnh, PDF, Word, mẫu giấy và báo cáo xuất.
 - Chỉ giữ mô tả ngắn liên quan thao tác hoặc trạng thái; hướng dẫn dài không khẩn cấp đặt trong mục Hướng dẫn có thể mở. Không ẩn cảnh báo nghiệp vụ, xác nhận xóa/bàn giao, trạng thái dữ liệu, quyền, số liệu chưa xác nhận hay thông tin lỗi.

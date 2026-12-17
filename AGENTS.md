@@ -7,3 +7,5 @@ Quy tắc phát hành theo yêu cầu chủ dự án (15/12/2026):
 - Giữ nguyên nghiệp vụ ngoài phạm vi, cập nhật HDSD, version và cache khi phát hành. Không ghi đè bản nháp người dùng hoặc tự ép reload đang thao tác.
 
 - Theo yêu cầu chủ dự án 15/12/2026: ưu tiên thông báo ngắn gọn khi deploy đã hoàn tất và xác minh LIVE; chỉ báo giữa chừng nếu có blocker thật sự cần xử lý. Không yêu cầu duyệt lại các bước kỹ thuật trong phạm vi đã giao.
+
+- Chủ dự án chốt ngày 17/12/2026: phiên bản đã chốt và CI đạt thì chủ động merge MAIN, publish/deploy LIVE và xác minh, không yêu cầu duyệt lại merge/deploy.
