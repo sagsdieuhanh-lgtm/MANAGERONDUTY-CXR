@@ -1,3 +1,7 @@
+## V5.74 – Ký trả thay và truy tìm bộ đàm
+
+Quản lý bộ đàm mở **Quản lý → Ký trả thay** tại máy đang có người giữ, rồi chụp ảnh và xác nhận. Lịch sử lưu cả hai tên và ghi chú “Trả thay vì người nhận quên trả”. **Truy tìm** mở ngay lịch sử hôm nay. Chọn mã máy để tải lịch sử máy đó; mở **Bộ lọc** khi cần.
+
 ## V5.73 – Gọn nhãn giao diện Manager
 
 Các nút trên trang chủ và menu bên trái chỉ hiện tên chức năng. Bỏ phụ đề lặp lại ở đầu phân hệ và trong các nhóm nhập Báo cáo đêm.

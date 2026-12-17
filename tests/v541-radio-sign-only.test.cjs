@@ -7,7 +7,7 @@ assert.ok(!fs.existsSync('radio/firebase-config.js'));
 assert.match(html,/\.\.\/vendor\/supabase\.js/);
 assert.match(js,/client\.auth\.getUser\(\)/);
 assert.match(js,/from\('ops_members'\)/);
-assert.match(js,/client\.rpc\('manager_radio_sign',request\)/);
+assert.match(js,/'manager_radio_sign',request\)/);
 assert.match(js,/client\.rpc\('manager_radio_activate'/);
 assert.match(js,/p_request:crypto\.randomUUID\(\)/);
 assert.match(js,/if\(!r\.data\?\.ok\)/);
@@ -45,17 +45,25 @@ assert.match(management,/manager_radio_incidents enable row level security/);
 assert.match(management,/holder_id is not null then raise exception/);
 assert.match(js,/manager_radio_permission_set/);
 assert.match(js,/manager_radio_can_manage/);
-assert.match(js,/manager_radio_incident_report/);
-assert.match(js,/manager_radio_incident_resolve/);
+assert.doesNotMatch(js,/manager_radio_incident_report|manager_radio_incident_resolve/);
+assert.doesNotMatch(html,/incidentDialog|incidentSection/);
 assert.match(js,/select\('photo,signature,new_photo'\)/);
 assert.match(html,/id="management"/);
 assert.match(html,/id="permissionSection"/);
 console.log('PASS radio management and single delegated permission regression');
 
-assert.match(html,/id="traceTab"/);assert.match(html,/id="reportPhotoPrint"/);assert.match(js,/reportComplete/);assert.match(js,/link\.download/);assert.match(js,/q\.ilike\('actor_name'/);assert.match(js,/SagsRadioEmbedded/);assert.match(read('rns-admin.css'),/rnsAccountActions/);assert.match(read('rns-admin.js'),/rnsAccountTable/);console.log('PASS embedded radio, trace filters, proof download, complete report and responsive account cards');
+assert.match(html,/id="traceTab"/);assert.match(html,/id="reportPhotoPrint"/);assert.match(js,/reportComplete/);assert.match(js,/link\.download/);assert.match(js,/actor_name\.ilike.*returned_for_name\.ilike/);assert.match(js,/SagsRadioEmbedded/);assert.match(read('rns-admin.css'),/rnsAccountActions/);assert.match(read('rns-admin.js'),/rnsAccountTable/);console.log('PASS embedded radio, trace filters, proof download, complete report and responsive account cards');
 
 assert.match(js,/async function ensureRadioClient/);assert.match(js,/window\.parent\.SagsWorkspaceV300\?\.radioClient/);assert.match(js,/supabase-auth-fallback\.js/);assert.match(nav,/radioClient=frame=>/);assert.match(nav,/f\?\.contentWindow===frame/);assert.match(js,/await ensureRadioClient\(\);await identity\(\)/);console.log('PASS radio shared authenticated client and retryable standalone local SDK')
 
 assert.doesNotMatch(js,/native-\+key|inp\.type='file'|createImageBitmap\(f\)/);assert.match(js,/navigator\.mediaDevices\.getUserMedia/);assert.match(js,/video\.srcObject!==stream/);assert.match(js,/captureStamp\(now\)/);assert.match(js,/g\.fillText\(when/);assert.match(js,/timeZone:'Asia\/Ho_Chi_Minh'/);assert.match(js,/delete photos\.new/);console.log('PASS V5.59 live camera only, timestamp burned into evidence, swap image invalidation');
 
 assert.doesNotMatch(html,/id="signature"|id="clear"/);assert.match(js,/p_signature:null/);assert.doesNotMatch(js,/!ink|clearInk\(/);assert.match(schema,/p_signature is not null and/);assert.match(read('radio/photo-only-v566.sql'),/ALTER COLUMN signature DROP NOT NULL/i);assert.match(js,/Chữ ký \(lịch sử\)/);console.log('PASS radio photo-only confirmation with legacy evidence retained');
+
+const proxy=read('radio/return-on-behalf.sql');
+assert.match(proxy,/not ops_internal.radio_can_manage\(\)/);
+assert.match(proxy,/for update;/i);
+assert.match(proxy,/device.held_at is distinct from p_held_at/);
+assert.match(proxy,/Trả thay vì người nhận quên trả/);
+assert.match(js,/manager_radio_return_on_behalf/);
+assert.match(html,/id="traceToday"/);
