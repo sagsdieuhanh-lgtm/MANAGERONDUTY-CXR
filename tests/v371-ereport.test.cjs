@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5750/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5760/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -196,3 +196,29 @@ const ls=forms.find(x=>x.id==='fsags551'),q=ordered(ls);assert.deepEqual(q.slice
 {const a=js.indexOf(' function fullNameValue('),b=js.indexOf(' const accountNameKey=',a),c=js.indexOf(' function bbbtConfirmedName('),d=js.indexOf(' async function prefillAccountName(',c);const f=vm.runInNewContext(js.slice(a,b)+js.slice(c,d)+';bbbtConfirmedName',{signatureValue:v=>v==='valid-sign'});const p={fullName:'Nguyễn Văn An',signature:'valid-sign'};assert.equal(f('Trần Văn Bình',[p],'AN01'),'Trần Văn Bình');assert.equal(f('',[p],'AN01'),'Nguyễn Văn An');assert.equal(f('',[{fullName:'AN01',signature:'valid-sign'}],'AN01'),'');assert.equal(f('',[{fullName:'Nguyễn Văn An'}],'AN01'),'');assert.match(js,/applyDoc\(d\);if\(formId==='bbbt'&&d\.payload\?\.status!=='COMPLETED'/);console.log('PASS V5.63 confirmed BBBT full-name fallback and latest draft only')}
 
 {const a=js.indexOf(' function rosterWriteAllowed('),b=js.indexOf(' function importRoster()',a);const allow=vm.runInNewContext(js.slice(a,b)+';rosterWriteAllowed',{formAllowed:c=>c.canEreport===true});assert.equal(allow({role:'ADMIN',canEreport:true}),true);for(const role of ['DH','KTS','PVHK','KHO','QA','IT','VIEWER'])assert.equal(allow({role,canEreport:true}),false);assert.equal(allow({role:'ADMIN',canEreport:false}),false);assert.equal(allow({role:'ADMIN',canEreport:true},true),false);const sql=fs.readFileSync('server/v566-roster-admin-only.sql','utf8');assert.match(sql,/alter policy roster_insert[\s\S]*?= 'ADMIN'/);assert.match(sql,/alter policy roster_update[\s\S]*?= 'ADMIN'/);assert.doesNotMatch(sql,/\b(?:delete from|drop table|truncate|insert into)\b/i);console.log('PASS V5.66 ADMIN-only roster write, offline denied and data preserved')}
+
+{
+ const start=js.indexOf(' function arrivalDelayMinutes(');
+ const end=js.indexOf(' function unifiedPatch(',start);
+ const {arrivalDelayMinutes,applyArrivalDelay}=vm.runInNewContext(js.slice(start,end)+';({arrivalDelayMinutes,applyArrivalDelay})');
+ for(const prefix of ['', 'f421_']){
+  const vals=(sta,eta,actual)=>Object.fromEntries([['sta',sta],['eta',eta],['h5Start',actual]].map(([k,v])=>[prefix+k,v]));
+  const defs=new Map(['arrDelayYes','arrDelayNo','arrDelayMins','arrRemarks'].map(k=>[prefix+k,true]));
+  const next=vals('23:50','00:15+','');
+  next[prefix+'arrDelayNo']=true;
+  applyArrivalDelay(defs,{},next,new Set([prefix+'eta']));
+  assert.equal(next[prefix+'arrDelayYes'],true);
+  assert.equal(next[prefix+'arrDelayNo'],'');
+  assert.equal(next[prefix+'arrDelayMins'],'25');
+  assert.equal(next[prefix+'arrRemarks'],'TÀU VỀ TRỄ');
+  const corrected={...next,[prefix+'h5Start']:'23:48'};
+  applyArrivalDelay(defs,next,corrected,new Set([prefix+'h5Start']));
+  assert.equal(corrected[prefix+'arrDelayYes'],'');
+  assert.equal(corrected[prefix+'arrRemarks'],'');
+  const manual={...vals('10:00','10:30','10:15'),[prefix+'arrRemarks']:'GHI CHÚ ĐÃ XÁC NHẬN'};
+  applyArrivalDelay(defs,{},manual,new Set([prefix+'h5Start']));
+  assert.equal(manual[prefix+'arrDelayMins'],'15');
+  assert.equal(manual[prefix+'arrRemarks'],'GHI CHÚ ĐÃ XÁC NHẬN');
+  assert.equal(arrivalDelayMinutes(vals('00:05','23:58',''),prefix),0);
+ }
+}

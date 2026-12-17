@@ -1,3 +1,7 @@
+## V5.76 – PDF trên iOS và ARR Delay
+
+Sau khi tạo PDF trên iPhone hoặc iPad, chọn **CHIA SẺ / LƯU TỆP** hoặc **MỞ PDF**. Với FSAGS 42.1 và 42.3, EREPORT so sánh STA với CHOCK ON, hoặc ETA nếu chưa có CHOCK ON, để đánh dấu ARR Delay Yes và điền lý do TÀU VỀ TRỄ khi ô lý do còn trống.
+
 ## V5.75 – Giao diện glass đồng nhất
 
 Dùng nền chuyển sắc và bề mặt bán trong suốt cho màn hình đăng nhập, thanh điều hướng và các phân hệ. Bản xem trước, nội dung in và biểu mẫu xuất giữ màu gốc.
