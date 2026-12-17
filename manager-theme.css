@@ -456,7 +456,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html:root[data-manager-theme=dark] body #v300Root #v300Page .v407-module{
   height:76px!important;min-height:76px!important;max-height:76px!important;box-sizing:border-box!important;
   padding:10px!important;gap:8px!important;border-radius:14px!important;border:1px solid var(--dg-border)!important;
-  background:var(--glass-sheen),var(--dg-control)!important;box-shadow:inset 0 1px 0 #ffffff10!important;
+  background:var(--glass-sheen),rgba(27,35,48,.92)!important;box-shadow:inset 0 1px 0 #ffffff10!important;
   color:var(--dg-ink)!important;-webkit-text-fill-color:var(--dg-ink)!important;
  }
  html:root[data-manager-theme=dark] body #v300Root .v407-module-icon{
@@ -465,7 +465,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html:root[data-manager-theme=dark] body #v300Root .v407-module-icon svg{width:19px!important;height:19px!important}
  html:root[data-manager-theme=dark] body #v300Root .v407-module-text strong{font-size:13px!important;line-height:1.25!important}
  html:root[data-manager-theme=dark] body #v300Root #v300Nav button{border-radius:var(--dg-r)!important;min-height:44px!important;padding:7px 10px!important}
- html:root[data-manager-theme=dark] body #v300Root #v300Nav button strong{font-size:13px!important;line-height:1.25!important}
+ html:root[data-manager-theme=dark] body #v300Root #v300Nav button strong{font-size:16px!important;line-height:1.25!important}
  /* EREPORT toolbar: same control size for every visible tool, including QR.
     Color only distinguishes selected/primary actions, not unrelated modules. */
  html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button{
