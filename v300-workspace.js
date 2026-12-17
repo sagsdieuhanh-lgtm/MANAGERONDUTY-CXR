@@ -47,26 +47,26 @@
    QA_IT:[['weather_fod','An toàn đã xác nhận'],['open_capa','Tồn tại']]
  };
  const NAV=[
-  ['home-dashboard','Trang chủ','layout-dashboard','Các chức năng được cấp quyền'],
-  ['overview','Tổng quan','layout-dashboard','Xem các điểm cần chuẩn bị'],
-  ['sources','Lịch bay','calendar-days','Nhập Lần 1 / Lần 2','sources'],
-  ['DH','Điều hành','headset','Thông tin AOC và phương án','home'],
-  ['KTS','Phục vụ sân đỗ','truck','Nhân lực, GSE và luồng tuyến','pvsd'],
-  ['PVHK','Phục vụ hành khách','users','Check-in, boarding, gate','pvhk'],
-  ['KHO','Kho hàng','package','Booking và thời gian bàn giao','warehouse'],
-  ['QA_IT','QA / IT','shield-check','Ngoại lệ an toàn','qa_it'],
-  ['analysis','Radar cao điểm','activity','Nguy cơ · Radar D+1','radar'],
-  ['report','Báo cáo BTGĐ','file-text','Nhập liệu · dự báo · Word/PDF','report'],
-  ['viber-report','Báo cáo Viber','image','Ảnh sản lượng · Nội dung gửi kèm'],
-  ['quick-shift-report','Báo cáo nhanh','clipboard','Ca trực · Word/PNG'],
-  ['night-report','Báo cáo đêm','file-text','Chiều đêm · Rạng sáng · Word đúng mẫu'],
-  ['norms','Cấu hình định mức','settings-2','Chỉnh khi có thay đổi','norms'],
-  ['shuttle','Xe giao ca','bus-front','Nhập số người và xuất bảng xe','shuttle-report'],
-  ['ereport','E-REPORT','clipboard','7 biểu mẫu · Hồ sơ chuyến bay'],
-  ['radio-custody','Ký nhận bộ đàm','radio','Nhận · trả · đổi máy'],
-  ['data-storage','XUẤT – LƯU DỮ LIỆU','database','Xuất JSON · Sao lưu · Xem báo cáo theo ngày'],
-  ['read-sign','TRA CỨU VĂN BẢN','book','Tìm kiếm · Văn bản gốc · Tệp đính kèm'],
-  ['admin','QUẢN TRỊ HỆ THỐNG','shield','Tài khoản · Phân quyền · Nhật ký','admin']
+  ['home-dashboard','Trang chủ','layout-dashboard'],
+  ['overview','Tổng quan','layout-dashboard'],
+  ['sources','Lịch bay','calendar-days'],
+  ['DH','Điều hành','headset'],
+  ['KTS','Phục vụ sân đỗ','truck'],
+  ['PVHK','Phục vụ hành khách','users'],
+  ['KHO','Kho hàng','package'],
+  ['QA_IT','QA / IT','shield-check'],
+  ['analysis','Radar cao điểm','activity'],
+  ['report','Báo cáo BTGĐ','file-text'],
+  ['viber-report','Báo cáo Viber','image'],
+  ['quick-shift-report','Báo cáo nhanh','clipboard'],
+  ['night-report','Báo cáo đêm','file-text'],
+  ['norms','Cấu hình định mức','settings-2'],
+  ['shuttle','Xe giao ca','bus-front'],
+  ['ereport','E-REPORT','clipboard'],
+  ['radio-custody','Ký nhận bộ đàm','radio'],
+  ['data-storage','XUẤT – LƯU DỮ LIỆU','database'],
+  ['read-sign','TRA CỨU VĂN BẢN','book'],
+  ['admin','QUẢN TRỊ HỆ THỐNG','shield']
  ];
  const NAV_ICONS={"layout-dashboard":"<rect x=\"3\" y=\"3\" width=\"7\" height=\"9\" rx=\"1.5\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"3\" y=\"16\" width=\"7\" height=\"5\" rx=\"1.5\"/><rect x=\"14\" y=\"12\" width=\"7\" height=\"9\" rx=\"1.5\"/>","calendar-days":"<rect x=\"3\" y=\"5\" width=\"18\" height=\"16\" rx=\"2\"/><path d=\"M16 3v4M8 3v4M3 10h18M8 14h2m4 0h2m-8 3h2\"/>","headset":"<path d=\"M3 14v-2a9 9 0 0 1 18 0v2m-18 0v3a2 2 0 0 0 2 2h2v-7H5a2 2 0 0 0-2 2Zm18 0v3a2 2 0 0 1-2 2h-2v-7h2a2 2 0 0 1 2 2ZM17 19c0 2-2 2-5 2\"/>","truck":"<path d=\"M2 5h13v13H2zM15 10h4l3 4v4h-7\"/><circle cx=\"6\" cy=\"19\" r=\"2\"/><circle cx=\"18\" cy=\"19\" r=\"2\"/>","users":"<circle cx=\"9\" cy=\"8\" r=\"3\"/><path d=\"M3 20v-2a6 6 0 0 1 12 0v2M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 4v2\"/>","package":"<path d=\"m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5\"/>","shield-check":"<path d=\"m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3Zm-4 9 3 3 5-6\"/>","activity":"<path d=\"M3 12h4l3-8 4 16 3-8h4\"/>","file-text":"<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zM14 2v6h6M8 13h8m-8 4h8\"/>","settings-2":"<path d=\"M4 7h16M4 17h16\"/><circle cx=\"9\" cy=\"7\" r=\"3\"/><circle cx=\"15\" cy=\"17\" r=\"3\"/>","bus-front":"<rect x=\"4\" y=\"3\" width=\"16\" height=\"17\" rx=\"4\"/><path d=\"M4 11h16M7 20v2m10-2v2M8 15h.01M16 15h.01M9 7h6\"/>","database":"<ellipse cx=\"12\" cy=\"5\" rx=\"8\" ry=\"3\"/><path d=\"M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0\"/>","shield":"<path d=\"m12 3 8 3v6c0 5-4 8-8 10-4-2-8-5-8-10V6l8-3Z\"/><path d=\"M12 8v5m0 3h.01\"/>","home":"<path d=\"m3 10 9-7 9 7v10H3zM9 20v-7h6v7\"/>","menu":"<rect x=\"4\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"4\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"4\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"6\" height=\"6\" rx=\"1\"/>","user":"<circle cx=\"12\" cy=\"8\" r=\"4\"/><path d=\"M4 21v-2a8 8 0 0 1 16 0v2\"/>","image":"<rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\"/><circle cx=\"8\" cy=\"8\" r=\"2\"/><path d=\"m3 17 5-5 4 4 4-6 5 6\"/>","clipboard":"<rect x=\"5\" y=\"5\" width=\"14\" height=\"17\" rx=\"2\"/><rect x=\"9\" y=\"2\" width=\"6\" height=\"5\" rx=\"1\"/><path d=\"M9 12h6m-6 5h6\"/>","book":"<path d=\"M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1Zm0 0v15\"/>"};
  NAV_ICONS.radio='<rect x="7" y="6" width="10" height="15" rx="2"/><path d="M10 6V2m4 4V4M10 10h4m-4 3h4m-4 4h4"/>';
@@ -111,7 +111,7 @@
    const el=$('v300Busy');if(el)el.hidden=!loadingNow;
  }
  function navigationHTML(){
-   const button=([k,label,ico,sub])=>'<button type="button" data-v300-route="'+k+'" aria-label="'+H(label)+'"><span class="v300-nav-icon">'+keyCode(ico)+'</span><span><strong>'+H(label)+'</strong><small>'+H(sub)+'</small></span></button>';
+   const button=([k,label,ico])=>'<button type="button" data-v300-route="'+k+'" aria-label="'+H(label)+'"><span class="v300-nav-icon">'+keyCode(ico)+'</span><span><strong>'+H(label)+'</strong></span></button>';
    const main=Object.fromEntries(NAV.map(x=>[x[0],x]));
    return ['home-dashboard',...MAIN_NAV.filter(canOpen)].map(k=>button(main[k])).join('');
  }
@@ -120,7 +120,7 @@
       '<div class="v407-bottom-nav" aria-label="Điều hướng di động"><button type="button" data-v300-route="home-dashboard" class="v407-home"><span aria-hidden="true">'+keyCode('home')+'</span>Trang chủ</button><button type="button" class="v348-mobile-menu" data-v300-command="mobile-menu" aria-controls="v300Nav" aria-expanded="false"><span aria-hidden="true">'+keyCode('menu')+'</span>Nghiệp vụ<span id="v401MobileRoute" class="v407-sr-only" aria-hidden="true"></span></button><button type="button" data-v300-command="account-menu"><span aria-hidden="true">'+keyCode('user')+'</span>Tài khoản</button></div><nav id="v300Nav" aria-label="Các nhóm nghiệp vụ">'+navigationHTML()+
       '</nav><div class="v300-side-bottom"><b id="v300Version">'+(typeof APP_VERSION==='string'?H(APP_VERSION):'—')+'</b></div></aside>'+
       '<div class="v300-main"><div class="v300-top"><div><span class="v300-kicker" id="v370Kicker">BÁO CÁO BTGĐ · D+1</span>'+
-      '<h1 id="v300Heading">Tổng quan ngày khai thác</h1><p id="v300Subheading">Thông tin cần chuẩn bị trước ngày khai thác.</p></div>'+
+      '<h1 id="v300Heading">Tổng quan ngày khai thác</h1></div>'+
       '<div class="v300-tools"><div id="v300DaySlot"></div><button type="button" data-v300-command="refresh" class="v300-outline">↻ Đồng bộ</button></div></div>'+
       '<section class="sags-premium-hero" aria-label="Giao diện lễ hội Premium tương tự E-Report">'+
  '<div><small>SAGS CXR · GROUND SERVICES</small><h2>MANAGER ON DUTY · <span id="sagsPremiumGreeting">Merry Christmas</span></h2>'+
@@ -167,13 +167,12 @@
    // Native tools are usable even while forecast data is loading; no old shell fallback.
    if(['home-dashboard','shuttle','sources','norms','admin','quick-shift-report','viber-report','night-report','ereport','data-storage','read-sign','radio-custody','no-access'].includes(view)){render();}
    else if(state&&stateDay===date())render();
-   else $('v300Page').innerHTML=wrapPanel('Đang đồng bộ dữ liệu','','<p class="v300-empty">Chọn chức năng từ menu MANAGER hoặc bấm Đồng bộ nếu chưa có dữ liệu.</p>');
+   else $('v300Page').innerHTML=wrapPanel('Đang đồng bộ dữ liệu','<p class="v300-empty">Chọn chức năng từ menu MANAGER hoặc bấm Đồng bộ nếu chưa có dữ liệu.</p>');
    refresh();return true;
  }
  function draftReset(){parkNative();const node=$('v300Page');if(node)node.innerHTML='';state=null;stateDay='';}
- function wrapPanel(title,subtitle,content,extra=''){
-   return '<section class="v300-card '+extra+'"><div class="v300-card-head"><div><h2>'+title+'</h2>'+
-    (subtitle?'<p>'+subtitle+'</p>':'')+'</div></div>'+content+'</section>';
+ function wrapPanel(title,content,extra=''){
+   return '<section class="v300-card '+extra+'"><div class="v300-card-head"><div><h2>'+title+'</h2></div></div>'+content+'</section>';
  }
  function smallState(s){
   if(s==='CONFIRMED')return '<span class="v300-chip ok">Đã xác nhận</span>';
@@ -308,8 +307,8 @@
    const cards=needed.length?needed.slice(0,4).map(x=>'<article class="v300-alert"><div><strong>'+H(x.title)+'</strong><small>'+H(x.unit)+'</small>'+
      '<p>'+H(x.desc)+'</p><div class="v300-action-note">'+H(x.action)+'</div></div></article>').join(''):
      '<p class="v300-empty">Chưa có nguy cơ đủ căn cứ để hiển thị. Cần tải lịch và xác nhận dữ liệu các phòng.</p>';
-   $('v300Page').innerHTML=stats+wrapPanel('Điểm cần chủ động chuẩn bị','Chỉ chọn nguy cơ có ý nghĩa điều hành; không liệt kê tất cả chuyến.',cards)+
-    wrapPanel('Quy trình nhanh','Một ngày khai thác, mỗi phòng một lần xác nhận.', '<div class="v300-steps">'+
+   $('v300Page').innerHTML=stats+wrapPanel('Điểm cần chủ động chuẩn bị',cards)+
+    wrapPanel('Quy trình nhanh', '<div class="v300-steps">'+
     [['1','Lịch bay','Lần 1 là nền; Lần 2 cập nhật bãi.','sources'],['2','Các phòng','Nhập nguồn lực và ngoại lệ.','KTS'],
      ['3','Phân tích','Tìm điểm nghẽn trước ca.','analysis'],['4','Báo cáo','Duyệt và xuất theo form gốc.','report']].map(x=>
      '<button data-v300-route="'+x[3]+'" class="v300-step" '+(!canOpen(x[3])?'disabled':'')+'><b>'+x[0]+'</b>'+
@@ -371,7 +370,6 @@
          'value="'+H(getStaff(u,code,shift)?.quantity??'')+'" placeholder="—"></td>').join('')+'</tr>').join('')+
      '</tbody></table></div></details>':'';
    return wrapPanel('01 · '+heading,
-     'Nhập trực tiếp theo nhóm, tách CA SÁNG / CA TỐI; ô trống = chưa xác nhận, 0 = đã xác nhận bằng 0.',
      '<div class="v320-roster-grid">'+shiftColumn('SÁNG','CA SÁNG')+shiftColumn('ĐÊM','CA TỐI')+'</div>'+
      '<p class="v300-hint">SKO = SKYONE, TC = nhân sự tăng cường. Nhập riêng cho từng bộ phận; không cộng trùng hoặc suy đoán số người từ nhóm khác.</p>'+
      extraHtml+
@@ -398,12 +396,11 @@
              'value="'+H(d['pvb_'+k]??'')+'"><small>Đã lưu: '+saved(d['pvb_'+k])+'</small></label>'
        ).join('')+'</div>';
      return wrapPanel('01 · NHÂN SỰ PHÒNG ĐIỀU HÀNH',
-       'Nhập tổng quân số thực tế của cả Phòng ĐH theo từng ca. Điều phối chỉ là một bộ phận, không được coi là toàn phòng.',
        summary+
        '<details class="v300-details v319-dh-role"><summary>Phân bổ chi tiết (tùy chọn) · Điều phối/CO</summary>'+
          table(roles)+'</details>'+
        '<div class="v300-secondary-row"><button type="button" data-v300-command="copy-previous" data-unit="DH">↶ Tham khảo hôm trước</button>'+
-         '<span>Chỉ ghi nhận khi đã đối chiếu ca thực tế</span></div>'+
+         '</div>'+
        '<p class="v300-hint">Quân số Phòng ĐH nhập riêng, không tự lấy từ số Điều phối; bỏ trống = chưa xác nhận, 0 = đã xác nhận không có.</p>');
    }
    const inputs=['KTS','PVHK'].includes(u)?
@@ -412,9 +409,8 @@
      table(main)+(other.length?'<div class="v317-pvsd-extra">'+table(other)+'</div>':'')+'</details>':
      table(main)+(other.length?'<details class="v300-details v311-advanced"><summary>Nhóm nhân sự bổ sung ('+other.length+') · chỉ mở khi cần</summary>'+table(other)+'</details>':'');
    return wrapPanel(u==='KHO'?'02 · Nhân sự kho theo ca':'01 · Quân số theo ca',
-     'Chỉ nhập số người thực sự có thể bố trí; không nhập lại các số liệu lịch bay.',
      inputs+
-     '<div class="v300-secondary-row"><button type="button" data-v300-command="copy-previous" data-unit="'+u+'">↶ Tham khảo hôm trước</button><span>Phải kiểm tra lại trước khi xác nhận ngày mới</span></div>'+
+     '<div class="v300-secondary-row"><button type="button" data-v300-command="copy-previous" data-unit="'+u+'">↶ Tham khảo hôm trước</button></div>'+
      '<p class="v300-hint">Ô trống = chưa xác nhận · 0 = xác nhận không có người · Không cộng trùng nhân sự kiêm nhiệm.</p>');
  }
  function cargoEntryRow(x={},side='departure'){
@@ -472,7 +468,6 @@
          '<button type="button" class="v327-delete-booking" data-v300-command="delete-cargo" '+
            'data-v300-cargo-id="'+H(x.id)+'">XÓA BOOKING</button></div>').join('')+'</details>':'';
    return wrapPanel('01 · BOOKING HÀNG HÓA – CHUYẾN ĐI VÀ CHUYẾN ĐẾN',
-     'Nhập số hiệu, trọng lượng và chọn KG/TẤN ngay tại từng dòng. Hai bảng cộng riêng, không gộp hàng đi với hàng đến.',
      '<p class="v300-hint">Ví dụ: 2.5 TẤN = 2.500 KG; 500 KG = 0,5 TẤN. Tổng tự động quy đổi. Không nhập số 2.5 dưới đơn vị KG nếu thực tế là 2,5 tấn.</p>'+
      '<div class="v320-cargo-layout">'+table('departure','CHUYẾN BAY ĐI')+
        table('arrival','CHUYẾN BAY ĐẾN')+'</div>'+others+
@@ -572,7 +567,6 @@
        saved.map(x=>'<option value="'+H(x.equipment_id)+'">'+H(x.equipment_id)+' · '+H(x.issue_status)+'</option>').join('')+
        '</select></label>':'';
      return wrapPanel('02 · GSE / THIẾT BỊ HẠN CHẾ',
-       'Mỗi thiết bị cần mô tả riêng tình trạng, ảnh hưởng và phương án đã xác nhận. Để sửa thiết bị cũ, chọn trong danh sách rồi cập nhật.',
        '<div class="v300-fields-grid v329-gse-fields">'+picker+
        '<label>Mã thiết bị<input data-v300-issue="id" maxlength="55" placeholder="Ví dụ: 430"></label>'+
        '<label>Trạng thái<select data-v300-issue="status"><option value="OUT_OF_SERVICE">Hỏng / ngưng sử dụng</option>'+
@@ -678,7 +672,6 @@
      (u==='DH'||u==='PVHK'?'02 · PHƯƠNG ÁN VÀ THÔNG TIN BỔ SUNG':
        '03 · ẢNH HƯỞNG VÀ PHƯƠNG ÁN PHỐI HỢP');
    const comments=wrapPanel(sectionTitle,
-     'Nhập thông tin đã xác nhận. Ô trống = chưa cung cấp.',
      '<div class="v329-notes-grid">'+renderNoteFields(primaryNames)+'</div>'+
       (secondaryNames.length?'<details class="v300-details v311-advanced v329-note-details"><summary>Thông tin bổ sung khi có phát sinh ('+secondaryFilled+'/'+secondaryNames.length+' mục có nội dung)</summary>'+
       '<div class="v329-notes-grid">'+renderNoteFields(secondaryNames)+'</div></details>':'')+
@@ -781,9 +774,9 @@
  function renderHome(){
    const cards=MAIN_NAV.filter(canOpen).map(k=>{
      const item=NAV.find(x=>x[0]===k);
-     return '<button type="button" class="v407-module" data-v300-route="'+k+'" aria-label="Mở '+H(item[1])+'"><span class="v407-module-icon" aria-hidden="true">'+keyCode(item[2])+'</span><span class="v407-module-text"><strong>'+H(item[1])+'</strong><small>'+H(item[3])+'</small></span><span class="v407-chevron" aria-hidden="true">›</span></button>';
+     return '<button type="button" class="v407-module" data-v300-route="'+k+'" aria-label="Mở '+H(item[1])+'"><span class="v407-module-icon" aria-hidden="true">'+keyCode(item[2])+'</span><span class="v407-module-text"><strong>'+H(item[1])+'</strong></span><span class="v407-chevron" aria-hidden="true">›</span></button>';
    }).join('');
-   $('v300Page').innerHTML='<section class="v407-home-page" aria-labelledby="v407HomeTitle"><div class="v407-welcome"><div><p class="v407-eyebrow">SAGS CXR · MANAGER ON DUTY</p><h2 id="v407HomeTitle">Xin chào, '+H($('sessionLabel')?.textContent?.split(' – ')[0]||user()?.email||'')+'</h2><p>Chọn nghiệp vụ để bắt đầu làm việc.</p></div><span class="v407-role">'+H(role()==='RNS_ONLY'?'TRA CỨU':role())+'</span></div><div class="v407-home-heading"><h2>CHỨC NĂNG CỦA BẠN</h2><span>'+MAIN_NAV.filter(canOpen).length+' mục</span></div><div class="v407-module-grid">'+(cards||'<p class="v300-empty">Chưa được cấp quyền nghiệp vụ. Liên hệ ADMIN.</p>')+'</div></section>';
+   $('v300Page').innerHTML='<section class="v407-home-page" aria-labelledby="v407HomeTitle"><div class="v407-welcome"><div><h2 id="v407HomeTitle">Xin chào, '+H($('sessionLabel')?.textContent?.split(' – ')[0]||user()?.email||'')+'</h2></div><span class="v407-role">'+H(role()==='RNS_ONLY'?'TRA CỨU':role())+'</span></div><div class="v407-home-heading"><h2>CHỨC NĂNG CỦA BẠN</h2><span>'+MAIN_NAV.filter(canOpen).length+' mục</span></div><div class="v407-module-grid">'+(cards||'<p class="v300-empty">Chưa được cấp quyền nghiệp vụ. Liên hệ ADMIN.</p>')+'</div></section>';
  }
  function renderReportNav(){
    const nav=$('v370ReportNav');if(!nav)return;
@@ -808,9 +801,8 @@
    nav.querySelectorAll('[data-v300-route]').forEach(x=>{const on=x.dataset.v300Route===group;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
    const kicker=$('v370Kicker');if(kicker)kicker.textContent=group==='home-dashboard'?'TRANG CHỦ':group==='analysis'?'RADAR CAO ĐIỂM · D+1':group==='no-access'?'CHƯA CẤP QUYỀN':group==='report'?'BÁO CÁO BTGĐ · D+1':group==='viber-report'?'BÁO CÁO VIBER':group==='quick-shift-report'?'BÁO CÁO NHANH CA TRỰC':group==='night-report'?'BÁO CÁO ĐÊM · 1400 – 0730':group==='ereport'?'E-REPORT · OFFLINE':group==='data-storage'?'KHO DỮ LIỆU · SAO LƯU / TRUY SOÁT':group==='read-sign'?'THƯ VIỆN · TRA CỨU VĂN BẢN':group==='admin'?'QUẢN TRỊ · ADMIN':group==='radio-custody'?'BỘ ĐÀM · KÝ NHẬN / TRUY VẾT':'XE GIAO CA';
    renderReportNav();
-   const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền','','Liên hệ ADMIN để cấp quyền từng báo cáo.']:NAV[0]);
+   const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền',' ']:NAV[0]);
    $('v300Heading').textContent=obj[1];const mobileRoute=$('v401MobileRoute');if(mobileRoute)mobileRoute.textContent=(NAV.find(x=>x[0]===group)||obj)[1];
-   $('v300Subheading').textContent=obj[3];
    const homeButton=$('v300Root')?.querySelector('.v407-home');if(homeButton){if(view==='home-dashboard')homeButton.setAttribute('aria-current','page');else homeButton.removeAttribute('aria-current');}
    const quick=view==='quick-shift-report'&&canOpen(view),host=$('v368QuickHost'),page=$('v300Page');if(host){host.hidden=!quick;host.style.display=quick?'block':'none';if(!canOpen('quick-shift-report'))host.replaceChildren();}if(page){page.hidden=quick;page.closest('.v300-main')?.setAttribute('data-v380-view',view);page.dataset.v370Mode=Object.keys(tagUnit).includes(view)?'input':BTGD_ROUTES.includes(view)?'btgd':view;}if(quick)return renderQuick();
    if(view!=='radio-custody'||!canOpen(view))$('managerRadioFrame')?.remove();
@@ -824,7 +816,7 @@
    if(view==='night-report'&&canOpen(view)){const uid=user().id;if(!root.SagsNightReportV557){page.textContent='Không tải được BÁO CÁO ĐÊM. Vui lòng cập nhật ứng dụng.';return}return root.SagsNightReportV557.mount(page,{userId:uid,fullName:managerAccountFullName(user()),db:db(),booking:readViberBooking,airlines:readViberAirlines,allowed:()=>view==='night-report'&&user()?.id===uid&&canOpen('night-report')})}
    if(!state||stateDay!==date()){
      if(['sources','norms','shuttle','admin'].includes(view))return attachLegacy(view);
-     $('v300Page').innerHTML=wrapPanel('Chưa đồng bộ dữ liệu','','<p class="v300-empty">Bấm Đồng bộ để tải dữ liệu đúng ngày khai thác.</p>');return;
+     $('v300Page').innerHTML=wrapPanel('Chưa đồng bộ dữ liệu','<p class="v300-empty">Bấm Đồng bộ để tải dữ liệu đúng ngày khai thác.</p>');return;
    }
    if(view==='overview')return renderOverview();
    if(Object.keys(tagUnit).includes(view))return renderDepartment(view);
@@ -876,7 +868,7 @@
  function attachLegacy(k){
    const target={sources:'tab-sources',norms:'tab-norms',shuttle:'tab-shuttle-report',admin:'tab-admin'}[k];
    const node=$(target);
-   if(!node){$('v300Page').innerHTML=wrapPanel('Chưa sẵn sàng','','Không tìm thấy công cụ đã lưu.');return}
+   if(!node){$('v300Page').innerHTML=wrapPanel('Chưa sẵn sàng','Không tìm thấy công cụ đã lưu.');return}
    if(k==='sources')prepareSource(node);
    if(k==='admin')prepareAdmin(node);
    $('v300Page').replaceChildren(node);
@@ -906,9 +898,8 @@
    '<div class="v321-risk-description"><b>NHẬN ĐỊNH</b>'+readableRisk(x.desc)+'</div>'+
    '<div class="v300-action-note v321-risk-action"><b>PHƯƠNG ÁN</b>'+readableRisk(x.action)+'</div></div></article>').join('');
   $('v300Page').innerHTML=wrapPanel('Nguy cơ cần chuẩn bị trước ca',
-   'Chỉ hiển thị các điểm có thể ảnh hưởng khai thác theo lịch D+1; ưu tiên cao điểm và điều chuyển nguồn lực.',
    html||'<p class="v300-empty">Chưa xác định nguy cơ đủ căn cứ từ lịch đã có.</p>')+
-   wrapPanel('Thông tin cần xác nhận', 'Thiếu dữ liệu không đồng nghĩa đã sẵn sàng.',
+   wrapPanel('Thông tin cần xác nhận',
     list.filter(x=>x.type==='pending').map(x=>'<p>'+H(x.desc)+'</p>').join('')||
      '<p>Không ghi nhận thiếu xác nhận ở cấp phòng theo dữ liệu đã lưu.</p>')+
    '<div class="v300-cta v409-radar-link"><div><strong>Báo cáo điều hành D+1</strong></div>'+
@@ -917,7 +908,7 @@
  }
  async function renderReport(){
    const editable=['DH','ADMIN'].includes(role());
-   $('v300Page').innerHTML=wrapPanel('Bản xem trước D+1','',
+   $('v300Page').innerHTML=wrapPanel('Bản xem trước D+1',
     '<div class="v409-actions"><button data-v300-command="preview" class="v300-primary">↻ CẬP NHẬT BÁO CÁO</button>'+
     (editable?'<button data-v300-command="word">XUẤT WORD</button><button data-v300-command="pdf">XUẤT PDF</button>':'')+'</div>'+
     '<details class="v409-options"><summary>Tùy chọn xuất / lịch sử</summary>'+
@@ -938,14 +929,13 @@
    const dest=$('v300Page'),day=date();
    if(!canOpen('viber-report')||!dest)return;
    const api=root.SagsProductionV362;
-   if(!api){dest.innerHTML=wrapPanel('Báo cáo Viber','','<p class="v300-error">Chưa nạp công cụ xuất ảnh. Vui lòng tải lại trang.</p>');return;}
+   if(!api){dest.innerHTML=wrapPanel('Báo cáo Viber','<p class="v300-error">Chưa nạp công cụ xuất ảnh. Vui lòng tải lại trang.</p>');return;}
    const saved=readViberBooking(day);
-   dest.innerHTML=wrapPanel('Kế hoạch sản lượng · '+H(day),'',
+   dest.innerHTML=wrapPanel('Kế hoạch sản lượng · '+H(day),
     '<div class="v409-actions v409-viber-actions"><button class="v300-primary" data-v300-command="production-image">XUẤT ẢNH PNG</button><button data-v300-command="copy-production-message">SAO CHÉP NỘI DUNG GỬI</button></div>'+
     '<details class="v52-viber-booking"><summary>Khách trung bình / Load · tùy chọn</summary><div class="v52-viber-inputs"><label>Khách/chuyến<input id="v52ViberPax" type="number" min="0" max="1000" step="1" placeholder="Tự động" value="'+H(saved.pax??'')+'"></label><label>Load (%)<input id="v52ViberLoad" type="number" min="0" max="100" step="0.1" placeholder="Tự động" value="'+H(saved.load??'')+'"></label></div><small>Để trống: tự tính theo lịch và ngày. Số tự tính khi thiếu PAX là ước lượng kế hoạch, không phải booking/config đã xác nhận.</small></details>'+
     '<details class="v52-viber-booking" id="v62Airlines"><summary>Bổ sung hãng hàng không</summary><div class="v52-viber-inputs"><label>Mã hãng<input id="v62AirlineCode" maxlength="2" placeholder="VD: XX" autocomplete="off"></label><label>Tên hãng<input id="v62AirlineName" maxlength="60" placeholder="Tên hãng hàng không"></label><label>Nhóm<select id="v62AirlineGroup"><option value="PAXQT">PAX quốc tế</option><option value="AIRLINE">Dòng hãng riêng (QN/QT)</option></select></label></div><button type="button" id="v62AirlineSave">＋ THÊM HÃNG</button><button type="button" id="v62AirlineCancel" hidden>HỦY SỬA</button><div id="v62AirlineRows"></div><p id="v62AirlineStatus" role="status"></p><small>Lưu theo tài khoản trên trình duyệt này. Chỉ phân loại chuyến từ lịch đã lưu; không cộng tay số chuyến.</small></details>'+
-    '<label class="v409-message-label" for="v367ProductionMessage">Nội dung gửi kèm ảnh</label><textarea id="v367ProductionMessage" readonly rows="4" class="v409-message">'+H(api.message(day))+'</textarea>'+
-    '<p class="v300-hint">Gửi ảnh và nội dung vào nhóm Viber. Không tự động gửi.</p>');
+    '<label class="v409-message-label" for="v367ProductionMessage">Nội dung gửi kèm ảnh</label><textarea id="v367ProductionMessage" readonly rows="4" class="v409-message">'+H(api.message(day))+'</textarea>');
    for(const id of ['v52ViberPax','v52ViberLoad'])$(id).addEventListener('input',()=>rememberViberBooking(day));
    const uid=user().id,code=$('v62AirlineCode'),name=$('v62AirlineName'),group=$('v62AirlineGroup'),save=$('v62AirlineSave'),cancel=$('v62AirlineCancel'),list=$('v62AirlineRows'),msg=$('v62AirlineStatus');let editing=null;
    const reset=()=>{editing=null;code.value='';name.value='';group.value='PAXQT';save.textContent='＋ THÊM HÃNG';cancel.hidden=true};

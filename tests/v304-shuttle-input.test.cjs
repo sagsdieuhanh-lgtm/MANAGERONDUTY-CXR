@@ -7,7 +7,7 @@ const model=fs.readFileSync('v21-shuttle-model.js','utf8');
 assert.match(html,/MANAGER ON DUTY/);
 assert.ok(/v24-shuttle-grid\.js\?v=3\.(?:1[1-9]|[2-9]\d|\d{3,})\b/.test(html), 'New grid code must bypass cached old grid');
 assert.ok(html.includes('v300-workspace.js?v='), 'New workspace code must bypass cached old UI');
-assert.ok(ws.includes("['shuttle','Xe giao ca','bus-front','Nhập số người và xuất bảng xe'"),'Shuttle navigation must be obvious');
+assert.ok(ws.includes("['shuttle','Xe giao ca','bus-front']"),'Shuttle navigation keeps its action label');
 assert.ok(ws.includes("const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','data-storage','read-sign','admin']"),'XE GIAO CA belongs to the main left rail');
 assert.ok(ws.includes("const tools=[['norms','Định mức']]")&&ws.includes('v370-settings'),'Auxiliary tools stay separate from XE GIAO CA');
 assert.ok(ws.includes("const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','data-storage','read-sign','admin']"),'XE GIAO CA stays directly in main navigation');

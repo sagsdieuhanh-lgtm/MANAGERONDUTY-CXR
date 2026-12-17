@@ -138,7 +138,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        const hero=document.querySelector('#v300Root .sags-premium-hero');
        const bounds=x=>{const r=x?.getBoundingClientRect();return r?{left:r.left,right:r.right,width:r.width,height:r.height}:null};
        return {
-         navFont:getComputedStyle(document.querySelector('#v300Nav button strong')).fontSize,navSubFont:getComputedStyle(document.querySelector('#v300Nav button small')).fontSize,dayFont:getComputedStyle(document.getElementById('day')).fontSize,
+         navFont:getComputedStyle(document.querySelector('#v300Nav button strong')).fontSize,dayFont:getComputedStyle(document.getElementById('day')).fontSize,
          mounted:ok,legacyBefore,legacyAfter,oldShell:!!document.getElementById('v220Nav')||!!document.getElementById('v220Hub'),bodyReady:document.body.classList.contains('v300-ready'),
          outer:bounds(outer),shell:bounds(shell),
          winWidth:window.innerWidth,docWidth:document.documentElement.scrollWidth,
@@ -148,7 +148,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          headlineRepeat:hero?.querySelector('h2 span')?getComputedStyle(hero.querySelector('h2 span')).display:'none'
        };
      });
-     if(parseFloat(simulated.navFont)<16||parseFloat(simulated.navSubFont)<13||parseFloat(simulated.dayFont)<17)problems.push('Workspace navigation/date fonts too small');
+     if(parseFloat(simulated.navFont)<16||parseFloat(simulated.dayFont)<17)problems.push('Workspace navigation/date fonts too small');
      if(simulated.legacyBefore||simulated.legacyAfter||simulated.oldShell)problems.push('Legacy UI leaked into authenticated view');
      if(!simulated.mounted||!simulated.bodyReady)problems.push('Production workspace mount did not enter authenticated layout');
      if(!simulated.shell||Math.abs(simulated.shell.width-width)>3)
@@ -158,6 +158,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
      if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');
      assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');
+     assert.equal(await page.locator('.v407-module small, #v300Nav button small, #v300Subheading').count(),0,'Navigation shows action names without captions');
      assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
      assert.equal(await page.locator('#managerThemeToggle').count(),0);
      const glass=await page.locator('.v407-module').first().evaluate(button=>{

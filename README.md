@@ -1,3 +1,7 @@
+## V5.73 – Gọn nhãn giao diện Manager
+
+Các nút trên trang chủ và menu bên trái chỉ hiện tên chức năng. Bỏ phụ đề lặp lại ở đầu phân hệ và trong các nhóm nhập Báo cáo đêm.
+
 ## V5.72 – Điền dấu trên thanh công cụ EREPORT
 
 Bấm **ĐIỀN DẤU** cạnh **NHẬP NHANH**. Chọn **N/A** hoặc **NIL** cho các ô nhập trống và xác nhận các mục checklist đã kiểm tra để tự tích các ô vuông còn trống.
