@@ -1,3 +1,8 @@
+## V5.87 – EREPORT COMPACT MOBILE
+- Bố cục theo ảnh duyệt: header gọn, thông tin chuyến và trạng thái lưu trong một card, nhóm Tiện ích thu gọn chứa kế hoạch ROSTER, nhận đồng bộ, ảnh mạc ULD (nếu có) và zoom. Thanh 5 nút dùng cùng màu nền, không đổi chức năng.
+- ROSTER: hàng ngày khai thác gọn, hôm nay/ngày mai, tải thủ công; nhận đồng bộ/nhận biểu mẫu đặt trong Bộ nhớ & sao lưu khi mobile. Đồng nhất màu nền sáng/tối, trạng thái lỗi và thành công dễ đọc. Giữ nguyên 7 mẫu và PDF gốc, quy trình FDS, AUTO ZALO, Supabase và dữ liệu offline.
+- Dòng cố định “Copyright by Nguyễn Trung Kiên” chỉ ở đăng nhập và trang chủ MANAGER; không hiện trong các module, EREPORT offline hoặc PDF/báo cáo xuất ra.
+
 ## V5.86 – EREPORT MOBILE UI
 - Mobile tối đa 767px: chọn ngày/ROSTER/chuyến/mẫu ở màn hình riêng; ROSTER vẫn tải thủ công. Khi mở mẫu, dock dưới gồm Nhập nhanh, Điền dấu (khi mẫu hỗ trợ), Chữ ký, PDF, Thêm. Dùng đúng handler hiện có, không đổi dữ liệu hoặc PDF. Thêm gồm BBBT/Về mẫu, máy tính, lưu trữ, hoàn tất, QR, toàn màn hình; toàn màn hình ẩn dock, nút Hiện công cụ phục hồi. Mũi tên VỀ ROSTER chờ lưu local thành công, giữ ngày và chuyến; chọn mẫu để mở lại. Nếu lưu lỗi, giữ nguyên màn hình để xử lý.
 - Giữ nguyên 7 lựa chọn thực tế của bản V5.85 (42.1, 42.3, 55.1, 54, 94, TVJ, BBBT); không thêm 208 hoặc đổi tên mẫu. Màn hình chỉ đọc giao ca, desktop/tablet, quy trình FDS, AUTO ZALO, Supabase, biểu mẫu và hình học PDF giữ nguyên. Cache offline V5.86.
