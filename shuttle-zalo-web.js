@@ -19,7 +19,7 @@
  const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
  async function save(){const c=ctx();if(!c||busy)return;busy=true;try{
  const next=config({group:$('shuttleZaloGroup').value,delay:$('shuttleZaloDelay').value,enabled:$('shuttleZaloEnable').checked});if(!next)throw Error('Tên nhóm và thời gian 1–120 phút phải hợp lệ.');
- if(!next.enabled){await admin('stop');status('Đã tắt gửi tự động trên Supabase.');return}
+ if(!next.enabled){const disabledHash=hex(crypto.getRandomValues(new Uint8Array(32)));await admin('save',{p_group:next.group,p_delay:next.delay,p_enabled:false,p_hash:disabledHash});status('Đã lưu cấu hình và tắt gửi tự động trên Supabase.');return}
  if(!confirm('Bật AUTO ZALO gửi PNG thật vào nhóm '+next.group+'? Chỉ bật sau khi kiểm tra nhóm trên máy gửi.'))return;
  const pre=await bridge('preflight',{group:next.group},15000);if(!pre.ready)throw Error(pre.note||'Chưa xác minh nhóm.');
  const token=hex(crypto.getRandomValues(new Uint8Array(32))),hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
