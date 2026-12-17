@@ -150,112 +150,145 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html[data-manager-theme=dark] body :is(#sagsQuickEntry,#sags5494Quick) :is(input,select,textarea){caret-color:#15324b}
 }
 
-/* Aviation Liquid Glass workspace. Printed forms retain their own palette. */
+/* Glass is a screen surface. Report sheets and scanned forms keep their source colors. */
 @media screen {
+  html[data-manager-theme] {
+    --m-bg:#e7f0f7;
+    --m-surface:#f7fbff;
+    --m-soft:#edf5fb;
+    --m-line:#9eb8cd;
+    --m-nav:#193850;
+    --m-nav-ink:#f1f9ff;
+    --glass-fill:rgba(252,254,255,.63);
+    --glass-raised:rgba(250,253,255,.84);
+    --glass-nav:rgba(16,46,69,.82);
+    --glass-edge:rgba(255,255,255,.73);
+    --glass-sheen:linear-gradient(145deg,rgba(255,255,255,.36),transparent 55%,rgba(101,173,219,.09));
+    --glass-shadow:0 12px 34px #244d7321,inset 0 1px 0 rgba(255,255,255,.8);
+    --glass-backdrop:radial-gradient(ellipse at 12% 10%,#96cae7 0%,transparent 48%),radial-gradient(ellipse at 93% 53%,#a2d9d9 0%,transparent 46%),linear-gradient(145deg,#f2f8fc,#dce9f5);
+  }
+
   html[data-manager-theme=dark] {
-    --m-bg: #09182d;
-    --m-surface: #122944;
-    --m-soft: #1a3552;
-    --m-line: #426282;
-    --m-ink: #f1f8ff;
-    --m-muted: #bfd4e8;
-    --m-accent: #76def3;
-    --m-accent-ink: #072236;
-    --m-active: #1b4563;
-    --m-active-ink: #a0ecfa;
-    --m-nav: #0d2039;
-    --m-nav-ink: #e5f3ff;
-    --m-shadow: 0 10px 28px #020d234d, inset 0 1px 0 #e4f7ff26;
-    --m-glass: linear-gradient(132deg, #e3f7ff24, #80b9ef0d 48%, #41b9e719);
+    --m-bg:#0b1a2e;
+    --m-surface:#142d47;
+    --m-soft:#1d3c56;
+    --m-line:#526f8b;
+    --m-ink:#f1f8ff;
+    --m-muted:#c2d7eb;
+    --m-accent:#85e5f6;
+    --m-accent-ink:#072236;
+    --m-active:#254d68;
+    --m-active-ink:#b5f2ff;
+    --m-nav:#102740;
+    --m-nav-ink:#eff8ff;
+    --glass-fill:rgba(15,38,63,.56);
+    --glass-raised:rgba(17,39,63,.87);
+    --glass-nav:rgba(10,29,51,.83);
+    --glass-edge:rgba(169,214,248,.28);
+    --glass-sheen:linear-gradient(145deg,rgba(207,240,255,.17),transparent 56%,rgba(68,176,214,.08));
+    --glass-shadow:0 14px 38px #020c2047,inset 0 1px 0 rgba(219,244,255,.25);
+    --glass-backdrop:radial-gradient(ellipse at 86% 8%,#24577e 0%,transparent 46%),radial-gradient(ellipse at 5% 58%,#15485a 0%,transparent 44%),linear-gradient(145deg,#112b45,#081529 72%);
+  }
+
+  html[data-manager-theme] body {
+    min-height:100vh;
+    background:var(--glass-backdrop) fixed !important;
   }
 
   html[data-manager-theme] body #v300Root .v300-main {
-    background-image: radial-gradient(ellipse at 95% 0%, #21669352, transparent 58%) !important;
+    background:transparent !important;
   }
 
   html[data-manager-theme] body.v300-ready > header,
   html[data-manager-theme] body #v300Root .v300-sidebar,
-  html[data-manager-theme] body #v300Root #v300Page .v407-module.v407-module,
-  html[data-manager-theme] body :is(#managerAccountDialog, #managerReleaseDialog, .er392-sheet) {
-    background-image: var(--m-glass) !important;
-    box-shadow: var(--m-shadow) !important;
+  html[data-manager-theme] body #v300Root .v407-bottom-nav {
+    background:var(--glass-sheen),var(--glass-nav) !important;
+    border-color:var(--glass-edge) !important;
+    box-shadow:var(--glass-shadow) !important;
+    backdrop-filter:blur(18px) saturate(135%);
   }
 
-  html[data-manager-theme] body.v300-ready > header :is(h1, .subtitle, #sessionLabel),
-  html[data-manager-theme] body #v300Root #v300Nav button {
-    color: var(--m-nav-ink) !important;
-    -webkit-text-fill-color: currentColor !important;
+  html[data-manager-theme] body.v300-ready > header :is(h1,.subtitle,#sessionLabel),
+  html[data-manager-theme] body #v300Root #v300Nav button,
+  html[data-manager-theme] body #v300Root .v407-bottom-nav button {
+    color:var(--m-nav-ink) !important;
+    -webkit-text-fill-color:currentColor !important;
   }
 
-  html[data-manager-theme] body #v300Root #v300Nav button.on {
-    background: var(--m-active) !important;
-    border-color: var(--m-line) !important;
+  html[data-manager-theme] body #v300Root #v300Nav button.on,
+  html[data-manager-theme] body #v300Root .v407-bottom-nav button[aria-current=page] {
+    background:var(--m-active) !important;
+    color:var(--m-active-ink) !important;
+    border-color:var(--glass-edge) !important;
+  }
+
+  html[data-manager-theme] body #v300Root .v407-bottom-nav button:not([aria-current=page]) {
+    background:transparent !important;
+  }
+
+  html[data-manager-theme] body #v300Root #v300Page :is(.v300-card,.v300-stat,.v407-welcome,.v407-module,.panel,.card,.v300-risk,.nr-section):not(:is(.v19-report-sheet,.er371-paper,.v24-print-sheet) *),
+  html[data-manager-theme] body :is(.er386,.er389-editor,.er386-flight-block,.er386-current,.er524-flight,.er524-form,.er526-roster-ref,#v370ReportNav,.rnsAccountCard) {
+    background:var(--glass-sheen),var(--glass-fill) !important;
+    border-color:var(--glass-edge) !important;
+    box-shadow:var(--glass-shadow) !important;
+  }
+
+  html[data-manager-theme] body #v300Root #v300Page :is(.v407-module,.v407-welcome) {
+    backdrop-filter:blur(14px) saturate(140%);
+  }
+
+  html[data-manager-theme] body #v300Root #v300Page .v407-module:hover {
+    background:var(--glass-sheen),var(--glass-raised) !important;
+    border-color:var(--m-accent) !important;
+  }
+
+  html[data-manager-theme] body #v300Root #v300Page .v407-module:active {
+    box-shadow:inset 0 2px 12px #061a303d !important;
+  }
+
+  html[data-manager-theme] body #v300Root #v300Page .v407-module:focus-visible {
+    outline:2px solid var(--m-accent);
+    outline-offset:3px;
+  }
+
+  html[data-manager-theme] body :is(.er371-dialog,.er392-sheet,#managerAccountDialog,#managerReleaseDialog) {
+    background:var(--glass-sheen),var(--glass-raised) !important;
+    border-color:var(--glass-edge) !important;
+    box-shadow:var(--glass-shadow) !important;
+    backdrop-filter:blur(22px) saturate(130%);
+  }
+
+  html[data-manager-theme] body :is(.er392-head,.er392-scroll,.er392-foot) {
+    background:transparent !important;
+  }
+
+  html[data-manager-theme] dialog::backdrop {
+    background:#08172d70;
+    backdrop-filter:blur(5px);
   }
 
   html[data-manager-theme] body #v300Page .nr-shell {
-    --nr-text: var(--m-ink);
-    --nr-muted: var(--m-muted);
-    --nr-line: var(--m-line);
-    --nr-paper: var(--m-surface);
-    --nr-soft: var(--m-soft);
+    --nr-text:var(--m-ink);--nr-muted:var(--m-muted);--nr-line:var(--m-line);
+    --nr-paper:var(--m-surface);--nr-soft:var(--m-soft);
   }
 
   html[data-manager-theme=dark] body #v300Page .nr-shell {
-    --nr-blue: #204766;
-    --nr-green: #1d413e;
-    --nr-orange: #493827;
-    --nr-violet: #373653;
-  }
-
-  @media (min-width: 1024px) {
-    html[data-manager-theme] body.v300-ready > header {
-      background-color: #0d2039e8 !important;
-      backdrop-filter: blur(12px);
-    }
-  }
-}
-
-@media screen {
-  html[data-manager-theme] body.v300-ready {
-    background: var(--m-bg) !important;
-  }
-
-  html[data-manager-theme] body #v300Root #v300Page .v407-module.v407-module {
-    background-image: var(--m-glass) !important;
-    border-color: var(--m-line) !important;
-    text-align: left;
-  }
-
-  html[data-manager-theme] body #v300Root #v300Page .v407-module.v407-module:hover {
-    border-color: var(--m-accent) !important;
-  }
-
-  html[data-manager-theme] body #v300Root .v407-module-text strong {
-    color: var(--m-ink) !important;
-    -webkit-text-fill-color: var(--m-ink) !important;
+    --nr-blue:#204766;--nr-green:#1d413e;--nr-orange:#493827;--nr-violet:#373653;
   }
 
   html[data-manager-theme] body:not(.v300-ready) > main.layout:has(#authpanel:not(.hidden)) {
-    background: linear-gradient(110deg, #09182df0 10%, #09182d8a),
+    background:linear-gradient(110deg,#09182dbe 4%,#10305337),
       url('./assets/branding/apron-night-v6494.webp') center / cover !important;
   }
 
-  @media (min-width: 1024px) {
-    html[data-manager-theme=dark] body #v300Root .v300-main[data-v380-view="home-dashboard"] {
-      background-image: radial-gradient(ellipse at 96% 4%, #258fb74a, transparent 50%),
-        linear-gradient(155deg, #09182df2 30%, #09182d7a),
-        url('./assets/branding/apron-night-v6494.webp') !important;
-      background-position: center, center, right bottom !important;
-      background-size: cover !important;
-    }
-
-    html[data-manager-theme] body #v300Root #v300Page .v407-module.v407-module {
-      background-color: var(--m-surface) !important;
-      backdrop-filter: blur(12px);
-    }
+  html[data-manager-theme] body #authpanel.manager-login-v387.loginbox,
+  html[data-manager-theme][data-sags-season] body #authpanel.manager-login-v387.loginbox {
+    background:linear-gradient(145deg,#ffffff56,transparent 63%),rgba(250,253,255,.86) !important;
+    border-color:#ffffffaa !important;
+    box-shadow:0 20px 70px #04142459,inset 0 1px 0 #ffffffdc !important;
+    backdrop-filter:blur(22px) saturate(140%);
   }
 }
-
 @media screen {
   html[data-manager-theme] body .er392-sheet .er390-item {
     background: var(--m-soft);
@@ -317,5 +350,62 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   html[data-manager-theme] body .er392-sheet .er568-quick-section > summary {
     color: var(--m-ink) !important;
     -webkit-text-fill-color: currentColor !important;
+  }
+}
+
+@media screen {
+  html[data-manager-theme] body.manager-quick-shift {
+    --navy:#15405d;
+    --border:var(--m-line);
+    --ink:var(--m-ink);
+    --bg:var(--m-bg);
+  }
+
+  html[data-manager-theme] body.manager-quick-shift :is(nav,main section,.fast-confirm,.disk-settings):not(:is(.report-canonical,.report-canonical *)),
+  html[data-manager-theme] body.manager-quick-shift :is(.fast-row,.item):not(.report-canonical *),
+  html[data-manager-theme].radio-embedded body :is(.card,.device,.stats article,.radio-nav,dialog) {
+    background:var(--glass-sheen),var(--glass-fill);
+    border-color:var(--glass-edge);
+    box-shadow:var(--glass-shadow);
+    color:var(--m-ink);
+  }
+
+  html[data-manager-theme] body.manager-quick-shift :is(nav,.fast-confirm),
+  html[data-manager-theme].radio-embedded body :is(.radio-nav,dialog) {
+    background-color:var(--glass-raised);
+    backdrop-filter:blur(16px) saturate(135%);
+  }
+
+  html[data-manager-theme] body.manager-quick-shift :is(input:not([type=checkbox]):not([type=radio]),select,textarea,button.secondary,nav button:not(.active)):not(.report-canonical *) {
+    background:var(--m-surface);
+    color:var(--m-ink);
+    border-color:var(--m-line);
+  }
+
+  html[data-manager-theme] body.manager-quick-shift :is(.sub,.fast-title,.fast-heading):not(.report-canonical *) {
+    color:var(--m-muted);
+  }
+
+  html[data-manager-theme] body.manager-quick-shift :is(button,input,select,textarea):focus-visible,
+  html[data-manager-theme].radio-embedded body :is(button,input,select,textarea):focus-visible {
+    outline:2px solid var(--m-accent);
+    outline-offset:2px;
+  }
+
+  @media (prefers-reduced-transparency:reduce) {
+    html[data-manager-theme] {
+      --glass-fill:var(--m-surface);
+      --glass-raised:var(--m-surface);
+      --glass-nav:var(--m-nav);
+    }
+  }
+}
+
+@media screen and (max-width:767px) {
+  /* Keep viewport positioning for the fixed mobile navigation inside the sidebar. */
+  html[data-manager-theme] body #v300Root .v300-sidebar {
+    background:transparent !important;
+    box-shadow:none !important;
+    backdrop-filter:none;
   }
 }
