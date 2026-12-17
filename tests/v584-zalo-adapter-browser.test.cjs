@@ -1,0 +1,18 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=require('playwright-core');
+const executablePath=process.env.CHROME_BIN||['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/opt/google/chrome/chrome'].find(fs.existsSync);
+(async()=>{const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});try{const page=await browser.newPage();await page.route('https://chat.zalo.me/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><meta charset=utf-8><div id="list"><div class="conv-item active" data-conversation-id="group123"><span>Nhóm thử AUTO ZALO</span></div></div><div id="chat-box-header"><span id="name">Nhóm thử AUTO ZALO</span><span>12 thành viên</span></div><div id="chat-input-contenteditable" contenteditable="true" style="width:300px;height:30px;border:1px solid"></div><div id="messages"></div>'}));await page.goto('https://chat.zalo.me/');
+await page.evaluate(()=>{window.chrome={runtime:{id:'fixture-ext',onMessage:{addListener(f){window.listener=f}}}};window.call=m=>new Promise(resolve=>window.listener(m,{id:'fixture-ext'},resolve));window.sends=0;const c=document.getElementById('chat-input-contenteditable');c.addEventListener('paste',e=>{const f=e.clipboardData.files[0],d=document.createElement('dialog'),img=document.createElement('img'),t=document.createElement('textarea'),b=document.createElement('button');img.src=URL.createObjectURL(f);img.style.width='180px';b.textContent='Gửi';d.append(img,t,b);document.body.append(d);d.showModal();b.onclick=()=>{window.sends++;const n=document.createElement('article');n.className='msg-item is-me';n.append(document.createTextNode(t.value));const media=document.createElement('img');const canvas=document.createElement('canvas');canvas.width=180;canvas.height=180;media.src=canvas.toDataURL();n.append(media);document.getElementById('messages').append(n);d.remove()}})});
+await page.addScriptTag({content:fs.readFileSync('zalo-extension/zalo.js','utf8')});
+const call=m=>page.evaluate(m=>window.call(m),m);
+let p=await call({op:'pair',group:'Nhóm thử AUTO ZALO'});assert.ok(p.ok);const pair=p.pair;
+assert.ok((await call({op:'diagnose',group:'Nhóm thử AUTO ZALO'})).diagnostic.groupEvidence);
+const c=page.locator('#chat-input-contenteditable');await c.fill('Bản nháp đang viết');assert.equal((await call({op:'preflight',pair})).ok,false);await c.fill('');
+await page.locator('#name').evaluate(n=>n.textContent='Nhóm khác');assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);await page.locator('#name').evaluate(n=>n.textContent='Nhóm thử AUTO ZALO');
+assert.ok((await call({op:'preflight',pair})).ok);
+const payload={filename:'SAGS_CXR_XE_GIAO_CA_20261218.png',caption:'TBĐH gửi lịch xe chạy ngày mai (18/12/2026)',base64:'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jH2sAAAAASUVORK5CYII='};
+let result=await call({op:'send',pair,payload});assert.ok(result.verified,result.error);assert.equal(await page.evaluate(()=>sends),1);
+assert.equal((await call({op:'preflight',pair,caption:payload.caption})).ok,false);
+assert.equal((await call({op:'send',pair,payload})).verified,false);assert.equal(await page.evaluate(()=>sends),1);
+console.log('PASS simulated Zalo pair, wrong group and draft blocked, exact PNG preview, one send, matching outgoing receipt, duplicate blocked (not real Zalo)');
+}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
