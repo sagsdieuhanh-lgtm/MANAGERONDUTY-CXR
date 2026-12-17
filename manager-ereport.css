@@ -694,9 +694,9 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.er560-layo
   bottom:var(--manager-credit-height,0px)!important;background:var(--er587-card)!important;border:1px solid var(--er587-border)!important;box-shadow:none!important;
  }
  html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button{
-  background:transparent!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:8px!important;
+  background:var(--er587-card)!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:8px!important;
  }
  /* Explicit dark selector also wins over the theme's earlier dark dock rules. */
- html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button{background:transparent!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border-color:transparent!important;box-shadow:none!important}
+ html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button{background:var(--er587-card)!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border-color:transparent!important;box-shadow:none!important}
  .er586-mobile-active .er371-paper-wrap{margin-top:2px!important}
 }
