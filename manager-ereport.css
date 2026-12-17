@@ -640,3 +640,63 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.er560-layo
  html:root body :is(#v300Root #v300Page,#v300Page,main) .er586-mobile-active .er518-more[open],html:root body :is(#v300Root #v300Page,#v300Page,main) .er586-mobile-active .er553-storage[open]{max-height:calc(88dvh - env(safe-area-inset-top))!important;overflow:auto!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important}
  dialog.er549-global[open]{position:fixed!important;inset:auto 0 0!important;margin:0 auto!important;width:100%!important;max-width:100%!important;max-height:85dvh!important;border-radius:16px 16px 0 0!important;padding-bottom:max(12px,env(safe-area-inset-bottom))!important;overflow:auto!important;box-sizing:border-box}
 }
+
+/* V5.87 compact EREPORT mobile: dark navy surfaces, concise status, collapsed utilities. */
+.er587-utilities[hidden]{display:none!important}
+@media screen and (max-width:767px){
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact{
+  --er587-base:var(--m-bg,#edf3f7);--er587-card:var(--m-surface,#fff);--er587-control:var(--m-soft,#f4f8fa);--er587-border:var(--m-line,#d2e0e7);--er587-ink:var(--m-ink,#15324b);--er587-muted:var(--m-muted,#536b7d);--er587-good:var(--m-good,#18764f);--er587-bad:var(--m-danger,#b42318);--er587-active:var(--m-active,#e1f0f0);
+ }
+ html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er583-compact{
+  --er587-base:#101b2a;--er587-card:#152638;--er587-control:#1c3045;--er587-border:#3a526a;--er587-ink:#edf4fa;--er587-muted:#b3c7da;--er587-good:#83e5b3;--er587-bad:#ffb6ae;--er587-active:#284965;
+ }
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.v300-card{padding:6px!important;background:var(--er587-base)!important;border:0!important;box-shadow:none!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools,
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er386-flight-block{background:var(--er587-card)!important;border:1px solid var(--er587-border)!important;border-radius:12px!important;box-shadow:none!important;padding:7px!important;gap:5px!important;margin:5px 0!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools>label{grid-column:1/-1!important;display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:space-between!important;gap:6px!important;font-size:12px!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools>label input{width:55%!important;min-width:0!important;min-height:44px!important;margin:0!important;font-size:16px!important;padding:4px 7px!important;color-scheme:light}
+ html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools>label input{color-scheme:dark}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools>.er409-download{grid-column:1/-1!important;order:1!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact :is(.er401-nav,.er401-date-tools,.er525-sources,.er386-forms,.er587-utilities) button:not(.er371-cell):not([hidden]){
+  min-height:44px!important;padding:4px 7px!important;font-size:12px!important;line-height:1.2!important;border-radius:9px!important;box-shadow:none!important;
+ }
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact :is(.er401-nav,.er401-date-tools,.er525-sources,.er386-forms,.er587-utilities) button:not([aria-pressed=true]):not([aria-current=page]):not(.er371-cell),
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact :is(.er401-date-tools,.er386-flight-block) :is(input,select){
+  background:var(--er587-control)!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border-color:var(--er587-border)!important;
+ }
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact :is(.er401-nav,.er401-date-tools,.er525-sources,.er386-forms) button:is([aria-pressed=true],[aria-current=page]){background:var(--er587-active)!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border-color:var(--er587-border)!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact>.er401-date-tools>.er389-ready{grid-column:1/-1!important;order:2!important;font-size:11px!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;background:transparent!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact .er540-storage-tools{grid-column:1/-1!important;order:3!important;background:var(--er587-card)!important;border-color:var(--er587-border)!important;color:var(--er587-ink)!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact .er540-storage-tools>summary{background:transparent!important;color:var(--er587-muted)!important;-webkit-text-fill-color:var(--er587-muted)!important;font-size:12px!important;min-height:32px;display:flex;align-items:center;cursor:pointer}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact #er371Msg{color:var(--er587-good)!important;-webkit-text-fill-color:var(--er587-good)!important;font-size:11px!important;line-height:1.25!important;margin:3px 0!important;background:transparent!important;min-height:0!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact #er371Msg[data-bad=true]{color:var(--er587-bad)!important;-webkit-text-fill-color:var(--er587-bad)!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er586-mobile-active.er389-fullscreen{background:var(--er587-base)!important;padding-bottom:calc(76px + var(--manager-credit-height,0px) + env(safe-area-inset-bottom))!important;scroll-padding-top:100px}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er586-mobile-active .er586-mobile-header{background:var(--er587-base)!important;color:var(--er587-ink)!important;border:0!important;padding:max(3px,env(safe-area-inset-top)) 0 3px!important;box-shadow:none!important}
+ .er586-header-line{min-height:44px!important;gap:7px!important;margin:0 0 3px!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er586-mobile-active .er586-header-line>button{background:var(--er587-control)!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border:1px solid var(--er587-border)!important;border-radius:9px!important;padding:4px 8px!important;font-size:12px!important;min-height:44px!important;box-shadow:none!important}
+ .er586-heading{font-size:15px!important;letter-spacing:0!important;font-weight:750!important;color:var(--er587-ink)!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er386-current{
+  display:grid!important;grid-template-columns:minmax(0,1fr) auto!important;background:var(--er587-card)!important;color:var(--er587-ink)!important;border:1px solid var(--er587-border)!important;box-shadow:none!important;border-radius:10px!important;padding:6px 8px!important;gap:3px 6px!important;margin:0!important;
+ }
+ .er586-mobile-active .er587-duplicate-code{display:none!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er386-current>.er587-flight-line{grid-column:1/-1!important;font-size:12px!important;line-height:1.25!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;font-weight:600!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er386-current>small{font-size:10px!important;line-height:1.2!important;color:var(--er587-muted)!important;-webkit-text-fill-color:var(--er587-muted)!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er386-current .er500-save-line{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;min-height:0!important;gap:3px!important}
+ .er586-mobile-active .er386-current .er500-save-line>span{font-size:10px!important;line-height:1.2!important;white-space:normal!important}
+ .er586-mobile-active .er386-current:has([data-phase=error]) .er500-save-line{grid-column:1/-1!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er586-mobile-active .er587-utilities{padding:0 7px!important;margin:3px 0 5px!important;background:var(--er587-card)!important;border:1px solid var(--er587-border)!important;border-radius:9px!important;color:var(--er587-ink)!important;box-shadow:none!important}
+ .er586-mobile-active .er587-utilities>summary{cursor:pointer;min-height:36px;display:flex;align-items:center;font-weight:650;font-size:12px!important;color:var(--er587-ink)!important}
+ .er586-mobile-active .er587-utilities>summary::after{content:'⌄';margin-left:auto}
+ .er586-mobile-active .er587-utilities[open]>summary::after{content:'⌃'}
+ .er586-mobile-active .er587-utilities .er540-paper-tools{margin:3px 0!important}
+ .er586-mobile-active.er586-zen .er587-utilities{display:none!important}
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools{
+  bottom:var(--manager-credit-height,0px)!important;background:var(--er587-card)!important;border:1px solid var(--er587-border)!important;box-shadow:none!important;
+ }
+ html:root body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button{
+  background:var(--er587-card)!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border:1px solid transparent!important;box-shadow:none!important;border-radius:8px!important;
+ }
+ /* Explicit dark selector also wins over the theme's earlier dark dock rules. */
+ html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button{background:var(--er587-card)!important;color:var(--er587-ink)!important;-webkit-text-fill-color:var(--er587-ink)!important;border-color:transparent!important;box-shadow:none!important}
+ .er586-mobile-active .er371-paper-wrap{margin-top:2px!important}
+}
