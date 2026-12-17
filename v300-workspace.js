@@ -1097,7 +1097,7 @@
    const noException=!!page.querySelector('[data-v300-no-exception]')?.checked;
    if(noException)details.no_new_exceptions='YES';
    else details.no_new_exceptions='';
-   if(!noException&&!items.length&&!(u==='DH'&&[...page.querySelectorAll('[data-v319-dh-total]')].some(el=>el.value.trim()))&&!issue&&!cargo.length&&!gseChanges.length&&
+   if(!['DH','PVHK','KTS','KHO'].includes(u)&&!noException&&!items.length&&!(u==='DH'&&[...page.querySelectorAll('[data-v319-dh-total]')].some(el=>el.value.trim()))&&!issue&&!cargo.length&&!gseChanges.length&&
       !(noteFields[u]||[]).some(([key])=>details[key]))return status('Chưa có dữ liệu để xác nhận. Có thể quay lại khi có nguồn.',true);
    saving=true; const endWrite=managerBeginWrite();const saveBtn=page.querySelector('[data-v300-command="save"]');
    if(saveBtn)saveBtn.disabled=true;status('Đang lưu và kiểm tra các nguồn đã cập nhật…');

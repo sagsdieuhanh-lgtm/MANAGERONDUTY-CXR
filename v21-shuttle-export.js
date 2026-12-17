@@ -51,9 +51,9 @@
        missing:UNIT_LABELS.filter((_,i)=>!units[i])};
    });
  }
- async function fetchData(){
+ async function fetchData(requestedDay){
    if(typeof sb==='undefined'||typeof me==='undefined'||!sb||!me)throw Error('Cần đăng nhập bằng tài khoản được cấp quyền Radar.');
-   const day=$('day')?.value;
+   const day=requestedDay||$('day')?.value;
    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Chưa chọn ngày khai thác.');
    const [dataResult,rowsResult]=await Promise.all([
      sb.from('ops_shift_transport_v2').select('service_date,unit,direction,departure_min,line_no,quantity,is_custom,note,confirmed_at').eq('service_date',day),
@@ -492,5 +492,6 @@
      b.dataset.v21Bound='1';b.onclick=()=>exportFile(b.dataset.v21Export);
    });
  }
- root.SagsShuttleExport={exportFile,bind,renderPreview,previewSeasonalSample,_test:{normalize,draw,drawHoliday,loadPremiumArt,reasonLines,reasonExtra}};
+ async function buildAutoPng(data){const [logo,art]=await Promise.all([loadLogo(),loadPremiumArt()]);const canvas=draw(data,logo,exportSeason(),art);return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Không tạo được PNG')),'image/png'))}
+ root.SagsShuttleExport={exportFile,bind,renderPreview,previewSeasonalSample,fetchData,buildAutoPng,_test:{normalize,draw,drawHoliday,loadPremiumArt,reasonLines,reasonExtra}};
 })(typeof window!=='undefined'?window:globalThis);
