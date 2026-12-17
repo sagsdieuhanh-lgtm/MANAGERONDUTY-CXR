@@ -114,7 +114,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      if(!a.glass.startsWith('rgba(')||!a.blur.includes('blur(')||a.fg!=='rgb(21, 50, 75)'||a.paddingLeft<42||a.paddingRight<46||!a.eyeInside||!a.inside||a.overflow>3||Math.abs(a.fieldWidth-a.pwWidth)>2||Math.abs(a.fieldWidth-a.buttonWidth)>2)problems.push('Login field geometry/theme '+JSON.stringify(a));
    }
    await page.locator('#managerPasswordToggle').click();assert.equal(await page.locator('#password').getAttribute('type'),'text');await page.locator('#managerPasswordToggle').click();assert.equal(await page.locator('#password').getAttribute('type'),'password');
-   await page.screenshot({path:path.join(dir,label+'-login.png'),fullPage:true});
+   assert.equal(await page.locator('#managerCopyright').innerText(),'Copyright by Nguyễn Trung Kiên');assert.ok(await page.locator('#managerCopyright').isVisible());await page.screenshot({path:path.join(dir,label+'-login.png'),fullPage:true});
    // Exercise the ACTUAL workspace mount using only a synthetic in-memory
    // identity. Network reads are blocked. This does not sign in or write data.
    let simulated;
@@ -157,7 +157,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        problems.push('Application outer layout still constrained by 1680px cap: '+JSON.stringify(simulated.outer));
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
      if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');assert.equal(await page.locator('#v300Root .sags-premium-hero,#v300Root .v300-kicker').count(),0,'No legacy promotional banner or duplicated kicker in actual shell');
-     assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');
+     assert.ok(await page.locator('#managerCopyright').isVisible(),'Copyright visible on home');assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');
      assert.equal(await page.locator('.v407-module small, #v300Nav button small, #v300Subheading').count(),0,'Navigation shows action names without captions');
      assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
      assert.equal(await page.locator('#managerThemeToggle').count(),0);
@@ -291,7 +291,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        assert.equal(mobileAdmin.display,'grid');assert.equal(mobileAdmin.actions,'grid');assert.ok(mobileAdmin.fit&&mobileAdmin.buttons&&mobileAdmin.overflow<=3,'Mobile account cards '+JSON.stringify(mobileAdmin));
        await page.locator('#rnsLookup').fill('');
        console.log('PASS embedded radio, trace, proof PDF and populated mobile admin account cards');
-       await page.evaluate(()=>window.SagsWorkspaceV300.go('home-dashboard'));
+       await page.evaluate(()=>window.SagsWorkspaceV300.go('ereport'));assert.ok(!(await page.locator('#managerCopyright').isVisible()),'Copyright hidden inside EREPORT');await page.evaluate(()=>window.SagsWorkspaceV300.go('home-dashboard'));assert.ok(await page.locator('#managerCopyright').isVisible());
        await page.evaluate(()=>{const original=sb.rpc;window.__radioTestOriginalRpc=original;sb.rpc=function(name,...args){if(name==='manager_radio_can_manage')return Promise.resolve({data:window.__radioTestGrant===true,error:null});return original.call(this,name,...args)}});
        const matrix=[['DH',['viber-report'],false,false,['viber-report']],['DH',['quick-shift-report'],false,false,['quick-shift-report','night-report']],['PVHK',['quick-shift-report'],false,false,['quick-shift-report']],['PVHK',['report','shuttle'],false,false,['report','shuttle']],['VIEWER',['analysis'],true,false,['analysis','read-sign']],['VIEWER',['ereport'],false,false,['ereport','radio-custody']],['KTS',['ereport'],false,false,['ereport','radio-custody']],['VIEWER',[],false,true,['radio-custody']],['PVHK',['ereport'],false,true,['ereport','radio-custody']],['VIEWER',[],false,false,[]],['RNS_ONLY',[],true,false,['read-sign']]];
        // Include a manager -> non-manager transition on the same simulated account to catch stale permissions.
