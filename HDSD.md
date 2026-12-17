@@ -1,3 +1,7 @@
+## V5.81 – Compact Dark Glass (giao diện MANAGER)
+- Theo mẫu giao diện mobile đã duyệt: nền xanh đen/than chì, viền kính nhẹ, thanh điều hướng nổi bo tròn ở dưới với icon 18px, chữ 11px, vùng chạm 46px. Giữ đúng 3 mục Trang chủ/Nghiệp vụ/Tài khoản và quyền hiện có.
+- Thẻ chức năng đều chiều cao, các nút và trường nhập cùng hệ Dark Glass; EREPORT toolbar đồng kích thước, chuyển/nhận QR không còn chiếm hai cột riêng trên mobile. Giữ phân biệt nút đang chọn, trạng thái cảnh báo, disabled và khả năng đọc; giữ nguyên ô trên giấy, mẫu in/PDF/Word, dữ liệu, phân quyền, radio, FDS, offline-first. Tài nguyên offline version mới, giữ cache liền trước. Không gộp AUTO ZALO V5.80 đang nghiệm thu riêng.
+
 ## V5.66 – Quyền ĐỔ ROSTER
 - Chỉ tài khoản ADMIN đang hoạt động, có quyền EREPORT được đổ/lưu DAILY_ROSTER online. ĐH và các tài khoản được cấp EREPORT vẫn tải và sử dụng ROSTER, không được ghi hoặc thay thế ROSTER chung. RLS máy chủ kiểm tra ADMIN và updated_by; không thay đổi dữ liệu ROSTER đã có. Áp dụng server/v566-roster-admin-only.sql.
 

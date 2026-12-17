@@ -1,3 +1,7 @@
+## V5.81 – Compact Dark Glass (giao diện MANAGER)
+- Theo mẫu giao diện mobile đã duyệt: nền xanh đen/than chì, viền kính nhẹ, thanh điều hướng nổi bo tròn ở dưới với icon 18px, chữ 11px, vùng chạm 46px. Giữ đúng 3 mục Trang chủ/Nghiệp vụ/Tài khoản và quyền hiện có.
+- Thẻ chức năng đều chiều cao, các nút và trường nhập cùng hệ Dark Glass; EREPORT toolbar đồng kích thước, chuyển/nhận QR không còn chiếm hai cột riêng trên mobile. Giữ phân biệt nút đang chọn, trạng thái cảnh báo, disabled và khả năng đọc; giữ nguyên ô trên giấy, mẫu in/PDF/Word, dữ liệu, phân quyền, radio, FDS, offline-first. Tài nguyên offline version mới, giữ cache liền trước. Không gộp AUTO ZALO V5.80 đang nghiệm thu riêng.
+
 ## V5.79 – Hiện chuyến đồng bộ trong Chuyến đã làm
 
 Trên máy nhận, mở **E-REPORT → CHUYẾN ĐÃ LÀM HÔM NAY** cùng tài khoản. Chuyến vừa hoàn tất online hiện ở đầu danh sách trong thời hạn 5 phút. Bấm **NHẬN VÀ MỞ** để lưu biểu mẫu trên máy.
