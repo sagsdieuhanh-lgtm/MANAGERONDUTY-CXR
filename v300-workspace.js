@@ -119,15 +119,12 @@
    return '<div class="v300-shell"><aside class="v300-sidebar">'+
       '<div class="v407-bottom-nav" aria-label="Điều hướng di động"><button type="button" data-v300-route="home-dashboard" class="v407-home"><span aria-hidden="true">'+keyCode('home')+'</span>Trang chủ</button><button type="button" class="v348-mobile-menu" data-v300-command="mobile-menu" aria-controls="v300Nav" aria-expanded="false"><span aria-hidden="true">'+keyCode('menu')+'</span>Nghiệp vụ<span id="v401MobileRoute" class="v407-sr-only" aria-hidden="true"></span></button><button type="button" data-v300-command="account-menu"><span aria-hidden="true">'+keyCode('user')+'</span>Tài khoản</button></div><nav id="v300Nav" aria-label="Các nhóm nghiệp vụ">'+navigationHTML()+
       '</nav><div class="v300-side-bottom"><b id="v300Version">'+(typeof APP_VERSION==='string'?H(APP_VERSION):'—')+'</b></div></aside>'+
-      '<div class="v300-main"><div class="v300-top"><div><span class="v300-kicker" id="v370Kicker">BÁO CÁO BTGĐ · D+1</span>'+
+      '<div class="v300-main"><div class="v300-top"><div>'+
       '<h1 id="v300Heading">Tổng quan ngày khai thác</h1></div>'+
       '<div class="v300-tools"><div id="v300DaySlot"></div><button type="button" data-v300-command="refresh" class="v300-outline">↻ Đồng bộ</button></div></div>'+
-      '<section class="sags-premium-hero" aria-label="Giao diện lễ hội Premium tương tự E-Report">'+
- '<div><small>SAGS CXR · GROUND SERVICES</small><h2>MANAGER ON DUTY · <span id="sagsPremiumGreeting">Merry Christmas</span></h2>'+
- '<p>Chủ động dự báo · Phối hợp khai thác · An toàn phục vụ</p></div></section>'+
- '<div id="v370ReportNav" class="v370-report-nav" hidden></div><div id="v300Busy" class="v300-loading" hidden>Đang đối chiếu nguồn dữ liệu đã xác nhận…</div>'+
+ '<div id="v370ReportNav" class="v370-report-nav" hidden></div><div id="v300Busy" class="v300-loading" hidden>Đang đồng bộ…</div>'+
       '<div id="v300Page"></div><div id="v368QuickHost" hidden style="display:none"></div><div id="v300LegacyDock" hidden inert aria-hidden="true" style="display:none!important"></div><div class="v300-foot"><span id="v300Status" role="status" aria-live="polite"></span>'+
-      '<span>Chưa đủ căn cứ = CHỜ XÁC NHẬN · Không tự kết luận đủ</span></div></div></div>';
+      '</div></div></div>';
  }
  function mount(){
    if(!user()||!db())return false;
@@ -167,7 +164,7 @@
    // Native tools are usable even while forecast data is loading; no old shell fallback.
    if(['home-dashboard','shuttle','sources','norms','admin','quick-shift-report','viber-report','night-report','ereport','data-storage','read-sign','radio-custody','no-access'].includes(view)){render();}
    else if(state&&stateDay===date())render();
-   else $('v300Page').innerHTML=wrapPanel('Đang đồng bộ dữ liệu','<p class="v300-empty">Chọn chức năng từ menu MANAGER hoặc bấm Đồng bộ nếu chưa có dữ liệu.</p>');
+   else $('v300Page').innerHTML=wrapPanel('Đang đồng bộ dữ liệu','<p class="v300-empty">Bấm Đồng bộ nếu chưa có dữ liệu.</p>');
    refresh();return true;
  }
  function draftReset(){parkNative();const node=$('v300Page');if(node)node.innerHTML='';state=null;stateDay='';}
@@ -745,11 +742,11 @@
    for(const node of [...page.querySelectorAll(':scope > [id^="tab-"]')]){node.classList.add('hidden');dock.appendChild(node)}
  }
  function quickContext(){return canOpen('quick-shift-report')&&db()?{db:db(),userId:user().id,beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;}
- function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.5&r=5.75&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
+ function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.5&r=5.82&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
-   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.75&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.82&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
  function renderReadSign(){
@@ -799,7 +796,6 @@
    const nav=$('v300Nav');
    const group=BTGD_ROUTES.includes(view)&&view!=='analysis'?'report':view;
    nav.querySelectorAll('[data-v300-route]').forEach(x=>{const on=x.dataset.v300Route===group;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
-   const kicker=$('v370Kicker');if(kicker)kicker.textContent=group==='home-dashboard'?'TRANG CHỦ':group==='analysis'?'RADAR CAO ĐIỂM · D+1':group==='no-access'?'CHƯA CẤP QUYỀN':group==='report'?'BÁO CÁO BTGĐ · D+1':group==='viber-report'?'BÁO CÁO VIBER':group==='quick-shift-report'?'BÁO CÁO NHANH CA TRỰC':group==='night-report'?'BÁO CÁO ĐÊM · 1400 – 0730':group==='ereport'?'E-REPORT · OFFLINE':group==='data-storage'?'KHO DỮ LIỆU · SAO LƯU / TRUY SOÁT':group==='read-sign'?'THƯ VIỆN · TRA CỨU VĂN BẢN':group==='admin'?'QUẢN TRỊ · ADMIN':group==='radio-custody'?'BỘ ĐÀM · KÝ NHẬN / TRUY VẾT':'XE GIAO CA';
    renderReportNav();
    const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền',' ']:NAV[0]);
    $('v300Heading').textContent=obj[1];const mobileRoute=$('v401MobileRoute');if(mobileRoute)mobileRoute.textContent=(NAV.find(x=>x[0]===group)||obj)[1];
@@ -835,9 +831,8 @@
      panels.slice(1).forEach(panel=>extra.appendChild(panel));
      node.appendChild(extra);
    }
-   const banner=document.createElement('div');banner.className='v300-source-banner';
-   banner.innerHTML='<strong>01 · LỊCH BAY LÀ NGUỒN DUY NHẤT CHO DỰ BÁO</strong>'+
-    '<p>Dùng file Excel để lập Lần 1. Khi có lịch cập nhật bãi đỗ, lưu Lần 2; không nhập lại sản lượng/giờ bay vào biểu mẫu các phòng.</p>';
+   const banner=document.createElement('details');banner.className='v300-source-banner v582-help';
+   banner.innerHTML='<summary>Hướng dẫn cập nhật lịch bay</summary><p>Excel lần 1; cập nhật bãi đỗ lần 2. Lịch bay là nguồn duy nhất, không nhập lại sản lượng/giờ bay ở các phòng.</p>';
    node.prepend(banner);
    node.dataset.v300Prepared='1';
  }

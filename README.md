@@ -1,3 +1,8 @@
+## V5.82 – Chuẩn hóa nội dung hiển thị
+- Mỗi màn hình dùng một tiêu đề chức năng ngắn, bỏ kicker lặp, banner khẩu hiệu/lễ hội và dòng nhắc chung ở footer. EREPORT, báo cáo nhanh, bộ đàm, kho dữ liệu và các màn hình dự báo dùng chung quy tắc này. Không thay nội dung ảnh, PDF, Word, mẫu giấy và báo cáo xuất.
+- Chỉ giữ mô tả ngắn liên quan thao tác hoặc trạng thái; hướng dẫn dài không khẩn cấp đặt trong mục Hướng dẫn có thể mở. Không ẩn cảnh báo nghiệp vụ, xác nhận xóa/bàn giao, trạng thái dữ liệu, quyền, số liệu chưa xác nhận hay thông tin lỗi.
+- Cập nhật cache EREPORT offline, giữ cache phiên bản trước; không thay đổi nghiệp vụ/dữ liệu hoặc AUTO ZALO đang nghiệm thu.
+
 ## V5.81 – Compact Dark Glass (giao diện MANAGER)
 - Theo mẫu giao diện mobile đã duyệt: nền xanh đen/than chì, viền kính nhẹ, thanh điều hướng nổi bo tròn ở dưới với icon 18px, chữ 11px, vùng chạm 46px. Giữ đúng 3 mục Trang chủ/Nghiệp vụ/Tài khoản và quyền hiện có.
 - Thẻ chức năng đều chiều cao, các nút và trường nhập cùng hệ Dark Glass; EREPORT toolbar đồng kích thước, chuyển/nhận QR không còn chiếm hai cột riêng trên mobile. Giữ phân biệt nút đang chọn, trạng thái cảnh báo, disabled và khả năng đọc; giữ nguyên ô trên giấy, mẫu in/PDF/Word, dữ liệu, phân quyền, radio, FDS, offline-first. Tài nguyên offline version mới, giữ cache liền trước. Không gộp AUTO ZALO V5.80 đang nghiệm thu riêng.
