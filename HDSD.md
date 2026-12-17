@@ -1,4 +1,5 @@
 ## V5.83 – EREPORT gọn và ROSTER cá nhân
+- ĐIỀN DẤU có thêm ✓ TÍCH BOX: chỉ tích các ô checklist trống trong danh sách hợp lệ, xác nhận đã kiểm tra thực tế, giữ nguyên N/A/NIL và nội dung khác; lưu local, hiển thị và xuất PDF theo cơ chế dấu tích hiện có. Không tự tích ô lựa chọn loại trừ nhau.
 - Sau TẢI ROSTER, mặc định lọc phần đầu mã tài khoản (ví dụ KIENNT), so khớp chính xác không phân biệt hoa/thường với LD/COR/LS. Nếu thiếu mã tài khoản, thông báo và hiển thị toàn bộ. SHOW THÊM hiển thị toàn bộ; CHUYẾN CỦA TÔI thu gọn, giữ chuyến đang chọn để không gián đoạn. Không đổi ROSTER gốc hoặc quyền; dữ liệu đầy đủ vẫn lưu offline.
 - Gọn khối ngày và tải roster, tìm/chọn chuyến, mẫu ngay sát nhau, giữ thao tác nhận biểu mẫu, đồng bộ, tạo thủ công và công cụ lưu trữ. Không đổi mẫu/PDF hay dữ liệu nghiệp vụ.
 - Phát hành sau khi đã chốt: CI đạt thì merge MAIN, publish/deploy và kiểm tra LIVE, không hỏi lại từng bước kỹ thuật.
