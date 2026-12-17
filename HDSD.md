@@ -1,3 +1,9 @@
+## V5.84 – AUTO ZALO PNG / cấu hình ADMIN
+- Trong QUẢN TRỊ HỆ THỐNG, ADMIN trên PC gửi chọn tên nhóm Zalo bất kỳ (mặc định Phối hợp phục vụ), thời gian chờ 1–120 phút (mặc định 5), bật/tắt. Cấu hình lưu cục bộ trên PC gửi duy nhất; không đồng bộ cấu hình sang máy khác. Cài tiện ích V1.1.0, mở nhóm đúng tên trong một tab Zalo Web, ghim nhóm bằng ID và kiểm tra kết nối không gửi. Gửi thật mặc định tắt, chỉ bật sau nghiệm thu.
+- ĐH, PVHK, PVSĐ, Kho hàng LƯU & XÁC NHẬN PHÒNG thành công trên máy chủ thì hoàn thành dù ô trống; IT/QA không tính. Không tự biến trống thành 0. Chờ đủ 4 xác nhận D+1 và dữ liệu đã lưu ổn định đủ thời gian; thay đổi xác nhận/giá trị xe đã lưu sẽ khởi động lại bộ đếm. Lần đầu quan sát đủ xác nhận, mở lại trang/mất kết nối/cấu hình thay đổi thì đếm lại để an toàn. Không theo dõi ô chưa lưu ở máy khác.
+- Tự xuất PNG từ bộ render hiện có; không dùng GIF cho AUTO ZALO. Kiểm tra lại nguồn và nhóm trước gửi, không đè bản nháp, giữ chống gửi trùng theo ngày và ID nhóm trên PC gửi. Nếu không chắc đã gửi thì không tự gửi lại. Sau gửi, cập nhật thủ công.
+- Giao diện Zalo thực tế cần nghiệm thu trên PC: ảnh chụp không xác định được DOM hoặc hành vi preview, nên adapter chỉ gửi khi xác minh đúng nhóm, ảnh/nội dung và nút gửi. CI mô phỏng không gửi thật. 
+
 ## V5.83 – EREPORT gọn và ROSTER cá nhân
 - ĐIỀN DẤU có thêm ✓ TÍCH BOX: chỉ tích các ô checklist trống trong danh sách hợp lệ, xác nhận đã kiểm tra thực tế, giữ nguyên N/A/NIL và nội dung khác; lưu local, hiển thị và xuất PDF theo cơ chế dấu tích hiện có. Không tự tích ô lựa chọn loại trừ nhau.
 - Sau TẢI ROSTER, mặc định lọc phần đầu mã tài khoản (ví dụ KIENNT), so khớp chính xác không phân biệt hoa/thường với LD/COR/LS. Nếu thiếu mã tài khoản, thông báo và hiển thị toàn bộ. SHOW THÊM hiển thị toàn bộ; CHUYẾN CỦA TÔI thu gọn, giữ chuyến đang chọn để không gián đoạn. Không đổi ROSTER gốc hoặc quyền; dữ liệu đầy đủ vẫn lưu offline.

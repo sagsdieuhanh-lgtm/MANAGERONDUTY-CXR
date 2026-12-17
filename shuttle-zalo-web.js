@@ -11,7 +11,7 @@
  if(typeof module==='object'&&module.exports){module.exports={tomorrow,caption,config,confirmations,fingerprint,observe};return}
  const $=id=>document.getElementById(id),KEY='sags-shuttle-auto-zalo-admin-v584';
  let busy=false,watch=null,owner='',lastStatus='',lastConfig='',timer=null;
- const ctx=()=>typeof me!=='undefined'&&me?.id&&typeof sb!=='undefined'&&sb&&typeof unit!=='undefined'&&['ADMIN','DH'].includes(unit)&&typeof managerReportPermissions!=='undefined'&&managerReportPermissions?.includes('shuttle')?{id:me.id,admin:unit==='ADMIN'}:null;
+ const ctx=()=>typeof me!=='undefined'&&me?.id&&typeof sb!=='undefined'&&sb&&typeof unit!=='undefined'&&['ADMIN','DH'].includes(unit)&&(unit==='ADMIN'||typeof managerReportPermissions!=='undefined'&&managerReportPermissions?.includes('shuttle'))?{id:me.id,admin:unit==='ADMIN'}:null;
  const read=()=>{try{return config(JSON.parse(localStorage.getItem(KEY)||'null'))||{...DEFAULT}}catch{return {...DEFAULT}}};
  const status=s=>{lastStatus=s;const n=$('shuttleZaloStatus');if(n)n.textContent=s};
  function bridge(op,payload,timeout=5000){return new Promise((resolve,reject)=>{const id=crypto.randomUUID(),origin=location.origin;let timer;function end(){clearTimeout(timer);root.removeEventListener('message',receive)}function receive(e){if(e.source===root&&e.origin===origin&&e.data?.channel==='SAGS-ZALO-WEB-RESPONSE'&&e.data.id===id){end();const r=e.data.response;r?.ok?resolve(r):reject(Error(r?.error||'Tiện ích chưa sẵn sàng'))}}root.addEventListener('message',receive);timer=setTimeout(()=>{end();reject(Error('Không nhận được phản hồi tiện ích Zalo Web'))},timeout);root.postMessage({channel:'SAGS-ZALO-WEB-REQUEST',id,op,payload},origin)})}
