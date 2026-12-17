@@ -439,7 +439,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  function same(t,uid,d){return formsActive()&&t===serial&&authorized()&&ctx().userId===uid&&day===d}
  async function loadCachedFlights(auto=false){const c=guard(),d=day,t=++serial;const cached=await localRecord(localKey('flights',c.userId,d));if(!same(t,c.userId,d))return;flights=(cached?.flights||[]).filter(f=>f&&f.id!=null&&(f.roster_only===true||f.manual===true||f.id===flightId)).map(f=>({...f,id:String(f.id)}));const local=await localHistory(c.userId);if(!same(t,c.userId,d))return;for(const [k,v] of local){if(k[2]!==d||!['docs','working'].includes(k[0]))continue;const snapshot=k[0]==='working'?v?.flight:(Array.isArray(v)?v.find(x=>x.payload?.flight)?.payload?.flight:null);if(snapshot&&String(snapshot.id)===String(k[3])&&!flights.some(f=>f.id===String(k[3])))flights.push({...snapshot,id:String(k[3])})}flightId=flights.some(f=>f.id===flightId)?flightId:'';if(flightId)flightSource=flights.find(f=>f.id===flightId)?.manual?'manual':'roster';await loadDocs();if(!formsActive()||ctx()?.userId!==c.userId||day!==d)return;if(flightId&&!rosterPending&&await openHandView(c.userId,day,flightId)){expanded=true;resumePending=null;}else if(flightId&&!docId&&!rosterPending){const selected=resumePending&&docs.filter(x=>x.document_id===resumePending.docId).sort((a,b)=>b.revision-a.revision)[0];if(selected)applyDoc(selected);else openLatestOrNew();const newId=!docs.length?docId:'';await restoreLocalDraft();fillDraftRoutes();await prefillAccountName('',!(newId&&docId===newId));await ensureBbbtSerial();if(newId&&docId===newId){queueLocalDraft();await draftWrites}if(resumePending){expanded=true;resumePending=null;await rememberSession()}}else resumePending=null;if((!cached||cached.source!=='roster')&&!flightId&&auto&&!standalone){await loadFlights();return}render();const count=flights.filter(f=>f.roster_only===true).length;msg(cached?'ROSTER trên máy · '+count+' chuyến · tải lúc '+new Date(cached.at).toLocaleString('vi-VN'):'Chưa có ROSTER trên máy. Tải ROSTER khi có Internet hoặc bấm TẠO BIỂU MẪU THỦ CÔNG.',!cached||!count);if(cached&&!standalone)void autoPrepareOffline(c,d)}
  let offlinePreparing=null;
- const offlineCache='sags-manager-ereport-offline-v5760';
+ const offlineCache='sags-manager-ereport-offline-v5770';
  const offlinePage=()=>new URL('ereport-offline/index.html',document.baseURI);
  function offlineStatus(s){for(const n of document.querySelectorAll('.er389-ready'))n.textContent=s}
  async function waitOfflineWorker(reg){const worker=reg.installing||reg.waiting||reg.active;if(!worker)throw Error('Chưa cài được ứng dụng offline.');if(worker.state==='activated')return;await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{worker.removeEventListener('statechange',done);reject(Error('Tải tài nguyên offline chưa hoàn tất.'))},120000);function done(){if(!['activated','redundant'].includes(worker.state))return;clearTimeout(timeout);worker.removeEventListener('statechange',done);worker.state==='activated'?resolve():reject(Error('Không tải đủ tài nguyên offline.'))}worker.addEventListener('statechange',done);done()})}
@@ -447,10 +447,10 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
   if(standalone||!navigator.serviceWorker||!root.caches)throw Error('Trình duyệt không hỗ trợ cài ứng dụng offline.');
   if(offlinePreparing)return offlinePreparing;
   offlinePreparing=(async()=>{offlineStatus('Đang tải tài nguyên offline…');const scope=new URL('ereport-offline/',document.baseURI).href,script=new URL('ereport-offline/sw.js',document.baseURI);
-   const cachedShell=await caches.open(offlineCache),existing=await navigator.serviceWorker.getRegistration(scope),existingMain=await navigator.serviceWorker.getRegistration(new URL('./',document.baseURI).href);const pins=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.76','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];if(existing?.active?.state==='activated'&&existingMain?.active?.state==='activated'&&(await Promise.all(pins.map(p=>cachedShell.match(new URL(p,document.baseURI).href)))).every(Boolean)){offlineStatus('✓ TÀI NGUYÊN SẴN SÀNG OFFLINE');return true}const reg=await navigator.serviceWorker.register(script,{scope,updateViaCache:'none'}),cache=cachedShell;
+   const cachedShell=await caches.open(offlineCache),existing=await navigator.serviceWorker.getRegistration(scope),existingMain=await navigator.serviceWorker.getRegistration(new URL('./',document.baseURI).href);const pins=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.77','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];if(existing?.active?.state==='activated'&&existingMain?.active?.state==='activated'&&(await Promise.all(pins.map(p=>cachedShell.match(new URL(p,document.baseURI).href)))).every(Boolean)){offlineStatus('✓ TÀI NGUYÊN SẴN SÀNG OFFLINE');return true}const reg=await navigator.serviceWorker.register(script,{scope,updateViaCache:'none'}),cache=cachedShell;
    if(!await cache.match(offlinePage().href)&&!reg.installing&&!reg.waiting)await reg.update();
    await waitOfflineWorker(reg);
-   const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.76','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];
+   const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.77','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];
    if(!(await Promise.all(paths.map(p=>cache.match(new URL(p,document.baseURI).href)))).every(Boolean))throw Error('Chưa tải đủ tài nguyên offline.');
    // Root registration allows the usual Manager URL to fall back to the separately scoped offline app.
    const main=await navigator.serviceWorker.register(new URL('manager-offline-sw.js',document.baseURI),{scope:new URL('./',document.baseURI).href,updateViaCache:'none'});await waitOfflineWorker(main);
@@ -659,7 +659,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  async function toggleBbbt(){if(!flightId||!docId||busy)return;const c=guard(),d=day,id=flightId;if(formId!=='bbbt'){const previous={owner:c.userId,day:d,flightId:id,formId,docId,rev,fields:{...fields},dirty,completedAt,exportedAt,docs:docs.slice(),scroll:document.querySelector('.er389-editor')?.scrollTop||0};if(dirty){queueLocalDraft();await draftWrites;const w=await localRecord(localKey('working',c.userId,d,id,formId));if(w?.document_id!==docId||w?.revision!==rev||JSON.stringify(w.fields)!==JSON.stringify(fields))throw Error('Chưa tự lưu được biểu mẫu; chưa chuyển sang BBBT.')}await switchFormOrFlight(id,'bbbt',{direct:true,quick:true,returnTo:previous});return}const p=fieldReturn;if(!p||p.owner!==c.userId||p.day!==d||p.flightId!==id)return;if(dirty){queueLocalDraft();await draftWrites;const w=await localRecord(localKey('working',c.userId,d,id,formId));if(w?.document_id!==docId||w?.revision!==rev||JSON.stringify(w.fields)!==JSON.stringify(fields))throw Error('Chưa tự lưu được BBBT; chưa quay lại.')}formId=p.formId;docId=p.docId;rev=p.rev;fields={...p.fields};dirty=p.dirty;completedAt=p.completedAt;exportedAt=p.exportedAt;docs=p.docs;fieldReturn=null;expanded=true;quickOpen=false;await rememberSession();render();const editor=document.querySelector('.er389-editor');if(editor)editor.scrollTop=p.scroll}
  async function openDoc(id,revision){const d=docs.find(x=>x.document_id===id&&x.revision===revision);if(busy||!d||!discard())return;busy=true;try{await flushDraft();applyDoc(d);if(formId==='bbbt'&&d.payload?.status!=='COMPLETED'&&d.revision===Math.max(...docs.filter(x=>x.document_id===id).map(x=>x.revision)))await prefillAccountName('',true);await rememberSession();render()}finally{busy=false}}
  async function save(options={}){const c=guard();await assertHandUnlocked(c.userId,day,flightId);activePopup?.capture();if(Object.keys(quickRaw).length)throw Error('Còn PCS/KG nhập dở; đã tự lưu trên máy. Hoàn tất hoặc bỏ phần nhập dở trước khi tạo phiên bản.');if(!flightId||!form())throw Error('Chọn chuyến và biểu mẫu.');if(formId==='bbbt'&&!fields.bbbtSerial)throw Error('Chưa có SERI BBBT. Bấm CẤP SERI BBBT trước khi lưu.');if(!docId)throw Error('Tạo hồ sơ trước khi lưu.');if(!dirty&&rev>0&&!options.complete&&!options.exported)return msg('Không có thay đổi.');const id=docId,d=day,f=flightId,k=formId,r=rev;busy=true;try{msg('Đang lưu biểu mẫu trên máy…');const record={document_id:id,flight_id:f,service_date:d,form_code:k,revision:r+1,payload:{schema:'sags-ereport-draft-v1',status:options.complete||completedAt?'COMPLETED':'DRAFT',completed_at:options.complete?new Date().toISOString():completedAt,exported_at:options.exported?new Date().toISOString():exportedAt,flight:flightSnapshot(),fields:{...fields},...(options.formCheck?{form_check:options.formCheck}:{})},created_by:c.userId,created_at:new Date().toISOString()};await draftWrites;await appendRevision(localKey('docs',c.userId,d,f,k),record,r,localKey('working',c.userId,d,f,k));guard();if(day!==d||flightId!==f||formId!==k||docId!==id)return;rev++;completedAt=record.payload.completed_at;exportedAt=record.payload.exported_at;dirty=false;pendingDraft=null;saveState={key:draftIdentity(),phase:'saved',at:record.created_at};await rememberSession();await loadDocs();lastArchive={uid:c.userId,d,f,k,r:rev};if(!options.deferRender)render();else{updateEditorStatus();showSaveState()}msg(completedAt?'Đã lưu biểu mẫu hoàn tất trên máy · lần '+rev:'Đã lưu bản nháp trên máy · lần '+rev);}finally{busy=false}}
- async function templateSource(path){const url=new URL(path,document.baseURI).href;if(standalone||!root.caches||url.startsWith('data:'))return {url};try{const cache=await caches.open('sags-manager-ereport-offline-v5760');const response=await cache.match(url);if(response){const local=URL.createObjectURL(await response.blob());return {url:local,release:()=>URL.revokeObjectURL(local)}}}catch{}return {url}}
+ async function templateSource(path){const url=new URL(path,document.baseURI).href;if(standalone||!root.caches||url.startsWith('data:'))return {url};try{const cache=await caches.open('sags-manager-ereport-offline-v5770');const response=await cache.match(url);if(response){const local=URL.createObjectURL(await response.blob());return {url:local,release:()=>URL.revokeObjectURL(local)}}}catch{}return {url}}
  function setTemplateImage(img,path){return templateSource(path).then(source=>new Promise((resolve,reject)=>{img.addEventListener('load',()=>{source.release?.();resolve(img)},{once:true});img.addEventListener('error',()=>{source.release?.();reject(Error('Không đọc được ảnh biểu mẫu.'))},{once:true});img.src=source.url}))}
  function signatureValue(v){return typeof v==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<400000}
  const BBBT_PHOTOS=["bbbtPhoto1","bbbtPhoto2","bbbtPhoto3","bbbtPhoto4","bbbtPhoto5","bbbtPhoto6","bbbtPhoto7","bbbtPhoto8","bbbtPhoto9","bbbtPhoto10","bbbtPhoto11","bbbtPhoto12"];
@@ -1211,6 +1211,139 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  async function currentArchive(uid,d,f,k,r){const records=await handFlightRecords(uid,d,f,k),data={schema:BACKUP_SCHEMA,owner_uid:uid,exported_at:new Date().toISOString(),reason:'EREPORT_FORM_REVISION',records};validateLocalBackup(data,uid);return new File([JSON.stringify(data)],handName(d,f,k,r),{type:'application/json'})}
  let lastArchive=null;
  async function archiveShare(useLast=false){const c=guard();await flushDraft();const last=useLast&&lastArchive?.uid===c.userId?lastArchive:null;if(useLast&&!last)throw Error('Chưa có hồ sơ để lưu trữ.');const file=last?await currentArchive(c.userId,last.d,last.f,last.k,last.r):await currentArchive(c.userId,day,flightId,formId,rev);const dlg=el('dialog',null,'er371-dialog er545-handover');document.body.append(dlg);dlg.append(el('h3','LƯU TRỮ DỮ LIỆU'),el('p',file.name),el('p','Chọn Zalo → Cloud của tôi / My Documents, xác nhận gửi. Chỉ chia sẻ dữ liệu nghiệp vụ khi được công ty cho phép.'));const status=el('p','');dlg.append(status);button('TẢI JSON',()=>{archiveDownload(file);status.textContent='Đã yêu cầu tải JSON. Kiểm tra thư mục tải xuống.'},dlg);const share=button('CHIA SẺ FILE',async()=>{try{if(!navigator.share||!navigator.canShare?.({files:[file]}))throw Error('Thiết bị không hỗ trợ chia sẻ file; tải JSON rồi gửi qua Zalo.');await navigator.share({files:[file]});status.textContent='Đã chuyển qua chia sẻ. Kiểm tra Zalo để xác nhận file đã gửi.'}catch(e){status.textContent=e.message}},dlg);share.disabled=!navigator.share||!navigator.canShare?.({files:[file]});button('DỌN DỮ LIỆU BIỂU MẪU',()=>{dlg.close();return openCleanup()},dlg).classList.add('er560-archive-cleanup');button('Đóng',()=>dlg.close(),dlg);dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal()}
+ const ONLINE_SYNC_LIMIT=16*1024*1024;
+ const syncBaseKey=(uid,d,f,k)=>localKey('online-sync-base',uid,d,f,k);
+ function sameSyncBase(current,base){
+  return !!current&&!!base&&current.document_id===base.document_id&&current.at===base.at;
+ }
+ async function onlineSyncRPC(c,action,device,packet=null,payload=null){
+  if(ctx()?.userId!==c.userId)throw Error('Phiên đã thay đổi.');
+  const result=await c.db.rpc('manager_ereport_online_sync',{p_action:action,p_device:device,p_packet:packet,p_payload:payload});
+  if(result.error)throw Error(result.error.message);
+  if(ctx()?.userId!==c.userId)throw Error('Phiên đã thay đổi.');
+  return result.data;
+ }
+ async function onlineSyncSend(c,device){
+  await flushDraft(true);
+  const key=[day,flightId,formId],id=docId;
+  await assertHandUnlocked(c.userId,day,flightId);
+  await queueLocalDraft(true);
+  await flushDraft();
+  if(pendingDraft||id!==docId||draftIdentity()!==localKey('working',c.userId,...key))throw Error('Hồ sơ đã thay đổi. Mở lại đồng bộ.');
+  const [d,f,k]=key,snapshot=await localRecord(draftIdentity());
+  const backup={schema:BACKUP_SCHEMA,owner_uid:c.userId,exported_at:new Date().toISOString(),records:[[['working',c.userId,d,f,k],snapshot]]};
+  validateLocalBackup(backup,c.userId);
+  const payload=JSON.stringify(backup);
+  if(new Blob([payload]).size>ONLINE_SYNC_LIMIT)throw Error('Bản nháp vượt giới hạn 16 MB.');
+  await onlineSyncRPC(c,'SEND',device,crypto.randomUUID(),payload);
+  await localRecord(syncBaseKey(c.userId,d,f,k),{document_id:snapshot.document_id,at:snapshot.at});
+ }
+ async function onlineSyncStore(c,result){
+  if(!handUuid(result?.id)||typeof result.payload!=='string'||new Blob([result.payload]).size>ONLINE_SYNC_LIMIT)throw Error('Gói đồng bộ không hợp lệ.');
+  const records=validateLocalBackup(JSON.parse(result.payload),c.userId);
+  if(records.length!==1)throw Error('Gói đồng bộ phải có một bản nháp.');
+  const [key,incoming]=records[0],[kind,uid,d,f,k]=JSON.parse(key);
+  if(kind!=='working'||!incoming.flight||!handUuid(incoming.document_id))throw Error('Thiếu bản nháp hoặc thông tin chuyến.');
+  await draftWrites;
+  if(ctx()?.userId!==uid)throw Error('Phiên đã thay đổi.');
+  const baseKey=syncBaseKey(uid,d,f,k),receipt=localKey('online-sync-received',uid,d,f,k);
+  const db=await localDB();
+  try{return await new Promise((ok,no)=>{
+   const tx=db.transaction('records','readwrite'),store=tx.objectStore('records');
+   const keys=[key,baseKey,localKey('docs',uid,d,f,k),handLock(uid,d,f),purgeDocKey(uid,incoming.document_id),receipt];
+   const values=[];let left=keys.length,failure,session;
+   const abort=m=>{failure=Error(m);tx.abort()};
+   const apply=()=>{
+    const [current,base,history,lock,purged,received]=values;
+    if(lock||purged)return abort('Hồ sơ đang khóa giao ca hoặc đã được dọn khỏi máy này.');
+    if(received?.id===result.id){session=received.session;return}
+    if(current&&!sameSyncBase(current,base)||!current&&history?.length)return abort('Máy này đã có dữ liệu chưa đồng bộ cho cùng biểu mẫu. Bản nháp trên máy vẫn được giữ.');
+    const document_id=current?.document_id||incoming.document_id;
+    const revision=current?.revision??0;
+    const at=new Date().toISOString();
+    session={day:d,flightId:f,formId:k,docId:document_id,revision,at};
+    store.put({...incoming,document_id,revision,at,exported_at:null},key);
+    store.put({document_id,at},baseKey);
+    store.put({id:result.id,session},receipt);
+    store.put(session,sessionKey(uid));
+    lanMark(store,key);
+   };
+   keys.forEach((name,i)=>{const q=store.get(name);q.onsuccess=()=>{values[i]=q.result;if(--left===0)apply()}});
+   tx.oncomplete=()=>ok(session);
+   tx.onabort=tx.onerror=()=>no(failure||tx.error||Error('Chưa nhận được bản nháp.'));
+  })}finally{db.close()}
+ }
+ function onlineSyncContext(){
+  const c=guard();
+  if(standalone||!c.db||navigator.onLine===false)throw Error('Mở MANAGER trực tuyến để đồng bộ.');
+  const deviceKey='sags-ereport-online-device';
+  let device=localStorage.getItem(deviceKey);
+  if(!handUuid(device)){device=crypto.randomUUID();localStorage.setItem(deviceKey,device)}
+  return {c,device};
+ }
+ function completeOptions(){
+  if(!Object.values(fields).some(v=>v!==''&&v!=null))throw Error('Chưa có nội dung biểu mẫu.');
+  const dlg=el('dialog',null,'er371-dialog');
+  dlg.setAttribute('aria-label','Hoàn tất biểu mẫu');
+  const status=el('p','');
+  status.setAttribute('role','status');
+  dlg.append(el('h3','HOÀN TẤT BIỂU MẪU'),status);
+  const actions=row(dlg);
+  button('HOÀN TẤT OFFLINE',async()=>{
+   dlg.close();await save({complete:true});
+  },actions);
+  const online=button('HOÀN TẤT ONLINE (ĐỒNG BỘ PC)',async()=>{
+   const {c,device}=onlineSyncContext();
+   for(const b of actions.querySelectorAll('button'))b.disabled=true;
+   status.textContent='Đang hoàn tất và gửi…';
+   try{
+    if(!completedAt)await save({complete:true,deferRender:true});
+    busy=true;
+    try{await onlineSyncSend(c,device)}
+    catch(e){throw Error('Đã hoàn tất trên máy. Chưa gửi được: '+e.message)}
+    status.textContent='Đã gửi. Trên thiết bị kia, bấm NHẬN ĐỒNG BỘ trong 5 phút.';
+    online.hidden=true;
+   }catch(e){status.textContent=e.message}
+   finally{busy=false;for(const b of actions.querySelectorAll('button'))b.disabled=false}
+  },actions);
+  online.disabled=standalone||navigator.onLine===false;
+  button('Đóng',()=>dlg.close(),actions);
+  dlg.addEventListener('cancel',event=>{if(busy)event.preventDefault()});
+  dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+  document.body.append(dlg);dlg.showModal();
+ }
+ function openOnlineSync(){
+  const {c,device}=onlineSyncContext();
+  const dlg=el('dialog',null,'er371-dialog');
+  dlg.setAttribute('aria-label','Nhận đồng bộ');
+  const status=el('p','Mở E-REPORT cùng tài khoản trên thiết bị kia.');
+  status.setAttribute('role','status');
+  dlg.append(el('h3','NHẬN ĐỒNG BỘ'),status);
+  const options=row(dlg);
+  let sending=false;
+  const run=async work=>{
+   sending=true;busy=true;
+   for(const b of options.querySelectorAll('button'))b.disabled=true;
+   try{await work()}catch(e){status.textContent=e.message}
+   finally{busy=false;sending=false;if(dlg.open){for(const b of options.querySelectorAll('button'))b.disabled=false}}
+  };
+  button('NHẬN BẢN NHÁP',()=>run(async()=>{
+   await flushDraft();
+   const packet=await onlineSyncRPC(c,'GET',device);
+   if(!packet){status.textContent='Chưa có bản nháp từ thiết bị khác, hoặc gói đã hết hạn.';return}
+   const session=await onlineSyncStore(c,packet);
+   try{await onlineSyncRPC(c,'ACK',device,packet.id)}catch{}
+   if(ctx()?.userId!==c.userId)throw Error('Phiên đã thay đổi.');
+   day=session.day;flightId='';resetDoc();flightId=session.flightId;formId=session.formId;
+   resumePending={docId:session.docId};mode='forms';expanded=true;
+   await loadCachedFlights(false);
+   dlg.close();msg('Đã nhận bản nháp và lưu trên máy.');
+  }),options);
+  button('Đóng',()=>dlg.close(),options);
+  dlg.addEventListener('cancel',event=>{if(sending)event.preventDefault()});
+  dlg.addEventListener('close',()=>dlg.remove(),{once:true});
+  document.body.append(dlg);dlg.showModal();
+ }
  const handScripts=new Map();
  function handScript(name,check){if(check())return Promise.resolve();if(handScripts.has(name))return handScripts.get(name);const p=new Promise((ok,no)=>{const t=document.createElement('script');t.src=new URL(name,document.baseURI).href;t.onload=()=>check()?ok():no(Error('Không nạp được thư viện QR'));t.onerror=()=>no(Error('Không tải được thư viện QR. Dùng mã giao ca thủ công.'));document.head.append(t)});handScripts.set(name,p);p.catch(()=>handScripts.delete(name));return p}
  async function handQR(host,id){try{await handScript('vendor/ereport-qrcode.js',()=>typeof root.qrcode==='function');const qr=root.qrcode(0,'M');qr.addData('SAGS-EREPORT:'+id);qr.make();const n=qr.getModuleCount(),cv=el('canvas');cv.width=cv.height=(n+8)*6;const x=cv.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,cv.width,cv.height);x.fillStyle='#102738';for(let y=0;y<n;y++)for(let z=0;z<n;z++)if(qr.isDark(y,z))x.fillRect((z+4)*6,(y+4)*6,6,6);cv.className='er545-qr';cv.setAttribute('aria-label','Mã QR giao ca');host.replaceChildren(cv)}catch(e){host.replaceChildren(el('p',e.message))}}
@@ -1300,7 +1433,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  const setDay=async(next)=>{if(busy||!validDay(next)||!discard()){d.value=day;return}await flushDraft();await localRecord(sessionKey(owner),null);day=next;flightId='';flights=[];docs=[];resetDoc();render();try{await loadCachedFlights(true)}catch(e){msg(e.message,true)}};
  d.onchange=()=>setDay(d.value).catch(e=>{d.value=day;msg(e.message,true)});
  button('HÔM NAY',()=>setDay(localDay()),bar);button('NGÀY MAI',()=>{const t=new Date(localDay()+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+1);return setDay(t.toISOString().slice(0,10))},bar);
- button(standalone?'ROSTER ĐÃ TẢI':'TẢI ROSTER',async()=>{if(discard()){await flushDraft();if(busy)return;await localRecord(sessionKey(owner),null);resetDoc();flightId='';docs=[];flightSource='roster';await loadFlights();if(!standalone&&await localRecord(localKey('flights',owner,day)))await autoPrepareOffline(guard(),day)}},bar).classList.add('er409-download');if(standalone)button('KẾT NỐI MANAGER',async()=>{if(navigator.onLine===false)throw Error('Chưa có Internet. Vẫn có thể làm biểu mẫu trên máy.');if(!discard())return;await flushDraft();location.assign(new URL('index.html',document.baseURI).href)},bar);if(!standalone){if(!flightId||rosterPending){actionIcon(button('NHẬN BIỂU MẪU',handScanner,bar),'scan').classList.add('er545-receive');}}const lastShare=button('LƯU TRỮ DỮ LIỆU',()=>archiveShare(true),bar);lastShare.id='er545LastArchive';lastShare.hidden=lastArchive?.uid!==guard().userId||!!flightId;const ready=el('small','Đang kiểm tra tài nguyên offline…','er389-ready');bar.append(ready);if(root.caches)caches.open('sags-manager-ereport-offline-v5760').then(async c=>{const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.76','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];const assets=(await Promise.all(paths.map(p=>c.match(new URL(p,document.baseURI).href)))).every(Boolean),profile=await localRecord(localKey('offline-profile')),cached=await localRecord(localKey('flights',owner,day));ready.textContent=assets&&profile?.userId===owner&&profile.canEreport&&cached?'✓ SẴN SÀNG OFFLINE · dữ liệu trên máy':assets?'Dữ liệu lưu trên máy · đang chuẩn bị quyền mở lại offline':'Chưa tải đủ tài nguyên offline';}).catch(()=>{ready.textContent='Không kiểm tra được tài nguyên offline'});
+ button(standalone?'ROSTER ĐÃ TẢI':'TẢI ROSTER',async()=>{if(discard()){await flushDraft();if(busy)return;await localRecord(sessionKey(owner),null);resetDoc();flightId='';docs=[];flightSource='roster';await loadFlights();if(!standalone&&await localRecord(localKey('flights',owner,day)))await autoPrepareOffline(guard(),day)}},bar).classList.add('er409-download');if(standalone)button('KẾT NỐI MANAGER',async()=>{if(navigator.onLine===false)throw Error('Chưa có Internet. Vẫn có thể làm biểu mẫu trên máy.');if(!discard())return;await flushDraft();location.assign(new URL('index.html',document.baseURI).href)},bar);if(!standalone){if(!flightId||rosterPending||!expanded)button('NHẬN ĐỒNG BỘ',openOnlineSync,bar);if(!flightId||rosterPending){actionIcon(button('NHẬN BIỂU MẪU',handScanner,bar),'scan').classList.add('er545-receive');}}const lastShare=button('LƯU TRỮ DỮ LIỆU',()=>archiveShare(true),bar);lastShare.id='er545LastArchive';lastShare.hidden=lastArchive?.uid!==guard().userId||!!flightId;const ready=el('small','Đang kiểm tra tài nguyên offline…','er389-ready');bar.append(ready);if(root.caches)caches.open('sags-manager-ereport-offline-v5770').then(async c=>{const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.77','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];const assets=(await Promise.all(paths.map(p=>c.match(new URL(p,document.baseURI).href)))).every(Boolean),profile=await localRecord(localKey('offline-profile')),cached=await localRecord(localKey('flights',owner,day));ready.textContent=assets&&profile?.userId===owner&&profile.canEreport&&cached?'✓ SẴN SÀNG OFFLINE · dữ liệu trên máy':assets?'Dữ liệu lưu trên máy · đang chuẩn bị quyền mở lại offline':'Chưa tải đủ tài nguyên offline';}).catch(()=>{ready.textContent='Không kiểm tra được tài nguyên offline'});
  const durability=el('small','','er500-durability');durability.id='er500Durability';durability.textContent=storageDurable===true?'Bộ nhớ được bảo vệ chống tự dọn dẹp. Vẫn cần sao lưu JSON.':'Nên xuất JSON định kỳ để phòng mất dữ liệu thiết bị.';const storageTools=el('details',null,'er540-storage-tools');storageTools.append(el('summary','Bộ nhớ & sao lưu'),durability);const rangeInfo=el('small','Đang kiểm tra dải SERI…');rangeInfo.id='er566RangeInfo';storageTools.append(rangeInfo);button('DỌN DỮ LIỆU BIỂU MẪU',openCleanup,storageTools);if(!standalone)button('CHO PHÉP MỞ LẠI OFFLINE',async()=>{offlineConsentDenied='';await autoPrepareOffline(guard(),day)},storageTools);void localRecord(bbbtRangeKey).then(p=>{rangeInfo.textContent=bbbtRangeLabel(p)}).catch(e=>{rangeInfo.textContent=e.message});if(!standalone)button('CẤP DẢI SERI CHO MÁY',async()=>{rangeInfo.textContent=bbbtRangeLabel(await requestBbbtRange(guard(),true)||await localRecord(bbbtRangeKey))},storageTools);actionIcon(button('Bảo vệ bộ nhớ',requestDurability,storageTools),'settings').classList.add('er500-storage');bar.append(storageTools);const flightBlock=el('section',null,'er386-flight-block');host.append(flightBlock);
  const title=el('h3','CHỌN CHUYẾN BAY');flightBlock.append(title);
  const search=field(flightBlock,'Tìm chuyến bay',input('search',''));search.placeholder='Số hiệu, đăng bạ, chặng, bãi';search.id='er386FlightSearch';
@@ -1320,7 +1453,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  const editor=el('section',null,'er389-editor'+(expanded?' er389-fullscreen':''));editor.dataset.viewKey=editorViewKey();host.append(editor);host=editor;if(handViewing()){void handEditorGate(editor,guard().userId,day,flightId);return}
  const info=el('div',null,'er386-current');if(formId==='bbbt'){if(fields.bbbtSerial)info.append(el('strong','SERI: '+fields.bbbtSerial,'er399-serial'));else button('CẤP SERI BBBT',async()=>{await ensureBbbtSerial(true);render()},info);}info.append(el('strong',form()?.code||''),el('span',labelFlight(selected||{})),el('small',(completedAt?'✓ ĐÃ HOÀN TẤT':'BẢN NHÁP')+(rev?' · Lần '+rev:'')+(exportedAt?' · ĐÃ XUẤT PDF':'')+(dirty?' · TỰ LƯU':'')));host.append(info);void localRecord(localKey('handover-fds-review',guard().userId,docId)).then(x=>{if(x&&info.isConnected)info.append(el('small','GIAO CA · FDS: '+x.note))}).catch(()=>{});renderRosterPlan(host,selected);if(viewState?.rosterOpen){const ref=host.querySelector('.er526-roster-ref');if(ref)ref.open=true}const savingLine=el('div',null,'er500-save-line');const saveLabel=el('span');saveLabel.id='er500SaveStatus';saveLabel.setAttribute('role','status');savingLine.append(saveLabel);button('Thử lưu lại',()=>flushDraft(true),savingLine).classList.add('er500-retry');host.append(savingLine);showSaveState();const morePanel=el('dialog',null,'er371-dialog er518-more er548-sheet');morePanel.id='er518More';morePanel.setAttribute('aria-label','Công cụ bổ sung');moreOpen=false;const menuHead=el('div',null,'er548-sheet-head');menuHead.append(el('h3','CÔNG CỤ BỔ SUNG'));morePanel.append(menuHead);const closeMore=()=>{moreOpen=false;if(morePanel.open)morePanel.close();moreButton.setAttribute('aria-expanded','false')};button('Đóng',closeMore,menuHead).setAttribute('aria-label','Đóng công cụ bổ sung');const moreActions=row(morePanel);moreActions.classList.add('er518-actions');void fdsSettings(morePanel).catch(e=>msg('Không mở được cài đặt FDS: '+e.message,true));const status=$('er371Msg');if(status){status.classList.add('er389-editor-status');host.append(status)}
  const toolbar=row(host);toolbar.classList.add('er389-toolbar','er399-field-tools','er518-toolbar','er545-tools','er553-tools','er554-tools');let direct=null;if(formId!=='bbbt'||fieldReturn){direct=actionIcon(button(formId==='bbbt'?'VỀ MẪU':'BBBT',toggleBbbt,toolbar),'bbbt');direct.classList.add('er399-bbbt-direct');direct.setAttribute('aria-label',formId==='bbbt'?'Quay lại biểu mẫu trước':'Mở BBBT trên chuyến hiện tại')}const qb=button('⚡ NHẬP NHANH',()=>{if(!legacyChecklist())openQuick()},toolbar);qb.classList.add('er386-primary');qb.textContent='NHẬP NHANH';actionIcon(qb,'quick');qb.setAttribute('aria-label','⚡ NHẬP NHANH');const calcButton=button('',()=>openMiniCalculator(editor),toolbar);calcButton.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="2.5" width="14" height="19" rx="2"/><rect x="8" y="6" width="8" height="3" rx=".5"/><path d="M8 13h1m3 0h1m3 0h.1M8 16h1m3 0h1m3 0h.1M8 19h1m3 0h1m3 0h.1"/></svg><span>Máy tính</span>';calcButton.classList.add('er397-calc-button','er-action-icon');calcButton.dataset.erAction='calc';calcButton.setAttribute('aria-label','Mở máy tính bỏ túi');calcButton.title='Máy tính bỏ túi';actionIcon(button('CHỮ KÍ',legacyTemplateMenu,toolbar),'signature').classList.add('er516-profile-btn');if(direct)toolbar.append(direct);button('DỌN DỮ LIỆU BIỂU MẪU',()=>{closeMore();return openCleanup()},moreActions).classList.add('er560-duplicate-cleanup');
- const storagePanel=el('dialog',null,'er371-dialog er548-sheet er553-storage');storagePanel.id='er553Storage';storagePanel.setAttribute('aria-label','Lưu trữ biểu mẫu');const storageHead=el('div',null,'er548-sheet-head');storageHead.append(el('h3','LƯU TRỮ BIỂU MẪU'));storagePanel.append(storageHead);const closeStorage=()=>{if(storagePanel.open)storagePanel.close();storageButton.setAttribute('aria-expanded','false')};button('Đóng',closeStorage,storageHead).setAttribute('aria-label','Đóng lưu trữ');const storageActions=row(storagePanel);storageActions.classList.add('er518-actions');actionIcon(button('LƯU NHÁP',()=>{closeStorage();return save()},storageActions),'save');actionIcon(button('LƯU DỮ LIỆU',()=>{closeStorage();return archiveShare()},storageActions),'download').setAttribute('aria-label','LƯU TRỮ DỮ LIỆU');actionIcon(button('KHÔI PHỤC',()=>{closeStorage();return showRecovery()},storageActions),'history').setAttribute('aria-label','Điểm khôi phục');const storageButton=actionIcon(button('LƯU TRỮ',()=>{if(storagePanel.open){closeStorage();return}storagePanel.showModal();storageButton.setAttribute('aria-expanded','true')},toolbar),'save');storageButton.setAttribute('aria-controls',storagePanel.id);storageButton.setAttribute('aria-haspopup','dialog');storageButton.setAttribute('aria-expanded','false');storagePanel.addEventListener('close',()=>storageButton.setAttribute('aria-expanded','false'));storagePanel.addEventListener('click',e=>{if(e.target===storagePanel){const r=storagePanel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeStorage()}});host.append(storagePanel);const completeBar=el('div',null,'er548-complete');const completeButton=button('HOÀN TẤT',async()=>{if(!Object.values(fields).some(v=>v!==''&&v!=null))throw Error('Chưa có nội dung biểu mẫu.');if(confirm('Xác nhận hoàn tất biểu mẫu này? Vẫn được mở lại và sửa sau.'))await save({complete:true})},completeBar);completeButton.classList.add('er386-primary');const pdfButton=actionIcon(button('XUẤT PDF',checkedExport,toolbar),'pdf');const toggleFull=actionIcon(button(expanded?'THU NHỎ':'TOÀN MÀN',()=>{moreOpen=false;expanded=!expanded;render()},toolbar),expanded?'collapse':'expand');
+ const storagePanel=el('dialog',null,'er371-dialog er548-sheet er553-storage');storagePanel.id='er553Storage';storagePanel.setAttribute('aria-label','Lưu trữ biểu mẫu');const storageHead=el('div',null,'er548-sheet-head');storageHead.append(el('h3','LƯU TRỮ BIỂU MẪU'));storagePanel.append(storageHead);const closeStorage=()=>{if(storagePanel.open)storagePanel.close();storageButton.setAttribute('aria-expanded','false')};button('Đóng',closeStorage,storageHead).setAttribute('aria-label','Đóng lưu trữ');const storageActions=row(storagePanel);storageActions.classList.add('er518-actions');actionIcon(button('LƯU NHÁP',()=>{closeStorage();return save()},storageActions),'save');actionIcon(button('LƯU DỮ LIỆU',()=>{closeStorage();return archiveShare()},storageActions),'download').setAttribute('aria-label','LƯU TRỮ DỮ LIỆU');actionIcon(button('KHÔI PHỤC',()=>{closeStorage();return showRecovery()},storageActions),'history').setAttribute('aria-label','Điểm khôi phục');const storageButton=actionIcon(button('LƯU TRỮ',()=>{if(storagePanel.open){closeStorage();return}storagePanel.showModal();storageButton.setAttribute('aria-expanded','true')},toolbar),'save');storageButton.setAttribute('aria-controls',storagePanel.id);storageButton.setAttribute('aria-haspopup','dialog');storageButton.setAttribute('aria-expanded','false');storagePanel.addEventListener('close',()=>storageButton.setAttribute('aria-expanded','false'));storagePanel.addEventListener('click',e=>{if(e.target===storagePanel){const r=storagePanel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeStorage()}});host.append(storagePanel);const completeBar=el('div',null,'er548-complete');const completeButton=button('HOÀN TẤT',completeOptions,completeBar);completeButton.classList.add('er386-primary');const pdfButton=actionIcon(button('XUẤT PDF',checkedExport,toolbar),'pdf');const toggleFull=actionIcon(button(expanded?'THU NHỎ':'TOÀN MÀN',()=>{moreOpen=false;expanded=!expanded;render()},toolbar),expanded?'collapse':'expand');
  const moreButton=button('⋯ THÊM',()=>{if(morePanel.open){closeMore();return}moreOpen=true;morePanel.showModal();moreButton.setAttribute('aria-expanded','true')},toolbar);morePanel.addEventListener('close',()=>{moreOpen=false;moreButton.setAttribute('aria-expanded','false')});morePanel.addEventListener('click',e=>{if(e.target===morePanel){const r=morePanel.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMore()}});moreButton.textContent='THÊM';actionIcon(moreButton,'more');moreButton.setAttribute('aria-label','⋯ THÊM');moreButton.setAttribute('aria-controls',morePanel.id);moreButton.setAttribute('aria-expanded',String(moreOpen));const transferButton=actionIcon(button('CHUYỂN BIỂU MẪU',()=>handStart(),toolbar),'qr');transferButton.classList.add('er553-transfer');const receiveButton=actionIcon(button('NHẬN BIỂU MẪU',handScanner,toolbar),'scan');receiveButton.classList.add('er553-receive');if(standalone){for(const b of [transferButton,receiveButton]){b.disabled=true;b.title='Kết nối MANAGER trực tuyến để chuyển/nhận QR';}}moreButton.classList.add('er554-more');info.append(moreButton);host.append(morePanel);const versions=row(storagePanel);versions.classList.add('er386-actions','er401-revisions');
  const opts=docs.map(d=>[d.document_id+'|'+d.revision,'Lần '+d.revision+' · '+(d.payload?.completed_at?'HOÀN TẤT':'NHÁP')+(d.payload?.exported_at?' · PDF':'')+' · '+new Date(d.created_at).toLocaleString('vi-VN')+' · '+d.document_id.slice(0,8)]);
  const pick=field(versions,'Hồ sơ đã lưu',select([['','Chọn bản đã lưu'],...opts],docId+'|'+rev));pick.id='er371Revision';pick.onchange=()=>{if(busy){pick.value=docId+'|'+rev;return}const [id,r]=pick.value.split('|');if(id){closeStorage();void openDoc(id,+r).catch(e=>msg(e.message,true))}};
@@ -1457,7 +1590,8 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  syncTimeNext();
  }
  if(quickOpen){renderQuick();quick.showModal()}
- const paperTools=row(host);paperTools.classList.add('er386-paper-tools','er540-paper-tools');const view=paper(form(),fields,true);
+ const paperTools=row(host);paperTools.classList.add('er386-paper-tools','er540-paper-tools');
+ if(!standalone&&expanded)button('NHẬN ĐỒNG BỘ',openOnlineSync,paperTools);const view=paper(form(),fields,true);
  const bulkFields=[...defs.values()];
  if(bulkPlan(bulkFields,{},'na').length){
   const openBulk=()=>{
