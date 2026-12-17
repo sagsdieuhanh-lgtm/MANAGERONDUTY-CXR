@@ -1,0 +1,40 @@
+{
+  "manifest_version": 3,
+  "name": "SAGS AUTO ZALO · Xe giao ca",
+  "version": "1.1.0",
+  "description": "Gửi PNG xe giao ca ngày mai đến nhóm ADMIN cấu hình; dừng nếu không xác minh.",
+  "permissions": [
+    "storage"
+  ],
+  "host_permissions": [
+    "https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/*",
+    "https://chat.zalo.me/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
+  "action": {
+    "default_title": "SAGS AUTO ZALO",
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/*"
+      ],
+      "js": [
+        "bridge.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://chat.zalo.me/*"
+      ],
+      "js": [
+        "zalo.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}
