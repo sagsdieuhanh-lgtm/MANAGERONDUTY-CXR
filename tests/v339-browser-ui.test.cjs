@@ -248,6 +248,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        assert.equal(await radio.locator('#signature').count(),0);await radio.locator('#shift').selectOption('AM');await radio.locator('#submit').click();await radio.locator('#done[open]').waitFor();const submitted=await page.evaluate(()=>window.__radioQARequest);assert.equal(submitted.p_signature,null);assert.ok(submitted.p_photo.startsWith('data:image/jpeg;base64,'));assert.equal(submitted.p_code,'DH01');await radio.locator('#ack').click();
        await radio.locator('#traceTab').click();
        await radio.locator('#reportCode').selectOption('DH01');
+       await radio.locator('#reportRows .report-event').waitFor();
+       await radio.locator('.trace-filters summary').click();
        await radio.locator('#reportPerson').fill('Nguyễn');
        await radio.locator('#reportAction').selectOption('ISSUE');
        await radio.locator('#traceAll').check();
@@ -262,7 +264,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        const radioFrame=page.frames().find(f=>f.url().includes('/radio/index.html'));
        await radioFrame.waitForFunction(()=>window.__radioPrinted?.photos===true);
        assert.equal(await radioFrame.evaluate(()=>window.__radioPrinted.images),2);
-       assert.ok(await page.evaluate(()=>window.__radioFixtureCalls.some(x=>x[0]==='ilike'&&x[1]==='actor_name')));assert.ok(await radioFrame.evaluate(()=>typeof window.supabase==='undefined'),'Embedded radio must use parent authenticated client, not its own SDK');
+       assert.ok(await page.evaluate(()=>window.__radioFixtureCalls.some(x=>x[0]==='or'&&String(x[1]).includes('actor_name.ilike')&&String(x[1]).includes('returned_for_name.ilike'))));assert.ok(await radioFrame.evaluate(()=>typeof window.supabase==='undefined'),'Embedded radio must use parent authenticated client, not its own SDK');
        await page.evaluate(()=>{sb=window.__radioOldClient;delete window.__radioOldClient;});
        await context.unroute('**/vendor/supabase.js?**');
        await context.unroute('**/radio/sign-only.js?**');
