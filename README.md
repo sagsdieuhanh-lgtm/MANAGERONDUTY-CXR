@@ -1,3 +1,7 @@
+## V5.75 – Giao diện glass đồng nhất
+
+Dùng nền chuyển sắc và bề mặt bán trong suốt cho màn hình đăng nhập, thanh điều hướng và các phân hệ. Bản xem trước, nội dung in và biểu mẫu xuất giữ màu gốc.
+
 ## V5.74 – Ký trả thay và truy tìm bộ đàm
 
 Quản lý bộ đàm mở **Quản lý → Ký trả thay** tại máy đang có người giữ, rồi chụp ảnh và xác nhận. Lịch sử lưu cả hai tên và ghi chú “Trả thay vì người nhận quên trả”. **Truy tìm** mở ngay lịch sử hôm nay. Chọn mã máy để tải lịch sử máy đó; mở **Bộ lọc** khi cần.

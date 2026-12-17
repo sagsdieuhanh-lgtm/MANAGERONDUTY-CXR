@@ -745,11 +745,11 @@
    for(const node of [...page.querySelectorAll(':scope > [id^="tab-"]')]){node.classList.add('hidden');dock.appendChild(node)}
  }
  function quickContext(){return canOpen('quick-shift-report')&&db()?{db:db(),userId:user().id,beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;}
- function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.5&r=5.13&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
+ function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.5&r=5.75&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
-   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.74&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.75&embedded=1';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
  function renderReadSign(){

@@ -9,7 +9,7 @@ const embedded=new URLSearchParams(location.search).get('embedded')==='1'&&windo
  root.classList.add('radio-embedded');
  try{
   const source=window.parent.document.documentElement;
-  const syncTheme=()=>{root.dataset.theme=source.dataset.managerTheme||'light'};
+  const syncTheme=()=>{root.dataset.theme=root.dataset.managerTheme=source.dataset.managerTheme||'light'};
   syncTheme();
   new MutationObserver(syncTheme).observe(source,{attributes:true,attributeFilter:['data-manager-theme']});
  }catch{}

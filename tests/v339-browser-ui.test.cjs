@@ -109,9 +109,9 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      const a=await page.evaluate(()=>{
        const card=document.getElementById('authpanel'),email=document.getElementById('email'),pw=document.getElementById('password'),eye=document.getElementById('managerPasswordToggle'),btn=document.getElementById('signin');
        const r=n=>n.getBoundingClientRect(),c=r(card),e=r(email),p=r(pw),t=r(eye);
-       return {white:getComputedStyle(card).backgroundColor,fg:getComputedStyle(email).color,paddingLeft:parseFloat(getComputedStyle(email).paddingLeft),paddingRight:parseFloat(getComputedStyle(pw).paddingRight),fieldWidth:e.width,pwWidth:p.width,buttonWidth:r(btn).width,eyeInside:t.left>=p.left&&t.right<=p.right+1,overflow:document.documentElement.scrollWidth-innerWidth,inside:e.left>=c.left&&e.right<=c.right+1};
+       return {glass:getComputedStyle(card).backgroundColor,blur:getComputedStyle(card).backdropFilter,fg:getComputedStyle(email).color,paddingLeft:parseFloat(getComputedStyle(email).paddingLeft),paddingRight:parseFloat(getComputedStyle(pw).paddingRight),fieldWidth:e.width,pwWidth:p.width,buttonWidth:r(btn).width,eyeInside:t.left>=p.left&&t.right<=p.right+1,overflow:document.documentElement.scrollWidth-innerWidth,inside:e.left>=c.left&&e.right<=c.right+1};
      });
-     if(a.white!=='rgb(255, 255, 255)'||a.fg!=='rgb(21, 50, 75)'||a.paddingLeft<42||a.paddingRight<46||!a.eyeInside||!a.inside||a.overflow>3||Math.abs(a.fieldWidth-a.pwWidth)>2||Math.abs(a.fieldWidth-a.buttonWidth)>2)problems.push('Login field geometry/theme '+JSON.stringify(a));
+     if(!a.glass.startsWith('rgba(')||!a.blur.includes('blur(')||a.fg!=='rgb(21, 50, 75)'||a.paddingLeft<42||a.paddingRight<46||!a.eyeInside||!a.inside||a.overflow>3||Math.abs(a.fieldWidth-a.pwWidth)>2||Math.abs(a.fieldWidth-a.buttonWidth)>2)problems.push('Login field geometry/theme '+JSON.stringify(a));
    }
    await page.locator('#managerPasswordToggle').click();assert.equal(await page.locator('#password').getAttribute('type'),'text');await page.locator('#managerPasswordToggle').click();assert.equal(await page.locator('#password').getAttribute('type'),'password');
    await page.screenshot({path:path.join(dir,label+'-login.png'),fullPage:true});
@@ -163,9 +163,9 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      assert.equal(await page.locator('#managerThemeToggle').count(),0);
      const glass=await page.locator('.v407-module').first().evaluate(button=>{
        const style=getComputedStyle(button);
-       return {image:style.backgroundImage,border:style.borderTopColor,shadow:style.boxShadow};
+       return {image:style.backgroundImage,fill:style.backgroundColor,blur:style.backdropFilter,shadow:style.boxShadow};
      });
-     assert.ok(glass.image.includes('gradient')&&glass.border==='rgb(66, 98, 130)'&&glass.shadow!=='none',JSON.stringify(glass));
+     assert.ok(glass.image.includes('gradient')&&glass.fill.startsWith('rgba(')&&glass.blur.includes('blur(')&&glass.shadow!=='none',JSON.stringify(glass));
      assert.equal(await page.locator('#managerAccountDialog').isVisible(),false,'Account actions stay closed');
      assert.equal(await page.locator('#signout').isVisible(),false,'Logout does not occupy header');
      assert.equal(await page.locator('#managerSecurity').isVisible(),false,'Passkey does not occupy header');
