@@ -18,6 +18,7 @@ declare
  uid uuid:=auth.uid();
  packet ops_internal.ereport_online_sync%rowtype;
  expiry timestamptz;
+ details jsonb;
 begin
  if uid is null or not ops_internal.has_report(array['ereport']) then
   raise exception 'Không có quyền EREPORT';
@@ -36,10 +37,22 @@ begin
   returning expires_at into expiry;
   if not found then raise exception 'Đang có gói từ thiết bị khác. Hãy nhận gói đó trước.'; end if;
   return jsonb_build_object('expires_at',expiry);
- elsif p_action='GET' then
+ elsif p_action in ('GET','PEEK') then
   select * into packet from ops_internal.ereport_online_sync
-   where owner_id=uid and device_id<>p_device and expires_at>clock_timestamp();
+   where owner_id=uid and device_id<>p_device and expires_at>clock_timestamp()
+   and (p_packet is null or packet_id=p_packet);
   if not found then return null; end if;
+  if p_action='PEEK' then
+   begin
+    details:=packet.payload::jsonb #> '{records,0}';
+   exception when invalid_text_representation or numeric_value_out_of_range then
+    details:=null;
+   end;
+   return jsonb_build_object('id',packet.packet_id,'expires_at',packet.expires_at,
+    'day',left(details#>>'{0,2}',10),'flight',left(details#>>'{0,3}',80),
+    'form',left(details#>>'{0,4}',32),'arrival',left(details#>>'{1,flight,arrival}',24),
+    'departure',left(details#>>'{1,flight,departure}',24));
+  end if;
   return jsonb_build_object('id',packet.packet_id,'payload',packet.payload,'expires_at',packet.expires_at);
  elsif p_action='ACK' then
   delete from ops_internal.ereport_online_sync

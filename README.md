@@ -1,3 +1,7 @@
+## V5.79 – Hiện chuyến đồng bộ trong Chuyến đã làm
+
+Trên máy nhận, mở **E-REPORT → CHUYẾN ĐÃ LÀM HÔM NAY** cùng tài khoản. Chuyến vừa hoàn tất online hiện ở đầu danh sách trong thời hạn 5 phút. Bấm **NHẬN VÀ MỞ** để lưu biểu mẫu trên máy.
+
 ## V5.78 – Xuất PDF khi hồ sơ đang giao ca
 
 Trong màn hình **Chờ nhận · Chỉ đọc**, chọn biểu mẫu và bản đã lưu rồi bấm **XUẤT PDF**. Trên iPhone/iPad, chọn **MỞ PDF** hoặc **CHIA SẺ / LƯU TỆP**. Thao tác xuất dùng bản đang xem và giữ nguyên trạng thái giao ca.
