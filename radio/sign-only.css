@@ -10,3 +10,52 @@
 .photo-time{display:block;color:#365a73;font-size:12px;font-weight:700}.photo-time:empty{display:none}#cameraStatus{font-size:13px;color:#365a73;margin:6px 0}
 
 .photo-confirm-note{font-size:13px;line-height:1.5;color:inherit;opacity:.85;margin:8px 0}
+
+/* Radio console surfaces share the Manager palette on both themes. */
+:root {
+ --radio-ink:#18344c;
+ --radio-muted:#45627a;
+ --radio-line:#c2d5e5;
+ --radio-surface:rgba(255,255,255,.9);
+ --radio-control:#f7fbff;
+ --radio-accent:#07567a;
+ --radio-active:#def1fc;
+ color:var(--radio-ink);
+ background:radial-gradient(ellipse at 8% 0,#d0eafb,transparent 48%),linear-gradient(150deg,#f5faff,#e5eef7);
+ min-height:100%;
+}
+:root[data-theme=dark] {
+ color-scheme:dark;
+ --radio-ink:#edf7ff;
+ --radio-muted:#aac3d8;
+ --radio-line:#41637d;
+ --radio-surface:rgba(24,49,73,.9);
+ --radio-control:#152e48;
+ --radio-accent:#9be4ff;
+ --radio-active:#174463;
+ background:radial-gradient(ellipse at 8% 0,#224b69,transparent 55%),linear-gradient(150deg,#102940,#0d1c2d);
+}
+@media screen {
+ .card,.device,.stats article,dialog {background:var(--radio-surface);border-color:var(--radio-line);color:var(--radio-ink);box-shadow:0 10px 24px #07223b16}
+ .card,.device,.stats article {backdrop-filter:blur(10px)}
+ .radio-nav {background:var(--radio-surface);border:1px solid var(--radio-line)}
+ .radio-nav button[aria-pressed=true],.proxy-return {background:var(--radio-active);color:var(--radio-accent)}
+ button:not(.primary),input,select,textarea {background:var(--radio-control);border-color:var(--radio-line);color:var(--radio-ink)}
+ .primary {background:#086187;border-color:#086187;color:white}
+ .hero p,.brand,.back,.eyebrow,.device p,.stats span,.photo-time,#cameraStatus,.stock-state,#status,#signStatus {color:var(--radio-muted)}
+ .stock-row,.photo,.stock-event {border-color:var(--radio-line)}
+}
+.hero {margin:10px 0}
+.hero .eyebrow,#status:empty,#signStatus:empty {display:none}
+.manage-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+.trace-quick {display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:10px}
+.trace-quick label {margin:0}
+.trace-filters {margin:12px 0}
+.trace-filters .report-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+.proxy-return {padding:8px 10px;border-radius:8px;font-weight:700}
+@media(max-width:600px) {
+ .shell {padding:10px 12px 24px}
+ .card,.device,.stats article {padding:12px}
+ .manage-row {align-items:flex-start;flex-wrap:wrap}
+ .manage-actions {max-width:none}
+}
