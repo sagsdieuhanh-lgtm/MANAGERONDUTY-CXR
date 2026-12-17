@@ -1,14 +1,17 @@
 {
   "manifest_version": 3,
   "name": "SAGS AUTO ZALO · Xe giao ca",
-  "version": "1.1.0",
-  "description": "Gửi PNG xe giao ca ngày mai đến nhóm ADMIN cấu hình; dừng nếu không xác minh.",
+  "version": "1.2.0",
+  "description": "AUTO ZALO PNG chạy nền, xác nhận và khóa gửi trên Supabase.",
   "permissions": [
-    "storage"
+    "storage",
+    "alarms",
+    "offscreen"
   ],
   "host_permissions": [
     "https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/*",
-    "https://chat.zalo.me/*"
+    "https://chat.zalo.me/*",
+    "https://ivixjhwghprfxdtaupxc.supabase.co/*"
   ],
   "background": {
     "service_worker": "worker.js"
@@ -36,5 +39,6 @@
       ],
       "run_at": "document_idle"
     }
-  ]
+  ],
+  "minimum_chrome_version": "120"
 }

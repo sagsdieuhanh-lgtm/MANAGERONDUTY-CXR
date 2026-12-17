@@ -10,25 +10,41 @@ const get=async k=>(await chrome.storage.local.get(k))[k];
 async function zaloTab(){const tabs=await chrome.tabs.query({url:'https://chat.zalo.me/*'});if(tabs.length!==1)throw Error('Cần đúng một tab Zalo Web đã đăng nhập.');return tabs[0]}
 async function askZalo(m){const t=await zaloTab();return chrome.tabs.sendMessage(t.id,m)}
 function payloadOK(p){if(!p||p.date!==tomorrow()||!validGroup(p.group)||p.caption!==caption(p.date)||p.filename!=='SAGS_CXR_XE_GIAO_CA_'+p.date.replaceAll('-','')+'.png'||typeof p.base64!=='string'||p.base64.length>Math.ceil(max/3)*4+4)return false;try{const x=atob(p.base64);return x.length>32&&x.length<=max&&[137,80,78,71,13,10,26,10].every((v,i)=>x.charCodeAt(i)===v)&&x.slice(-8,-4)==='IEND'}catch{return false}}
+
+const DEVICE='sags-zalo-device-v585',STATUS='sags-zalo-status-v585',ALARM='sags-zalo-background';
+const ENDPOINT="https://ivixjhwghprfxdtaupxc.supabase.co",PUBKEY="sb_publishable_St8XpAnKgrRm9ItpWmwQXQ_micQk6zm";
+const report=async s=>{await chrome.storage.local.set({[STATUS]:s})};
+async function rpc(token,action,more={}){const r=await fetch(ENDPOINT+'/rest/v1/rpc/ops_zalo_device_v585',{method:'POST',headers:{apikey:PUBKEY,...(PUBKEY.startsWith('eyJ')?{Authorization:'Bearer '+PUBKEY}:{}),'Content-Type':'application/json'},body:JSON.stringify({p_token:token,p_action:action,...more}),cache:'no-store',signal:AbortSignal.timeout(15000)});if(!r.ok)throw Error('Supabase HTTP '+r.status+' · kiểm tra cấu hình thiết bị');return r.json()}
+async function render(data){const url=chrome.runtime.getURL('render.html');const contexts=await chrome.runtime.getContexts({contextTypes:['OFFSCREEN_DOCUMENT'],documentUrls:[url]});if(!contexts.length)await chrome.offscreen.createDocument({url:'render.html',reasons:['DOM_PARSER'],justification:'Render the existing shuttle PNG report using a canvas without an open Manager tab'});const result=await chrome.runtime.sendMessage({target:'render-v585',data});if(!result?.ok)throw Error(result?.error||'Không tạo được ảnh PNG');return result.base64}
+async function tick(){return exclusive(async()=>{const device=await get(DEVICE),pair=await get(PAIR);if(!device||!pair||device.group!==pair.group){await report('Chưa ghim nhóm hoặc chưa cấp thiết bị từ ADMIN.');return}
+ try{const s=await rpc(device.token,'poll');if(s.group!==pair.group)throw Error('Nhóm Supabase khác nhóm đã ghim.');
+ if(s.state!=='READY'){await report(s.state==='WAITING'?'Chờ '+s.count+'/4 đơn vị xác nhận':s.state==='STABILIZING'?'Đủ 4/4 · còn '+s.remaining+' giây ổn định':s.state==='SENT'?'ĐÃ GỬI ZALO · '+s.date:s.state==='DISABLED'?'AUTO ZALO đã tắt trên Supabase':s.state+' · Không tự gửi lại');return}
+ if(s.date!==tomorrow())throw Error('Ngày gửi không hợp lệ');
+ const key=PREFIX+s.date+':'+pair.attr+':'+pair.value,local=await get(key);if(local){await report('Máy đã ghi nhận lượt gửi '+local.state+' · không gửi trùng');return}
+ const pre=await askZalo({op:'preflight',pair,caption:caption(s.date)});if(!pre?.ok)throw Error(pre?.error||'Chưa xác minh nhóm');
+ const base64=await render(s.data),p={date:s.date,group:s.group,caption:caption(s.date),filename:'SAGS_CXR_XE_GIAO_CA_'+s.date.replaceAll('-','')+'.png',base64};
+ if(!payloadOK(p))throw Error('PNG không hợp lệ');
+ const claim=await rpc(device.token,'claim',{p_hash:s.hash});if(claim.state!=='CLAIMED'){await report(claim.state+' · chưa gửi');return}
+ await chrome.storage.local.set({[key]:{state:'SENDING',at:new Date().toISOString()}});
+ let outcome;try{const r=await askZalo({op:'send',pair,payload:p});outcome={state:r?.verified===true?'SENT':'DELIVERY_UNKNOWN',note:r?.note||r?.error||'Kiểm tra tin trong nhóm',at:new Date().toISOString()}}catch(e){outcome={state:'DELIVERY_UNKNOWN',note:e.message,at:new Date().toISOString()}}
+ await chrome.storage.local.set({[key]:outcome});
+ await rpc(device.token,'finish',{p_claim:claim.claim,p_state:outcome.state});
+ await report(outcome.state+' · '+s.date+' · '+s.group);
+ }catch(e){await report('AUTO ZALO: '+e.message)}
+})}
+async function ensureAlarm(){if(!await chrome.alarms.get(ALARM))await chrome.alarms.create(ALARM,{periodInMinutes:0.5})}
+chrome.runtime.onInstalled.addListener(()=>{void ensureAlarm()});chrome.runtime.onStartup.addListener(()=>{void ensureAlarm()});chrome.alarms.onAlarm.addListener(a=>{if(a.name===ALARM)void tick()});void ensureAlarm();
+void chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});
 async function handle(m,sender){
  const popup=sender.url===chrome.runtime.getURL('popup.html'),manager=sender.url?.startsWith('https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/');
  if(!popup&&!manager)throw Error('Nguồn yêu cầu không được phép');
  if(m.op==='diagnose'&&popup)return exclusive(()=>askZalo({op:'diagnose',group:m.group}));
  if(m.op==='pair'&&popup)return exclusive(async()=>{if(!validGroup(m.group))throw Error('Nhập tên nhóm chính xác');const group=norm(m.group),r=await askZalo({op:'pair',group});if(!r?.ok||r.pair?.group!==group)throw Error(r?.error||'Chưa xác minh đúng nhóm.');await chrome.storage.local.set({[PAIR]:r.pair});return {ok:true,group}});
- if(m.op==='unpair'&&popup)return exclusive(async()=>{await chrome.storage.local.remove(PAIR);return {ok:true}});
- if(!['status','preflight','send'].includes(m.op))throw Error('Thao tác không hợp lệ');
- const p=m.payload||{},date=tomorrow(),pair=await get(PAIR),key=pair?PREFIX+date+':'+pair.attr+':'+pair.value:'';
- if(p.date!==date&&manager)throw Error('Chỉ xử lý lịch xe ngày mai.');
- if(m.op==='status')return {ok:true,paired:!!pair,group:pair?.group||'',delivery:key?await get(key)||null:null};
- if(!pair||!validGroup(p.group)||pair.group!==norm(p.group))throw Error('Chưa ghim đúng nhóm đã cấu hình.');
- if(m.op==='preflight')return exclusive(async()=>{const current=await get(PAIR);if(JSON.stringify(current)!==JSON.stringify(pair))throw Error('Nhóm đã đổi');const old=await get(key);if(old)return {ok:true,ready:false,note:'Đã có lần gửi hôm nay: '+old.state};const r=await askZalo({op:'preflight',pair,caption:caption(date)});if(!r?.ok)throw Error(r?.error||'Chưa xác minh nhóm.');return {ok:true,ready:true}});
- if(!manager||!payloadOK(p))throw Error('Ảnh PNG, ngày hoặc caption không hợp lệ.');
- return exclusive(async()=>{if(JSON.stringify(await get(PAIR))!==JSON.stringify(pair))throw Error('Nhóm đã đổi');const old=await get(key);if(old)return {ok:true,...old};
-  const pre=await askZalo({op:'preflight',pair,caption:caption(date)});if(!pre?.ok)throw Error(pre?.error||'Chưa xác minh đúng nhóm.');
-  if(tomorrow()!==date)throw Error('Ngày đã thay đổi.');
-  await chrome.storage.local.set({[key]:{state:'SENDING',at:new Date().toISOString(),note:'Đã khóa lượt gửi; không tự gửi lại nếu mất kết nối.'}});
-  let outcome;try{const r=await askZalo({op:'send',pair,payload:p});outcome={state:r?.verified===true?'SENT':'DELIVERY_UNKNOWN',note:r?.note||r?.error||'Kiểm tra tin đã gửi trong nhóm.',at:new Date().toISOString()}}catch(e){outcome={state:'DELIVERY_UNKNOWN',note:e.message,at:new Date().toISOString()}}
-  await chrome.storage.local.set({[key]:outcome});return {ok:true,...outcome}
- })
+ if(m.op==='unpair'&&popup)return exclusive(async()=>{await chrome.storage.local.remove([PAIR,DEVICE]);return {ok:true}});
+ const pair=await get(PAIR),p=m.payload||{};
+ if(m.op==='status')return {ok:true,paired:!!pair,group:pair?.group||'',background:await get(STATUS)||'Chưa cấp thiết bị chạy nền'};
+ if(m.op==='preflight'&&manager)return exclusive(async()=>{if(!pair||pair.group!==norm(p.group))throw Error('Chưa ghim đúng nhóm đã cấu hình.');const r=await askZalo({op:'preflight',pair});if(!r?.ok)throw Error(r?.error||'Chưa xác minh nhóm.');return {ok:true,ready:true}});
+ if(m.op==='provision'&&manager)return exclusive(async()=>{if(!pair||pair.group!==norm(p.group)||typeof p.token!=='string'||!/^[0-9a-f]{64}$/.test(p.token))throw Error('Thiết bị hoặc nhóm không hợp lệ');await chrome.storage.local.set({[DEVICE]:{token:p.token,group:pair.group}});await ensureAlarm();return {ok:true}});
+ throw Error('Không cho gửi trực tiếp từ MANAGER; dùng AUTO ZALO chạy nền.');
 }
-chrome.runtime.onMessage.addListener((m,s,reply)=>{handle(m,s).then(reply,e=>reply({ok:false,error:e.message||String(e)}));return true});
+chrome.runtime.onMessage.addListener((m,s,reply)=>{if(m.target==='render-v585')return false;handle(m,s).then(reply,e=>reply({ok:false,error:e.message||String(e)}));return true});
