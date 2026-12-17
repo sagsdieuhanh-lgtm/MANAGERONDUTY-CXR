@@ -9,7 +9,7 @@ const edge=fs.readFileSync('supabase/functions/sagscxr-radar-register/index.ts',
 assert.ok(src.includes('data-v319-dh-total'),'DH must input its own total rather than COORD');
 assert.ok(src.includes("if(items.length&&!['DH','KTS','PVHK'].includes(u))"),'COORD role cannot overwrite DH total');
 assert.ok(src.includes("if(u==='DH')"),'DH specialized editor must exist');
-assert.ok(src.includes('Điều phối chỉ là một bộ phận'),'Explain difference to entering staff');
+assert.ok(src.includes('Quân số Phòng ĐH nhập riêng'),'Keep the headcount rule in the input panel');
 assert.ok(reportSrc.includes("{name:'Nhân sự',morning:pvsdCount"),'Report must show total departmental staff');
 assert.ok(!reportSrc.includes("{name:'Điều phối',morning:deptRole('DH'"),'DH report must not equate COORD to total');
 const mocked={window:{},document:{getElementById:()=>null},unit:'DH'};

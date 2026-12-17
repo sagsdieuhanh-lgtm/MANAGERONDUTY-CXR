@@ -158,6 +158,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
      if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');
      assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');
+     assert.equal(await page.locator('.v407-module small, #v300Nav button small, #v300Subheading').count(),0,'Navigation shows action names without captions');
      assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
      assert.equal(await page.locator('#managerThemeToggle').count(),0);
      const glass=await page.locator('.v407-module').first().evaluate(button=>{
