@@ -327,6 +327,7 @@
      if(error)throw Error('Đã lưu một phần số liệu, nhưng chưa lưu hết lý do xe bổ sung: '+error.message);
    }
    await refresh();
+   void window.SagsShuttleZaloWeb?.check?.();
    message(wrap,'ĐÃ LƯU: '+work.upserts.length+' ô số người, '+work.deletes.length+' ô bỏ xác nhận, '+work.reasons.length+' lý do xe bổ sung (cả hai chiều xe).');
  }
  function hasDeleteData(values,dir,minute,line){
