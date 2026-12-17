@@ -439,7 +439,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  function same(t,uid,d){return formsActive()&&t===serial&&authorized()&&ctx().userId===uid&&day===d}
  async function loadCachedFlights(auto=false){const c=guard(),d=day,t=++serial;const cached=await localRecord(localKey('flights',c.userId,d));if(!same(t,c.userId,d))return;flights=(cached?.flights||[]).filter(f=>f&&f.id!=null&&(f.roster_only===true||f.manual===true||f.id===flightId)).map(f=>({...f,id:String(f.id)}));const local=await localHistory(c.userId);if(!same(t,c.userId,d))return;for(const [k,v] of local){if(k[2]!==d||!['docs','working'].includes(k[0]))continue;const snapshot=k[0]==='working'?v?.flight:(Array.isArray(v)?v.find(x=>x.payload?.flight)?.payload?.flight:null);if(snapshot&&String(snapshot.id)===String(k[3])&&!flights.some(f=>f.id===String(k[3])))flights.push({...snapshot,id:String(k[3])})}flightId=flights.some(f=>f.id===flightId)?flightId:'';if(flightId)flightSource=flights.find(f=>f.id===flightId)?.manual?'manual':'roster';await loadDocs();if(!formsActive()||ctx()?.userId!==c.userId||day!==d)return;if(flightId&&!rosterPending&&await openHandView(c.userId,day,flightId)){expanded=true;resumePending=null;}else if(flightId&&!docId&&!rosterPending){const selected=resumePending&&docs.filter(x=>x.document_id===resumePending.docId).sort((a,b)=>b.revision-a.revision)[0];if(selected)applyDoc(selected);else openLatestOrNew();const newId=!docs.length?docId:'';await restoreLocalDraft();fillDraftRoutes();await prefillAccountName('',!(newId&&docId===newId));await ensureBbbtSerial();if(newId&&docId===newId){queueLocalDraft();await draftWrites}if(resumePending){expanded=true;resumePending=null;await rememberSession()}}else resumePending=null;if((!cached||cached.source!=='roster')&&!flightId&&auto&&!standalone){await loadFlights();return}render();const count=flights.filter(f=>f.roster_only===true).length;msg(cached?'ROSTER trên máy · '+count+' chuyến · tải lúc '+new Date(cached.at).toLocaleString('vi-VN'):'Chưa có ROSTER trên máy. Tải ROSTER khi có Internet hoặc bấm TẠO BIỂU MẪU THỦ CÔNG.',!cached||!count);if(cached&&!standalone)void autoPrepareOffline(c,d)}
  let offlinePreparing=null;
- const offlineCache='sags-manager-ereport-offline-v5780';
+ const offlineCache='sags-manager-ereport-offline-v5790';
  const offlinePage=()=>new URL('ereport-offline/index.html',document.baseURI);
  function offlineStatus(s){for(const n of document.querySelectorAll('.er389-ready'))n.textContent=s}
  async function waitOfflineWorker(reg){const worker=reg.installing||reg.waiting||reg.active;if(!worker)throw Error('Chưa cài được ứng dụng offline.');if(worker.state==='activated')return;await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{worker.removeEventListener('statechange',done);reject(Error('Tải tài nguyên offline chưa hoàn tất.'))},120000);function done(){if(!['activated','redundant'].includes(worker.state))return;clearTimeout(timeout);worker.removeEventListener('statechange',done);worker.state==='activated'?resolve():reject(Error('Không tải đủ tài nguyên offline.'))}worker.addEventListener('statechange',done);done()})}
@@ -447,10 +447,10 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
   if(standalone||!navigator.serviceWorker||!root.caches)throw Error('Trình duyệt không hỗ trợ cài ứng dụng offline.');
   if(offlinePreparing)return offlinePreparing;
   offlinePreparing=(async()=>{offlineStatus('Đang tải tài nguyên offline…');const scope=new URL('ereport-offline/',document.baseURI).href,script=new URL('ereport-offline/sw.js',document.baseURI);
-   const cachedShell=await caches.open(offlineCache),existing=await navigator.serviceWorker.getRegistration(scope),existingMain=await navigator.serviceWorker.getRegistration(new URL('./',document.baseURI).href);const pins=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.78','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];if(existing?.active?.state==='activated'&&existingMain?.active?.state==='activated'&&(await Promise.all(pins.map(p=>cachedShell.match(new URL(p,document.baseURI).href)))).every(Boolean)){offlineStatus('✓ TÀI NGUYÊN SẴN SÀNG OFFLINE');return true}const reg=await navigator.serviceWorker.register(script,{scope,updateViaCache:'none'}),cache=cachedShell;
+   const cachedShell=await caches.open(offlineCache),existing=await navigator.serviceWorker.getRegistration(scope),existingMain=await navigator.serviceWorker.getRegistration(new URL('./',document.baseURI).href);const pins=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.79','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];if(existing?.active?.state==='activated'&&existingMain?.active?.state==='activated'&&(await Promise.all(pins.map(p=>cachedShell.match(new URL(p,document.baseURI).href)))).every(Boolean)){offlineStatus('✓ TÀI NGUYÊN SẴN SÀNG OFFLINE');return true}const reg=await navigator.serviceWorker.register(script,{scope,updateViaCache:'none'}),cache=cachedShell;
    if(!await cache.match(offlinePage().href)&&!reg.installing&&!reg.waiting)await reg.update();
    await waitOfflineWorker(reg);
-   const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.78','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];
+   const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.79','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];
    if(!(await Promise.all(paths.map(p=>cache.match(new URL(p,document.baseURI).href)))).every(Boolean))throw Error('Chưa tải đủ tài nguyên offline.');
    // Root registration allows the usual Manager URL to fall back to the separately scoped offline app.
    const main=await navigator.serviceWorker.register(new URL('manager-offline-sw.js',document.baseURI),{scope:new URL('./',document.baseURI).href,updateViaCache:'none'});await waitOfflineWorker(main);
@@ -659,7 +659,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  async function toggleBbbt(){if(!flightId||!docId||busy)return;const c=guard(),d=day,id=flightId;if(formId!=='bbbt'){const previous={owner:c.userId,day:d,flightId:id,formId,docId,rev,fields:{...fields},dirty,completedAt,exportedAt,docs:docs.slice(),scroll:document.querySelector('.er389-editor')?.scrollTop||0};if(dirty){queueLocalDraft();await draftWrites;const w=await localRecord(localKey('working',c.userId,d,id,formId));if(w?.document_id!==docId||w?.revision!==rev||JSON.stringify(w.fields)!==JSON.stringify(fields))throw Error('Chưa tự lưu được biểu mẫu; chưa chuyển sang BBBT.')}await switchFormOrFlight(id,'bbbt',{direct:true,quick:true,returnTo:previous});return}const p=fieldReturn;if(!p||p.owner!==c.userId||p.day!==d||p.flightId!==id)return;if(dirty){queueLocalDraft();await draftWrites;const w=await localRecord(localKey('working',c.userId,d,id,formId));if(w?.document_id!==docId||w?.revision!==rev||JSON.stringify(w.fields)!==JSON.stringify(fields))throw Error('Chưa tự lưu được BBBT; chưa quay lại.')}formId=p.formId;docId=p.docId;rev=p.rev;fields={...p.fields};dirty=p.dirty;completedAt=p.completedAt;exportedAt=p.exportedAt;docs=p.docs;fieldReturn=null;expanded=true;quickOpen=false;await rememberSession();render();const editor=document.querySelector('.er389-editor');if(editor)editor.scrollTop=p.scroll}
  async function openDoc(id,revision){const d=docs.find(x=>x.document_id===id&&x.revision===revision);if(busy||!d||!discard())return;busy=true;try{await flushDraft();applyDoc(d);if(formId==='bbbt'&&d.payload?.status!=='COMPLETED'&&d.revision===Math.max(...docs.filter(x=>x.document_id===id).map(x=>x.revision)))await prefillAccountName('',true);await rememberSession();render()}finally{busy=false}}
  async function save(options={}){const c=guard();await assertHandUnlocked(c.userId,day,flightId);activePopup?.capture();if(Object.keys(quickRaw).length)throw Error('Còn PCS/KG nhập dở; đã tự lưu trên máy. Hoàn tất hoặc bỏ phần nhập dở trước khi tạo phiên bản.');if(!flightId||!form())throw Error('Chọn chuyến và biểu mẫu.');if(formId==='bbbt'&&!fields.bbbtSerial)throw Error('Chưa có SERI BBBT. Bấm CẤP SERI BBBT trước khi lưu.');if(!docId)throw Error('Tạo hồ sơ trước khi lưu.');if(!dirty&&rev>0&&!options.complete&&!options.exported)return msg('Không có thay đổi.');const id=docId,d=day,f=flightId,k=formId,r=rev;busy=true;try{msg('Đang lưu biểu mẫu trên máy…');const record={document_id:id,flight_id:f,service_date:d,form_code:k,revision:r+1,payload:{schema:'sags-ereport-draft-v1',status:options.complete||completedAt?'COMPLETED':'DRAFT',completed_at:options.complete?new Date().toISOString():completedAt,exported_at:options.exported?new Date().toISOString():exportedAt,flight:flightSnapshot(),fields:{...fields},...(options.formCheck?{form_check:options.formCheck}:{})},created_by:c.userId,created_at:new Date().toISOString()};await draftWrites;await appendRevision(localKey('docs',c.userId,d,f,k),record,r,localKey('working',c.userId,d,f,k));guard();if(day!==d||flightId!==f||formId!==k||docId!==id)return;rev++;completedAt=record.payload.completed_at;exportedAt=record.payload.exported_at;dirty=false;pendingDraft=null;saveState={key:draftIdentity(),phase:'saved',at:record.created_at};await rememberSession();await loadDocs();lastArchive={uid:c.userId,d,f,k,r:rev};if(!options.deferRender)render();else{updateEditorStatus();showSaveState()}msg(completedAt?'Đã lưu biểu mẫu hoàn tất trên máy · lần '+rev:'Đã lưu bản nháp trên máy · lần '+rev);}finally{busy=false}}
- async function templateSource(path){const url=new URL(path,document.baseURI).href;if(standalone||!root.caches||url.startsWith('data:'))return {url};try{const cache=await caches.open('sags-manager-ereport-offline-v5780');const response=await cache.match(url);if(response){const local=URL.createObjectURL(await response.blob());return {url:local,release:()=>URL.revokeObjectURL(local)}}}catch{}return {url}}
+ async function templateSource(path){const url=new URL(path,document.baseURI).href;if(standalone||!root.caches||url.startsWith('data:'))return {url};try{const cache=await caches.open('sags-manager-ereport-offline-v5790');const response=await cache.match(url);if(response){const local=URL.createObjectURL(await response.blob());return {url:local,release:()=>URL.revokeObjectURL(local)}}}catch{}return {url}}
  function setTemplateImage(img,path){return templateSource(path).then(source=>new Promise((resolve,reject)=>{img.addEventListener('load',()=>{source.release?.();resolve(img)},{once:true});img.addEventListener('error',()=>{source.release?.();reject(Error('Không đọc được ảnh biểu mẫu.'))},{once:true});img.src=source.url}))}
  function signatureValue(v){return typeof v==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<400000}
  const BBBT_PHOTOS=["bbbtPhoto1","bbbtPhoto2","bbbtPhoto3","bbbtPhoto4","bbbtPhoto5","bbbtPhoto6","bbbtPhoto7","bbbtPhoto8","bbbtPhoto9","bbbtPhoto10","bbbtPhoto11","bbbtPhoto12"];
@@ -1326,6 +1326,50 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   dlg.addEventListener('close',()=>dlg.remove(),{once:true});
   document.body.append(dlg);dlg.showModal();
  }
+ async function receiveOnlineSync(c,device,expectedId=null){
+  await flushDraft();
+  const packet=await onlineSyncRPC(c,'GET',device,expectedId);
+  if(!packet)throw Error('Chưa có bản đồng bộ từ máy khác, hoặc gói đã hết hạn.');
+  if(expectedId&&packet.id!==expectedId)throw Error('Gói đồng bộ đã đổi. Chọn lại chuyến.');
+  const session=await onlineSyncStore(c,packet);
+  try{await onlineSyncRPC(c,'ACK',device,packet.id)}catch{}
+  if(ctx()?.userId!==c.userId)throw Error('Phiên đã thay đổi.');
+  day=session.day;flightId='';resetDoc();flightId=session.flightId;formId=session.formId;
+  resumePending={docId:session.docId};mode='forms';expanded=true;
+  await loadCachedFlights(false);
+  msg('Đã nhận bản nháp và lưu trên máy.');
+ }
+ function showPendingOnlineSync(host,c){
+  if(standalone||!c.db)return;
+  const section=el('section',null,'er394-history');
+  section.hidden=true;host.append(section);
+  let shown='',inProgress=false;
+  const current=()=>section.isConnected&&mode==='myflights'&&ctx()?.userId===c.userId;
+  const refresh=async()=>{
+   if(!current())return;
+   try{
+    if(inProgress||busy||document.hidden||navigator.onLine===false)return;
+    const {device}=onlineSyncContext();
+    const pending=await onlineSyncRPC(c,'PEEK',device);
+    if(!current()||inProgress)return;
+    const id=handUuid(pending?.id)?pending.id:'';
+    if(shown===id)return;
+    shown=id;section.replaceChildren();section.hidden=!id;
+    if(!id)return;
+    const card=el('article',null,'er394-flight er524-group');section.append(card);
+    const flight=[pending.arrival,pending.departure].filter(Boolean).join(' / ')||pending.flight||'Biểu mẫu từ thiết bị khác';
+    const code=FORMS.find(f=>f.id===pending.form)?.code;
+    card.append(el('strong',flight),el('span',[pending.day,code,'Đã đồng bộ online'].filter(Boolean).join(' · ')));
+    const receipt=button('NHẬN VÀ MỞ',async()=>{
+     inProgress=true;busy=true;receipt.disabled=true;
+     try{await receiveOnlineSync(c,device,id)}
+     finally{inProgress=false;busy=false;receipt.disabled=false}
+    },card);
+    receipt.classList.add('er386-primary');
+   }catch{}finally{if(current())setTimeout(refresh,15000)}
+  };
+  void refresh();
+ }
  function openOnlineSync(){
   const {c,device}=onlineSyncContext();
   const dlg=el('dialog',null,'er371-dialog');
@@ -1342,16 +1386,8 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
    finally{busy=false;sending=false;if(dlg.open){for(const b of options.querySelectorAll('button'))b.disabled=false}}
   };
   button('NHẬN BẢN NHÁP',()=>run(async()=>{
-   await flushDraft();
-   const packet=await onlineSyncRPC(c,'GET',device);
-   if(!packet){status.textContent='Chưa có bản nháp từ thiết bị khác, hoặc gói đã hết hạn.';return}
-   const session=await onlineSyncStore(c,packet);
-   try{await onlineSyncRPC(c,'ACK',device,packet.id)}catch{}
-   if(ctx()?.userId!==c.userId)throw Error('Phiên đã thay đổi.');
-   day=session.day;flightId='';resetDoc();flightId=session.flightId;formId=session.formId;
-   resumePending={docId:session.docId};mode='forms';expanded=true;
-   await loadCachedFlights(false);
-   dlg.close();msg('Đã nhận bản nháp và lưu trên máy.');
+   await receiveOnlineSync(c,device);
+   dlg.close();
   }),options);
   button('Đóng',()=>dlg.close(),options);
   dlg.addEventListener('cancel',event=>{if(sending)event.preventDefault()});
@@ -1463,7 +1499,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  const setDay=async(next)=>{if(busy||!validDay(next)||!discard()){d.value=day;return}await flushDraft();await localRecord(sessionKey(owner),null);day=next;flightId='';flights=[];docs=[];resetDoc();render();try{await loadCachedFlights(true)}catch(e){msg(e.message,true)}};
  d.onchange=()=>setDay(d.value).catch(e=>{d.value=day;msg(e.message,true)});
  button('HÔM NAY',()=>setDay(localDay()),bar);button('NGÀY MAI',()=>{const t=new Date(localDay()+'T00:00:00Z');t.setUTCDate(t.getUTCDate()+1);return setDay(t.toISOString().slice(0,10))},bar);
- button(standalone?'ROSTER ĐÃ TẢI':'TẢI ROSTER',async()=>{if(discard()){await flushDraft();if(busy)return;await localRecord(sessionKey(owner),null);resetDoc();flightId='';docs=[];flightSource='roster';await loadFlights();if(!standalone&&await localRecord(localKey('flights',owner,day)))await autoPrepareOffline(guard(),day)}},bar).classList.add('er409-download');if(standalone)button('KẾT NỐI MANAGER',async()=>{if(navigator.onLine===false)throw Error('Chưa có Internet. Vẫn có thể làm biểu mẫu trên máy.');if(!discard())return;await flushDraft();location.assign(new URL('index.html',document.baseURI).href)},bar);if(!standalone){if(!flightId||rosterPending||!expanded)button('NHẬN ĐỒNG BỘ',openOnlineSync,bar);if(!flightId||rosterPending){actionIcon(button('NHẬN BIỂU MẪU',handScanner,bar),'scan').classList.add('er545-receive');}}const lastShare=button('LƯU TRỮ DỮ LIỆU',()=>archiveShare(true),bar);lastShare.id='er545LastArchive';lastShare.hidden=lastArchive?.uid!==guard().userId||!!flightId;const ready=el('small','Đang kiểm tra tài nguyên offline…','er389-ready');bar.append(ready);if(root.caches)caches.open('sags-manager-ereport-offline-v5780').then(async c=>{const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.78','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];const assets=(await Promise.all(paths.map(p=>c.match(new URL(p,document.baseURI).href)))).every(Boolean),profile=await localRecord(localKey('offline-profile')),cached=await localRecord(localKey('flights',owner,day));ready.textContent=assets&&profile?.userId===owner&&profile.canEreport&&cached?'✓ SẴN SÀNG OFFLINE · dữ liệu trên máy':assets?'Dữ liệu lưu trên máy · đang chuẩn bị quyền mở lại offline':'Chưa tải đủ tài nguyên offline';}).catch(()=>{ready.textContent='Không kiểm tra được tài nguyên offline'});
+ button(standalone?'ROSTER ĐÃ TẢI':'TẢI ROSTER',async()=>{if(discard()){await flushDraft();if(busy)return;await localRecord(sessionKey(owner),null);resetDoc();flightId='';docs=[];flightSource='roster';await loadFlights();if(!standalone&&await localRecord(localKey('flights',owner,day)))await autoPrepareOffline(guard(),day)}},bar).classList.add('er409-download');if(standalone)button('KẾT NỐI MANAGER',async()=>{if(navigator.onLine===false)throw Error('Chưa có Internet. Vẫn có thể làm biểu mẫu trên máy.');if(!discard())return;await flushDraft();location.assign(new URL('index.html',document.baseURI).href)},bar);if(!standalone){if(!flightId||rosterPending||!expanded)button('NHẬN ĐỒNG BỘ',openOnlineSync,bar);if(!flightId||rosterPending){actionIcon(button('NHẬN BIỂU MẪU',handScanner,bar),'scan').classList.add('er545-receive');}}const lastShare=button('LƯU TRỮ DỮ LIỆU',()=>archiveShare(true),bar);lastShare.id='er545LastArchive';lastShare.hidden=lastArchive?.uid!==guard().userId||!!flightId;const ready=el('small','Đang kiểm tra tài nguyên offline…','er389-ready');bar.append(ready);if(root.caches)caches.open('sags-manager-ereport-offline-v5790').then(async c=>{const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.79','manager-ereport.css?v=5.69','manager-mobile.css?v=4.1','manager-theme.css?v=5.75','manager-theme.js?v=5.65',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];const assets=(await Promise.all(paths.map(p=>c.match(new URL(p,document.baseURI).href)))).every(Boolean),profile=await localRecord(localKey('offline-profile')),cached=await localRecord(localKey('flights',owner,day));ready.textContent=assets&&profile?.userId===owner&&profile.canEreport&&cached?'✓ SẴN SÀNG OFFLINE · dữ liệu trên máy':assets?'Dữ liệu lưu trên máy · đang chuẩn bị quyền mở lại offline':'Chưa tải đủ tài nguyên offline';}).catch(()=>{ready.textContent='Không kiểm tra được tài nguyên offline'});
  const durability=el('small','','er500-durability');durability.id='er500Durability';durability.textContent=storageDurable===true?'Bộ nhớ được bảo vệ chống tự dọn dẹp. Vẫn cần sao lưu JSON.':'Nên xuất JSON định kỳ để phòng mất dữ liệu thiết bị.';const storageTools=el('details',null,'er540-storage-tools');storageTools.append(el('summary','Bộ nhớ & sao lưu'),durability);const rangeInfo=el('small','Đang kiểm tra dải SERI…');rangeInfo.id='er566RangeInfo';storageTools.append(rangeInfo);button('DỌN DỮ LIỆU BIỂU MẪU',openCleanup,storageTools);if(!standalone)button('CHO PHÉP MỞ LẠI OFFLINE',async()=>{offlineConsentDenied='';await autoPrepareOffline(guard(),day)},storageTools);void localRecord(bbbtRangeKey).then(p=>{rangeInfo.textContent=bbbtRangeLabel(p)}).catch(e=>{rangeInfo.textContent=e.message});if(!standalone)button('CẤP DẢI SERI CHO MÁY',async()=>{rangeInfo.textContent=bbbtRangeLabel(await requestBbbtRange(guard(),true)||await localRecord(bbbtRangeKey))},storageTools);actionIcon(button('Bảo vệ bộ nhớ',requestDurability,storageTools),'settings').classList.add('er500-storage');bar.append(storageTools);const flightBlock=el('section',null,'er386-flight-block');host.append(flightBlock);
  const title=el('h3','CHỌN CHUYẾN BAY');flightBlock.append(title);
  const search=field(flightBlock,'Tìm chuyến bay',input('search',''));search.placeholder='Số hiệu, đăng bạ, chặng, bãi';search.id='er386FlightSearch';
@@ -1684,7 +1720,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  async function renderMyFlights(host){
  const c=guard(),today=localDay();host.append(el('h2','CHUYẾN ĐÃ LÀM HÔM NAY'),el('p','Gộp theo chuyến và ngày khai thác · hồ sơ của tài khoản này trên thiết bị. Có thể mở lại để sửa, xuất PDF mới.'));
  const bar=row(host),range=field(bar,'Phạm vi',select([['today','Đã làm hôm nay'],['all','Tất cả ngày']],'today')),search=field(bar,'Tìm chuyến',input('search','')),filter=field(bar,'Trạng thái',select([['','Tất cả'],['DRAFT','Bản nháp'],['COMPLETED','Hoàn tất'],['PDF','Đã xuất PDF']],''));
- const date=field(bar,'Ngày khai thác',input('date',''));const list=el('div',null,'er394-history');host.append(list);list.textContent='Đang đọc hồ sơ trên thiết bị…';
+ const date=field(bar,'Ngày khai thác',input('date',''));showPendingOnlineSync(host,c);const list=el('div',null,'er394-history');host.append(list);list.textContent='Đang đọc hồ sơ trên thiết bị…';
  await draftWrites;const records=await localHistory(c.userId);if(!host.isConnected||ctx()?.userId!==c.userId||mode!=='myflights')return;
  const cached=new Map(records.filter(([k])=>k[0]==='flights').map(([k,v])=>[k[2],v?.flights||[]]));const items=new Map();
  for(const [k,v] of records){if(!['docs','working'].includes(k[0])||!v||!FORMS.some(f=>f.id===k[4]))continue;const [_,uid,d,id,formCode]=k,key=localKey(d,id,formCode);const entry=items.get(key)||{day:d,id,formCode,rows:[],working:null};if(k[0]==='docs'&&Array.isArray(v))entry.rows=v;if(k[0]==='working')entry.working=v;items.set(key,entry)}
