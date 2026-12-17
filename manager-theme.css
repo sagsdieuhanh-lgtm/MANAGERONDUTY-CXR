@@ -400,3 +400,12 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
     }
   }
 }
+
+@media screen and (max-width:767px) {
+  /* Keep viewport positioning for the fixed mobile navigation inside the sidebar. */
+  html[data-manager-theme] body #v300Root .v300-sidebar {
+    background:transparent !important;
+    box-shadow:none !important;
+    backdrop-filter:none;
+  }
+}
