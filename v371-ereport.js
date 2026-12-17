@@ -677,13 +677,13 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  function markableField(d){return !!d&&['checkbox','text','textarea','number','time'].includes(d.type)&&!/(?:signature|sig(?:arr|dep|[12])$|name|fullname|staff_?id|person\d|duty\d|serial|flight|fltBefore|fltAfter|regn|registration|acType|acReg|date|sector|route|bay|station|parkingPosition|turnaround|nightStop|arrivalOnly|departureOnly)/i.test(d.key+' '+d.label)&&!/(?:^|_)departure$/i.test(d.key)}
  function markValue(action,d){return action==='tick'?true:action==='na'?'N/A':action==='nil'?(d?.type==='checkbox'?false:'NIL'):action==='slash'?'/':undefined}
  function bulkPlan(defs,values,action,pending={}){
-  if(!['na','nil'].includes(action))return [];
+  if(!['tick','na','nil'].includes(action))return [];
   const entries=[];
   for(const d of defs){
    if(pending[d.key]||!blankCell(values[d.key]))continue;
    if(d.type==='checkbox'){
     if(BULK_CHECK_KEYS.has(d.key)||/^(?:FSAGS54_check_|clc94_check_)\d+$/.test(d.key))entries.push([d.key,true]);
-   }else if(markableField(d)){
+   }else if(action!=='tick'&&markableField(d)){
     entries.push([d.key,markValue(action,d)]);
    }
   }
@@ -1668,14 +1668,14 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  const paperTools=row(host);paperTools.classList.add('er386-paper-tools','er540-paper-tools');
  if(!standalone&&expanded)button('NHẬN ĐỒNG BỘ',openOnlineSync,paperTools);const view=paper(form(),fields,true);
  const bulkFields=[...defs.values()];
- if(bulkPlan(bulkFields,{},'na').length){
+ if(bulkPlan(bulkFields,{},'na').length||bulkPlan(bulkFields,{},'tick').length){
   const openBulk=()=>{
    const uid=guard().userId,identity=draftIdentity(),documentId=docId;
    const dlg=el('dialog',null,'er371-dialog er-fast-bulk er549-global');
    document.body.append(dlg);
-   dlg.append(el('h3','ĐIỀN DẤU'),el('p','Tích các ô checklist còn trống và chọn N/A hoặc NIL cho các ô nhập còn trống trên biểu mẫu này. Dữ liệu đã nhập được giữ nguyên.'));
+   dlg.append(el('h3','ĐIỀN DẤU'),el('p','TÍCH BOX chỉ tích ô checklist trống đủ điều kiện. N/A và NIL giữ cách điền hiện tại. Không đổi dữ liệu đã nhập.'));
    const actions=row(dlg);
-   for(const [action,label] of [['na','N/A'],['nil','NIL']]){
+   for(const [action,label] of [['tick','✓ TÍCH BOX'],['na','N/A'],['nil','NIL']]){
     const control=button(label,async()=>{
      await assertHandUnlocked(uid,day,flightId);
      if(guard().userId!==uid||draftIdentity()!==identity||docId!==documentId)throw Error('Hồ sơ đã thay đổi.');
@@ -1686,7 +1686,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
      applyFormPatch(Object.fromEntries(plan),true);
      dlg.close();
      await flushDraft();
-     msg('Đã tích '+checks+' ô checklist và điền '+label+' vào '+(plan.length-checks)+' ô trống.');
+     msg(action==='tick'?'Đã tích '+checks+' ô checklist.':'Đã tích '+checks+' ô checklist và điền '+label+' vào '+(plan.length-checks)+' ô trống.');
     },actions);
     control.disabled=!bulkPlan(bulkFields,fields,action,quickRaw).length;
    }
