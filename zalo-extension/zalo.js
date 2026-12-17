@@ -10,7 +10,7 @@ const wait=async(fn,ms=6000)=>{const end=Date.now()+ms;do{const v=fn();if(v)retu
 const header=()=>one('#chat-box-header, #chat-header, .chat-box-header');
 const composer=()=>one('#chat-input-contenteditable[contenteditable="true"]');
 function exactName(h){return !!h&&[...h.querySelectorAll('*')].some(n=>visible(n)&&n.children.length===0&&norm(n.textContent)===GROUP)}
-function groupHeader(h){return exactName(h)&&/\b\d+\s*(?:thành viên|members?)\b/iu.test(norm(h.innerText))}
+function groupHeader(h){return exactName(h)&&[...h.querySelectorAll('*')].some(n=>visible(n)&&n.children.length===0&&/^\d+\s*(?:thành viên|members?)$/iu.test(norm(n.textContent)))}
 function rows(){return all('[data-conversation-id], [data-conv-id], .conv-item[id]').filter(n=>[...n.querySelectorAll('*')].some(x=>visible(x)&&x.children.length===0&&norm(x.textContent)===GROUP))}
 function idOf(n){for(const a of ['data-conversation-id','data-conv-id','id']){const v=n.getAttribute(a);if(v&&v.length<=160&&/^[\w:.-]+$/.test(v))return {attr:a,value:v}}return null}
 function selected(n){return n.matches('.active,.selected,.is-active,[aria-selected="true"],[aria-current="true"],[data-selected="true"]')||!!n.querySelector('[aria-selected="true"],[aria-current="true"]')}
