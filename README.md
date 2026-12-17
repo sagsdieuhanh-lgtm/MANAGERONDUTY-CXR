@@ -2,7 +2,7 @@
 - Dành cho một máy gửi ĐH/ADMIN có quyền XE GIAO CA. Cài riêng SAGS Zalo Web, mở Zalo Web đã đăng nhập, mở đúng nhóm **Phối hợp phục vụ**, ghim nhóm một lần bằng tiện ích. Không lấy mật khẩu/cookie Zalo, không dùng bot hay webhook. Giữ MANAGER và một tab Zalo Web mở trong cùng trình duyệt.
 - Bật AUTO ZALO trong XE GIAO CA. Hệ thống kiểm tra ngày mai theo GMT+7 và số liệu đã lưu (không lấy ô đang nhập), đầy đủ ĐH/PVHK/PVSĐ/QA&IT (chấp nhận QA/IT mặc định theo quy định), tất cả mốc cố định/bổ sung và lý do xe bổ sung. 0 là số hợp lệ. Khi đủ, sử dụng đúng bộ render và GIF hiện hành, kiểm tra lại dữ liệu trước khi gửi.
 - Caption: “TBĐH gửi lịch xe chạy ngày mai (DD/MM/YYYY)”. Chỉ gửi nhóm đã ghim có ID ổn định và tên chính xác, kiểm tra lại sau khi chuyển nhóm, trước khi đưa ảnh và bấm gửi; không tự gửi vào nhóm trùng tên, không ghi đè bản nháp chat, không gửi khi không xác minh được giao diện. Chống trùng theo ngày trên máy gửi; chưa xác minh kết quả thì không gửi lại tự động. Nếu dữ liệu thay đổi sau lần gửi, kiểm tra và xử lý cập nhật thủ công. Không đánh dấu đã gửi nếu không thấy xác nhận ảnh + nội dung mới trong tin đi. Cài trên một máy gửi duy nhất.
-- Giao diện Zalo Web thực tế phải được nghiệm thu trên máy đang đăng nhập. Nếu cấu trúc DOM không tương thích, tiện ích dừng và báo lý do; không thử gửi sang nhóm khác. Không thay đổi FDS hoặc dữ liệu khai thác.
+- Tiện ích có nút KIỂM TRA NHÓM (KHÔNG GỬI), chỉ trả về trạng thái nhận diện DOM, không lấy nội dung chat hoặc gửi ảnh. Giao diện Zalo Web thực tế phải được nghiệm thu trên máy đang đăng nhập. Nếu cấu trúc DOM không tương thích, tiện ích dừng và báo lý do; không thử gửi sang nhóm khác. Không thay đổi FDS hoặc dữ liệu khai thác.
 
 ## V5.79 – Hiện chuyến đồng bộ trong Chuyến đã làm
 

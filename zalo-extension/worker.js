@@ -10,6 +10,7 @@ function payloadOK(p){if(!p||p.date!==tomorrow()||p.caption!=='TBĐH gửi lịc
 async function handle(m,sender){
  const popup=sender.url===chrome.runtime.getURL('popup.html'),manager=sender.url?.startsWith('https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/');
  if(!popup&&!manager)throw Error('Nguồn yêu cầu không được phép');
+ if(m.op==='diagnose'&&popup)return askZalo({op:'diagnose'});
  if(m.op==='pair'&&popup){const r=await askZalo({op:'pair',group:GROUP});if(!r?.ok)throw Error(r?.error||'Chưa xác minh đúng nhóm.');await chrome.storage.local.set({[PAIR]:r.pair});return {ok:true}}
  if(m.op==='unpair'&&popup){await chrome.storage.local.remove(PAIR);return {ok:true}}
  if(!['status','preflight','send'].includes(m.op))throw Error('Thao tác không hợp lệ');
@@ -17,10 +18,10 @@ async function handle(m,sender){
  if(p.date!==date&&manager)throw Error('Chỉ xử lý lịch xe ngày mai.');
  if(m.op==='status')return {ok:true,paired:!!pair,delivery:await get(key)||null};
  if(!pair||pair.group!==GROUP)throw Error('Chưa ghim nhóm đích.');
- if(m.op==='preflight'){const old=await get(key);if(old)return {ok:true,ready:false,note:'Đã có lần gửi hôm nay: '+old.state};const r=await askZalo({op:'preflight',pair});if(!r?.ok)throw Error(r?.error||'Chưa xác minh nhóm.');return {ok:true,ready:true}}
+ if(m.op==='preflight'){const old=await get(key);if(old)return {ok:true,ready:false,note:'Đã có lần gửi hôm nay: '+old.state};const r=await askZalo({op:'preflight',pair,caption:'TBĐH gửi lịch xe chạy ngày mai ('+dateLabel(date)+')'});if(!r?.ok)throw Error(r?.error||'Chưa xác minh nhóm.');return {ok:true,ready:true}}
  if(!manager||!payloadOK(p))throw Error('Ảnh, ngày hoặc caption không hợp lệ.');
  return exclusive(async()=>{const old=await get(key);if(old)return {ok:true,...old};
-  const pre=await askZalo({op:'preflight',pair});if(!pre?.ok)throw Error(pre?.error||'Chưa xác minh đúng nhóm.');
+  const pre=await askZalo({op:'preflight',pair,caption:'TBĐH gửi lịch xe chạy ngày mai ('+dateLabel(date)+')'});if(!pre?.ok)throw Error(pre?.error||'Chưa xác minh đúng nhóm.');
   if(tomorrow()!==date)throw Error('Ngày đã thay đổi.');
   await chrome.storage.local.set({[key]:{state:'SENDING',at:new Date().toISOString(),note:'Đã khóa lượt gửi; không tự gửi lại nếu mất kết nối.'}});
   let outcome;try{const r=await askZalo({op:'send',pair,payload:p});outcome={state:r?.verified===true?'SENT':'DELIVERY_UNKNOWN',note:r?.note||r?.error||'Kiểm tra tin đã gửi trong nhóm.',at:new Date().toISOString()}}catch(e){outcome={state:'DELIVERY_UNKNOWN',note:e.message,at:new Date().toISOString()}}
