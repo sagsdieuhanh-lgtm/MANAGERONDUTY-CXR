@@ -1,0 +1,15 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),a=require('../shuttle-zalo-web.js');
+const date='2026-12-18',stamp='2026-12-17T12:00:00Z',rows=['DH','PVHK','KTS','KHO'].map(unit=>({unit,service_date:date,status:'CONFIRMED',confirmed_at:stamp,revision:1}));
+assert.equal(a.tomorrow(new Date('2026-12-17T16:59:59Z')),date);assert.equal(a.tomorrow(new Date('2026-12-17T17:00:00Z')),'2026-12-19');
+assert.equal(a.caption(date),'TBĐH gửi lịch xe chạy ngày mai (18/12/2026)');
+assert.deepEqual(a.config({group:'  Thông báo khẩn cấp ',delay:'5',enabled:true}),{group:'Thông báo khẩn cấp',delay:5,enabled:true});
+assert.equal(a.config({group:'',delay:5}),null);assert.equal(a.config({group:'Test',delay:0}),null);
+assert.ok(a.confirmations(rows,date));assert.equal(a.confirmations(rows.slice(1),date),null);assert.equal(a.confirmations([...rows.slice(1),{...rows[0],unit:'QA_IT'}],date),null);assert.deepEqual(a.confirmations([...rows,{...rows[0],unit:'QA_IT'}],date),a.confirmations(rows,date));
+const data={rows:[{direction:'NHA_CXR',departure_min:420,line_no:0,units:[null,null,null,null]}]},sig=a.fingerprint(data,a.confirmations(rows,date));
+let w=a.observe(null,sig,1000,5);assert.equal(w.ready,false);assert.equal(a.observe(w,sig,300999,5).ready,false);assert.equal(a.observe(w,sig,301000,5).ready,true);
+const edited=a.fingerprint(data,a.confirmations(rows.map((r,i)=>i===0?{...r,revision:2}:r),date));assert.notEqual(sig,edited);assert.equal(a.observe(w,edited,301000,5).ready,false);
+const manifest=JSON.parse(fs.readFileSync('zalo-extension/manifest.json'));assert.deepEqual(manifest.permissions,['storage']);assert.equal(manifest.version,'1.1.0');
+const worker=fs.readFileSync('zalo-extension/worker.js','utf8'),adapter=fs.readFileSync('zalo-extension/zalo.js','utf8'),ws=fs.readFileSync('v300-workspace.js','utf8'),client=fs.readFileSync('shuttle-zalo-web.js','utf8');
+assert.match(worker,/state:'SENDING'/);assert.match(worker,/verified===true\?'SENT':'DELIVERY_UNKNOWN'/);assert.match(worker,/IEND/);assert.match(adapter,/image\/png/);assert.match(adapter,/exactPreview\(v\.img,bytes\)/);assert.doesNotMatch(adapter,/document\.cookie|localStorage/);
+assert.ok(ws.includes("if(!['DH','PVHK','KTS','KHO'].includes(u)&&!noException"));assert.ok(client.includes("if(!ctx()?.admin)return"));console.log('PASS ADMIN config, 4 unit confirmations including blank, QA IT excluded, stable timer, PNG and delivery guard');
