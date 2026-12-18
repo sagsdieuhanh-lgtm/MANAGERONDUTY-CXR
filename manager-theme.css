@@ -273,7 +273,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   }
 
   html[data-manager-theme=dark] body #v300Page .nr-shell {
-    --nr-blue:#204766;--nr-green:#1d413e;--nr-orange:#493827;--nr-violet:#373653;
+    --nr-blue:#223b6a;--nr-green:#1d413e;--nr-orange:#493827;--nr-violet:#373653;
   }
 
   html[data-manager-theme] body:not(.v300-ready) > main.layout:has(#authpanel:not(.hidden)) {
@@ -416,17 +416,17 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
    signature pads and specialized time-input controls are excluded. */
 @media screen {
  html[data-manager-theme=dark] {
-  --m-bg:#103454;--m-surface:#133d60;--m-soft:#1b4c70;--m-line:#5886a5;
-  --m-ink:#f4fbff;--m-muted:#c5e1f5;--m-nav:#103853;--m-nav-ink:#effaff;
-  --m-accent:#91dcff;--m-accent-ink:#092e48;--m-active:#195477;--m-active-ink:#d6f5ff;
-  --glass-fill:rgba(12,54,88,.67);--glass-raised:rgba(25,94,143,.83);--glass-nav:rgba(8,43,74,.82);
+  --m-bg:#111d38;--m-surface:#1b2e51;--m-soft:#243b64;--m-line:#708bb9;
+  --m-ink:#f5f8ff;--m-muted:#cbdafa;--m-nav:#142444;--m-nav-ink:#effaff;
+  --m-accent:#b5d9ff;--m-accent-ink:#092e48;--m-active:#304b7c;--m-active-ink:#d6f5ff;
+  --glass-fill:rgba(20,38,75,.76);--glass-raised:rgba(48,75,135,.88);--glass-nav:rgba(16,31,63,.9);
   --glass-edge:#bdeaff61;
   --glass-sheen:linear-gradient(155deg,#dbf9ff32,transparent 46%,#5fcbff0c 78%,#b5f4ff20);
   --glass-shadow:inset 0 1px 0 #f1fcff66,inset 1px 0 0 #b4edff26,inset 0 -2px 6px #79dcff1a,0 5px 16px #001a3936;
-  --glass-backdrop:radial-gradient(ellipse at 82% 10%,#2485b0,transparent 57%),radial-gradient(ellipse at 0 85%,#146c99,transparent 50%),linear-gradient(135deg,#0b365f,#134a72 45%,#082b50);
-  --dg-control:#103958;--dg-border:#77bde08c;--dg-ink:#f4fbff;
-  --dg-selected:#10669d;--dg-selected-border:#8ddfff;--dg-selected-ink:#fff;
-  --dg-h:44px;--dg-r:12px;--dg-font:13px;--dg-pad:6px 10px;
+  --glass-backdrop:radial-gradient(ellipse at 82% 10%,#3c487f,transparent 57%),radial-gradient(ellipse at 0 85%,#264c82,transparent 50%),linear-gradient(135deg,#101d3b,#1b3058 45%,#161d40);
+  --dg-control:#16294c;--dg-border:#77bde08c;--dg-ink:#f5f8ff;
+  --dg-selected:#2a4e8b;--dg-selected-border:#8ddfff;--dg-selected-ink:#fff;
+  --dg-h:44px;--dg-r:12px;--dg-font:14px;--dg-pad:6px 10px;
  }
  html[data-manager-theme=dark] body.v300-ready #v300Root .v300-main {background:var(--glass-backdrop) fixed!important}
  html[data-manager-theme=dark] body.v300-ready > header {
@@ -457,7 +457,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html:root[data-manager-theme=dark] body #v300Root #v300Page .v407-module{
   height:76px!important;min-height:76px!important;max-height:76px!important;box-sizing:border-box!important;
   padding:10px!important;gap:8px!important;border-radius:14px!important;border:1px solid var(--dg-border)!important;
-  background:var(--glass-sheen),rgba(11,65,109,.62)!important;box-shadow:var(--glass-shadow)!important;
+  background:var(--glass-sheen),rgba(26,49,93,.64)!important;box-shadow:var(--glass-shadow)!important;
   color:var(--dg-ink)!important;-webkit-text-fill-color:var(--dg-ink)!important;
  }
  html:root[data-manager-theme=dark] body #v300Root .v407-module-icon{
@@ -474,7 +474,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   color:var(--dg-ink)!important;-webkit-text-fill-color:var(--dg-ink)!important;border:1px solid var(--dg-border)!important;
   border-radius:var(--dg-r)!important;box-shadow:inset 0 1px 0 #ffffff0e!important;
   height:52px!important;min-height:52px!important;max-height:52px!important;box-sizing:border-box!important;
-  padding:4px 3px!important;font-size:11px!important;line-height:1.14!important;gap:3px!important;font-weight:650!important;
+  padding:4px 3px!important;font-size:12px!important;line-height:1.14!important;gap:3px!important;font-weight:650!important;
   white-space:normal!important;overflow-wrap:normal!important;word-break:normal!important;
  }
  html:root[data-manager-theme=dark] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er554-tools>button>svg{width:18px!important;height:18px!important;flex:0 0 18px!important}
@@ -494,7 +494,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   width:auto!important;max-width:none!important;box-sizing:border-box!important;z-index:45;
   grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:4px!important;padding:4px!important;
   border:1px solid var(--glass-edge)!important;border-radius:22px!important;
-  background:var(--glass-sheen),rgba(7,44,77,.88)!important;
+  background:var(--glass-sheen),rgba(15,32,65,.92)!important;
   box-shadow:inset 0 1px 0 #ffffff18,0 6px 22px #0006!important;backdrop-filter:blur(12px);
  }
  html:root[data-manager-theme=dark] body.v300-ready #v300Root .v407-bottom-nav>button {
@@ -504,11 +504,11 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   color:#dbf3ff!important;-webkit-text-fill-color:#dbf3ff!important;white-space:nowrap!important;
  }
  html:root[data-manager-theme=dark] body.v300-ready #v300Root .v407-bottom-nav>button:is([aria-current=page],[aria-expanded=true]){
-  background:#126da2!important;border-color:#86deff!important;color:#eaf2ff!important;-webkit-text-fill-color:#eaf2ff!important;
+  background:#355580!important;border-color:#86deff!important;color:#eaf2ff!important;-webkit-text-fill-color:#eaf2ff!important;
  }
  html:root[data-manager-theme=dark] body.v300-ready #v300Root .v407-bottom-nav>button>span:first-child svg{width:18px!important;height:18px!important}
  html:root[data-manager-theme=dark] body.v300-ready #v300Root.v348-menu-open #v300Nav{
-  bottom:calc(72px + env(safe-area-inset-bottom))!important;border-radius:18px!important;background:#123e60!important;border:1px solid var(--dg-border)!important;
+  bottom:calc(72px + env(safe-area-inset-bottom))!important;border-radius:18px!important;background:#1d3157!important;border:1px solid var(--dg-border)!important;
  }
  html:root[data-manager-theme=dark] body.v300-ready #v300Root .v300-main{padding-bottom:calc(82px + env(safe-area-inset-bottom))!important}
  html:root[data-manager-theme=dark] body #v300Root .v407-module-grid{gap:7px!important}
@@ -585,7 +585,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  }
  html:root[data-manager-theme=dark] body #v300Root :is(#v370ReportNav button.on,#v300Nav button.on,.v407-bottom-nav button[aria-expanded=true]),
  html:root[data-manager-theme=dark] body.manager-quick-shift main nav button.active {
-  background:#0f608e!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#65c9eb!important;box-shadow:inset 0 -3px #65c9eb!important;
+  background:#314f88!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#65c9eb!important;box-shadow:inset 0 -3px #65c9eb!important;
  }
  html:root[data-manager-theme=dark] body #v300Root :is(#v370ReportNav summary,#v300Page .v52-viber-booking>summary,#v300Page .v24-heading h2,#v300Page .v24-custom summary),
  html:root[data-manager-theme=dark] body.manager-quick-shift #meta .disk-settings summary {
@@ -641,10 +641,10 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
 /* V5.95 · Sapphire. The station image is decorative and only loaded by Manager. */
 @media screen {
  html:root[data-manager-theme] body:not(.v300-ready):has(#authpanel:not(.hidden)) main.layout {
-  background:linear-gradient(110deg,#052b51a6,#124f7a45),url("./assets/holiday/cxr-sapphire.webp") 68% center/cover no-repeat #103c67!important;
+  background:linear-gradient(110deg,#101a40bf,#343f7670),url("./assets/holiday/cxr-sapphire.webp") 68% center/cover no-repeat #103c67!important;
  }
  html:root[data-manager-theme] body #v300Root #v300Page .v407-welcome {
-  background:linear-gradient(92deg,#062c53ed,#07335d99 40%,#062e520d 78%),url("./assets/holiday/cxr-sapphire.webp") center 44%/cover #144e7c!important;
+  background:linear-gradient(92deg,#0d1a3af5,#172855bd 40%,#332c7345 78%),url("./assets/holiday/cxr-sapphire.webp") center 44%/cover #144e7c!important;
   box-sizing:border-box;min-height:clamp(132px,13vw,208px);align-items:center!important;
   padding:clamp(18px,2.5vw,40px)!important;border:1px solid #c8f6ff91!important;
   box-shadow:inset 0 1px 0 #ffffff82,0 8px 24px #06284840!important;
@@ -659,7 +659,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   border:1px solid #c7efff88;align-self:flex-start;backdrop-filter:blur(10px);
  }
  html:root[data-manager-theme] body #v300Root #v300Page .v407-module-icon {
-  background:linear-gradient(145deg,#47b6e3,#0b588f 75%)!important;border:1px solid #bbecff91;
+  background:linear-gradient(145deg,#688ccf,#304d8b 75%)!important;border:1px solid #bbecff91;
   color:white!important;box-shadow:inset 0 1px 2px #fff6,0 3px 8px #00335c33;
  }
  html:root[data-manager-theme] body #v300Root #v300Page .v407-module-icon svg{width:22px!important;height:22px!important}
@@ -669,13 +669,13 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   border-top-color:#cef5ffa8!important;box-shadow:var(--glass-shadow)!important;
  }
  html:root[data-manager-theme=dark] body :is(#managerAccountDialog,#managerReleaseDialog) {
-  background:var(--glass-sheen),rgba(9,50,85,.94)!important;backdrop-filter:blur(20px);
+  background:var(--glass-sheen),rgba(21,37,73,.95)!important;backdrop-filter:blur(20px);
   border:1px solid var(--glass-edge)!important;color:var(--m-ink)!important;
  }
  html:root[data-manager-theme=dark] body #managerAccountDialog :is(h2,p,.v407-account-version){color:var(--m-ink)!important}
  html:root[data-manager-theme=dark] body #v300Root #v300Nav button:not(.on){background:transparent!important;color:#f1faff!important}
  html:root[data-manager-theme=dark] body #v300Root #v300Nav button.on {
-  background:linear-gradient(115deg,#147bb2,#115281)!important;box-shadow:inset 3px 0 #96ebff, inset 0 1px #ffffff55!important;
+  background:linear-gradient(115deg,#405c9a,#263c72)!important;box-shadow:inset 3px 0 #96ebff, inset 0 1px #ffffff55!important;
  }
  html:root[data-manager-theme=dark] body.v300-ready #v300Root #v300Page :is(.v300-tools,.v24-direction,.v52-viber-booking,.nr-shell .nr-section,.er386-flight-block){
   background:var(--glass-sheen),var(--glass-fill)!important;border-color:var(--glass-edge)!important;
@@ -697,7 +697,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html:root[data-manager-theme=dark] body #v300Root #v300Nav button:not(.on):hover {background:var(--glass-sheen),var(--glass-raised)!important;border-color:#aceaff!important}
 }
 @media screen and (prefers-reduced-transparency:reduce){
- html:root[data-manager-theme=dark]{--glass-fill:#103958;--glass-nav:#0a3152;--glass-sheen:linear-gradient(transparent,transparent)}
+ html:root[data-manager-theme=dark]{--glass-fill:#16294c;--glass-nav:#0a3152;--glass-sheen:linear-gradient(transparent,transparent)}
  html:root[data-manager-theme] body #v300Root #v300Page .v407-module{background:var(--m-surface)!important;backdrop-filter:none}
 }
 @media screen {
@@ -717,4 +717,74 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
 }
 @media screen and (max-width:380px) {
  html:root[data-manager-theme] body.manager-quick-shift #meta .grid{grid-template-columns:minmax(0,1fr)!important}
+}
+
+/* V5.96 · Shared screen palette. Paper, signature canvas and reports remain independent. */
+@media screen {
+ html[data-manager-theme] {--m-font:"Be Vietnam Pro","Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+ html[data-manager-theme=light] {--m-muted:#405a72;--m-warning:#804210;--m-good:#11623c;--m-line:#91a9c0}
+ html[data-manager-theme=dark] {--m-good:#99f4c9;--m-danger:#ffb9c4;--m-warning:#ffda96}
+ html:root[data-manager-theme] body :is(.er554-chrome,.er371-dialog,.er392-sheet,.er389-editor,#managerAccountDialog,.manager-rns, .nr-shell),
+ html:root[data-manager-theme] body :is(.er554-tools,.er371-dialog,.er392-sheet,.v300-tools) :is(button,select,input,textarea):not(.er371-paper *,.er371-cell) {
+  font-family:var(--m-font)!important;font-variant-numeric:tabular-nums;
+ }
+ html:root[data-manager-theme] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active.er389-fullscreen,
+ html:root[data-manager-theme] body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.v300-card {
+  background:var(--glass-backdrop)!important;color:var(--m-ink)!important;
+ }
+ html:root[data-manager-theme] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er586-mobile-header {background:transparent!important}
+ html:root[data-manager-theme] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome :is(.er386-current,.er587-utilities,.er401-date-tools,.er526-roster-ref,.er386-flight-block,.er389-toolbar.er554-tools),
+ html:root[data-manager-theme] :is(#v300Root #v300Page,body) dialog:is(.er371-dialog,.er392-sheet)[open] {
+  background:var(--glass-sheen),var(--m-surface)!important;border:1px solid var(--glass-edge)!important;
+  color:var(--m-ink)!important;box-shadow:var(--glass-shadow)!important;
+ }
+ html:root[data-manager-theme] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools {
+  background:var(--glass-sheen),var(--glass-nav)!important;backdrop-filter:blur(16px);box-shadow:var(--glass-shadow)!important;
+ }
+ html:root[data-manager-theme] body :is(#v300Root #v300Page,#v300Page,main) .er554-chrome .er586-mobile-active .er389-toolbar.er399-field-tools.er518-toolbar.er545-tools.er553-tools.er554-tools>button {
+  background:var(--glass-sheen),var(--m-soft)!important;color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important;border:1px solid var(--glass-edge)!important;
+ }
+ html:root[data-manager-theme] :is(#v300Root #v300Page,body) dialog:is(.er371-dialog,.er392-sheet)[open] :is(label,.er399-manual-grid label,legend,summary,h2,h3,.er392-event,.er392-head p,.er392-column-labels) {
+  color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important;font-weight:600;
+ }
+ html:root[data-manager-theme] :is(#v300Root #v300Page,body) dialog:is(.er371-dialog,.er392-sheet)[open] label {font-size:14px!important;line-height:1.4!important}
+ html:root[data-manager-theme] :is(#v300Root #v300Page,body) dialog:is(.er371-dialog,.er392-sheet)[open] :is(input:not([type=checkbox],[type=radio],[type=range]),select,textarea,.er392-time input) {
+  background:var(--m-soft)!important;color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important;
+  border-color:var(--m-line)!important;caret-color:var(--m-ink);
+ }
+ html:root[data-manager-theme] body :is(#v300Root #v300Page,.er371-dialog[open],.er392-sheet[open],.manager-quick-shift main) :is(input,textarea):not(.er371-paper *)::placeholder {
+  color:var(--m-muted)!important;-webkit-text-fill-color:currentColor!important;opacity:1!important;
+ }
+ html:root[data-manager-theme] :is(#v300Root #v300Page,body) dialog:is(.er371-dialog,.er392-sheet)[open] :is(input,select,textarea)[aria-invalid=true] {
+  outline:2px solid var(--m-danger)!important;outline-offset:-2px;
+ }
+ html:root[data-manager-theme] :is(#v300Root #v300Page,body) dialog:is(.er371-dialog,.er392-sheet)[open] .er392-time button {
+  background:var(--m-active)!important;color:var(--m-active-ink)!important;-webkit-text-fill-color:currentColor!important;
+ }
+ html:root[data-manager-theme] body :is(.er554-chrome,dialog[open]) :is(select,option) {color-scheme:inherit}
+ html:root[data-manager-theme] body :is(.er554-chrome,dialog[open]) option {background:var(--m-surface);color:var(--m-ink)}
+ html:root[data-manager-theme] body :is(.er371-dialog,.er392-sheet)[open] :focus-visible {outline:2px solid var(--m-accent)!important;outline-offset:1px}
+}
+@media screen {
+ html:root[data-manager-theme=light] body.v300-ready :is(#v300Root .v300-sidebar, .v407-bottom-nav),
+ html:root[data-manager-theme=light] body.v300-ready>header {
+  --glass-nav:rgba(15,40,77,.97);--glass-sheen:linear-gradient(145deg,#ffffff12,transparent 72%);
+ }
+ html:root[data-manager-theme=light] body #v300Root #v300Page :is(.v24-table .v24-total small,.er409-form-heading) {color:#213c60!important;-webkit-text-fill-color:currentColor!important}
+ html:root[data-manager-theme=light] body #v300Root #v300Page .nr-shell .nr-progress:not([data-ok="1"]) {color:#763808!important}
+ html:root[data-manager-theme] body #authpanel.manager-login-v387 .manager-login-brand small {color:#29445e!important;-webkit-text-fill-color:currentColor!important}
+ html:root[data-manager-theme=dark] body #v300Root #v300Page .er409-form-heading {color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important}
+ html:root[data-manager-theme] body #v300Root #v300Page .v407-welcome h2 {text-shadow:0 1px 5px #001634}
+ html:root[data-manager-theme=dark] body #v300Root #v300Page .v407-module-text strong {color:var(--m-ink)!important}
+}
+@media screen {
+ html:root[data-manager-theme] body #v300Root #v300Page .er395-trace {background:var(--m-surface)!important;color:var(--m-ink)!important;border-color:var(--m-line)!important}
+ html:root[data-manager-theme=light] body #v300Root #v300Page .v24-direction .v222-scroll-hint {color:#27425a!important}
+ html:root[data-manager-theme=light] body #v300Root #v300Page #er371Msg:not([data-bad=true]) {color:#10492d!important;-webkit-text-fill-color:currentColor!important}
+ html:root[data-manager-theme=light] body #v300Root #v300Page #er371Msg[data-bad=true] {color:#861626!important;-webkit-text-fill-color:currentColor!important}
+}
+@media screen and (max-width:767px) {
+ html:root[data-manager-theme=light] body.v300-ready #v300Root .v407-bottom-nav button[aria-expanded=true] {background:#e6f1ff!important;color:#103152!important;-webkit-text-fill-color:currentColor!important}
+ html:root[data-manager-theme] body #v300Root #v368QuickFrame {height:calc(100dvh - 202px - env(safe-area-inset-bottom))!important;min-height:310px!important}
+ html:root[data-manager-theme] body #v300Root .v300-main:has(#v300Busy:not([hidden])) #v368QuickFrame {height:calc(100dvh - 254px - env(safe-area-inset-bottom))!important}
 }

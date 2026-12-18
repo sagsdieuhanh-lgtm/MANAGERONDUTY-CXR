@@ -1,3 +1,8 @@
+## V5.96 – Mystic Sapphire và độ tương phản
+- Màn hình ROSTER, thông tin chuyến, Tiện ích, thanh công cụ và cửa sổ nhập liệu dùng chung màu giao diện. Nền tối chuyển sang xanh chàm. Nhãn và giờ nhập nhanh dùng màu chữ tương ứng với nền.
+- Đổi chế độ trong Tài khoản. Với E-REPORT offline, chuẩn bị lại tài nguyên khi có mạng để nhận giao diện mới. Giữ nguyên biểu mẫu giấy và dữ liệu đã lưu.
+- Báo cáo nhanh trên điện thoại dành khoảng trống cho thanh điều hướng bên dưới.
+
 ## V5.95 – Sapphire Crystal Glass
 - Mở Tài khoản → Chuyển sang nền sáng hoặc Chuyển sang nền tối. Lựa chọn được lưu trên trình duyệt nếu bộ nhớ cục bộ khả dụng. Mặc định dùng nền xanh sapphire.
 - Trang chủ hiển thị ảnh sân bay minh họa và các nghiệp vụ theo quyền hiện có. Ảnh nền chỉ dùng trên màn hình, không đưa vào biểu mẫu và báo cáo xuất file.
