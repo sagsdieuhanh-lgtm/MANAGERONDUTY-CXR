@@ -5,11 +5,11 @@ const workspace=fs.readFileSync('v300-workspace.js','utf8');
 const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
 assert.equal(scripts.length,1,'Expected single self-contained app script');
 new vm.Script(scripts[0][1],{filename:'bao-cao-nhanh-ca-truc.html'});
-for(const id of ['companyLogo','date','shift','reporter','items','criteria','progress','save','json','pngQuick','chooseDisk','reconnectDisk','disconnectDisk','pngFull','previewQuick','previewFull','import','backup','historyView']){
+for(const id of ['companyLogo','date','shift','reporter','items','criteria','progress','save','json','fastExport','chooseDisk','reconnectDisk','disconnectDisk','pngFull','previewQuick','previewFull','import','backup','historyView']){
   assert.equal([...html.matchAll(new RegExp('id="'+id+'"','g'))].length,1,'Missing/duplicate id '+id);
 }
 for(const tab of ['editor','preview','history'])assert.ok(html.includes('data-tab="'+tab+'"'));
-assert.ok(html.includes('data:image/png;base64,'));
+assert.ok(html.includes('data:image/png;base64,'));assert.ok(html.includes('function prepareExport()'));assert.ok(html.includes('button.fast-option.exception[aria-pressed="true"]'));assert.ok(html.includes('compact-dock'));
 assert.ok(html.includes('class="disk-settings"'));
 assert.ok(workspace.includes('quickContext'));assert.ok(workspace.includes('v368QuickFrame'));
 assert.ok(html.includes('ops_shift_report_latest'));assert.ok(html.includes('ops_shift_report_history'));assert.ok(!workspace.includes("window.open('./bao-cao-nhanh-ca-truc.html'"));
