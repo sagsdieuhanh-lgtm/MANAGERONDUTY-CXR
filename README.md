@@ -1,3 +1,6 @@
+## AUTO ZALO V1.2.1 – 3 ĐƠN VỊ XE GIAO CA
+- Chỉ chờ ĐH, PVHK, PVSĐ (KTS) xác nhận D+1; không chờ Kho hàng hoặc QA/IT. QA/IT vẫn theo quy tắc tự tính/hiển thị hiện có. Chờ dữ liệu ổn định mặc định 5 phút, chống gửi trùng theo ngày/nhóm. Cập nhật tiện ích V1.2.1 trên PC gửi; migration `server/v588-zalo-three-units.sql` cập nhật RPC và trigger hiện hữu. Chưa nghiệm thu gửi Zalo thật.
+
 ## V5.87 – EREPORT COMPACT MOBILE
 - Bố cục theo ảnh duyệt: header gọn, thông tin chuyến và trạng thái lưu trong một card, nhóm Tiện ích thu gọn chứa kế hoạch ROSTER, nhận đồng bộ, ảnh mạc ULD (nếu có) và zoom. Thanh 5 nút dùng cùng màu nền, không đổi chức năng.
 - ROSTER: hàng ngày khai thác gọn, hôm nay/ngày mai, tải thủ công; nhận đồng bộ/nhận biểu mẫu đặt trong Bộ nhớ & sao lưu khi mobile. Đồng nhất màu nền sáng/tối, trạng thái lỗi và thành công dễ đọc. Giữ nguyên 7 mẫu và PDF gốc, quy trình FDS, AUTO ZALO, Supabase và dữ liệu offline.
