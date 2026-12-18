@@ -780,12 +780,31 @@
    if(!user()||role()!=='RNS_ONLY'||!db())return false;
    return mount();
  }
+ // Load the external flight panel only from the authenticated desktop home.
+ const desktopHome=root.matchMedia?.('(min-width: 1024px) and (hover: hover) and (pointer: fine)');
+ function syncFlightPanel(){
+   const hero=document.querySelector('#v300Page:not([hidden]) .v407-welcome');
+   const panel=document.querySelector('cxr-traffic');
+   if(!hero||!user()||view!=='home-dashboard'||!document.body.classList.contains('v300-ready')||
+      !desktopHome?.matches||navigator.userAgentData?.mobile||/Android|iPhone|iPad|iPod|Mobile|Tablet|Silk/i.test(navigator.userAgent)||
+      (navigator.maxTouchPoints>1&&/Mac|Linux/i.test(navigator.platform))){
+     panel?.remove();
+     return;
+   }
+   if(!panel){
+     hero.after(document.createElement('cxr-traffic'));
+     import('./cxr-traffic.js?v=5.97').catch(()=>document.querySelector('cxr-traffic')?.remove());
+   }
+ }
+ desktopHome?.addEventListener?.('change',syncFlightPanel);
+ if(desktopHome&&document.body)new MutationObserver(syncFlightPanel).observe(document.body,{attributes:true,attributeFilter:['class']});
  function renderHome(){
    const cards=MAIN_NAV.filter(canOpen).map(k=>{
      const item=NAV.find(x=>x[0]===k);
      return '<button type="button" class="v407-module" data-v300-route="'+k+'" aria-label="Mở '+H(item[1])+'"><span class="v407-module-icon" aria-hidden="true">'+keyCode(item[2])+'</span><span class="v407-module-text"><strong>'+H(item[1])+'</strong></span><span class="v407-chevron" aria-hidden="true">›</span></button>';
    }).join('');
    $('v300Page').innerHTML='<section class="v407-home-page" aria-labelledby="v407HomeTitle"><div class="v407-welcome"><div><div class="cxr-station">CXR &nbsp; / &nbsp; CAM RANH</div><h2 id="v407HomeTitle">Xin chào, '+H($('sessionLabel')?.textContent?.split(' – ')[0]||user()?.email||'')+'</h2></div><span class="v407-role">'+H(role()==='RNS_ONLY'?'TRA CỨU':role())+'</span></div><div class="v407-home-heading"><h2>CHỨC NĂNG CỦA BẠN</h2><span>'+MAIN_NAV.filter(canOpen).length+' mục</span></div><div class="v407-module-grid">'+(cards||'<p class="v300-empty">Chưa được cấp quyền nghiệp vụ. Liên hệ ADMIN.</p>')+'</div></section>';
+   syncFlightPanel();
  }
  function renderReportNav(){
    const nav=$('v370ReportNav');if(!nav)return;
@@ -812,6 +831,7 @@
    const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền',' ']:NAV[0]);
    $('v300Heading').textContent=obj[1];const mobileRoute=$('v401MobileRoute');if(mobileRoute)mobileRoute.textContent=(NAV.find(x=>x[0]===group)||obj)[1];
    const homeButton=$('v300Root')?.querySelector('.v407-home');if(homeButton){if(view==='home-dashboard')homeButton.setAttribute('aria-current','page');else homeButton.removeAttribute('aria-current');}
+   if(view!=='home-dashboard')document.querySelector('cxr-traffic')?.remove();
    const quick=view==='quick-shift-report'&&canOpen(view),host=$('v368QuickHost'),page=$('v300Page');if(host){host.hidden=!quick;host.style.display=quick?'block':'none';if(!canOpen('quick-shift-report'))host.replaceChildren();}if(page){page.hidden=quick;page.closest('.v300-main')?.setAttribute('data-v380-view',view);page.dataset.v370Mode=Object.keys(tagUnit).includes(view)?'input':BTGD_ROUTES.includes(view)?'btgd':view;}if(quick)return renderQuick();
    if(view!=='radio-custody'||!canOpen(view))$('managerRadioFrame')?.remove();
    if(view==='home-dashboard')return renderHome();
