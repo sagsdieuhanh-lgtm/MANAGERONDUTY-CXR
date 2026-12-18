@@ -9,6 +9,14 @@
  const base='https://web.sagscxr.vn/FDS/FileDoc/';
  const detailURL=s=>{try{const u=new URL(s,location.href);return u.origin===location.origin&&u.pathname.toLowerCase()==='/fds/filedoc/displaypage.aspx'&&/^\d+$/.test(u.searchParams.get('id')||'')&&[...u.searchParams.keys()].length===1&&!u.hash?u.href:null}catch{return null}};
  const detail=detailURL(location.href);
+ // A form with method GET starts a fresh retrieval even if the current document
+ // resulted from an ASP.NET POST. Never refresh a POST result as a fallback.
+ function freshGet(url){
+  if(url!==base&&!detailURL(url))throw Error('Không xác minh được URL GET FDS.');
+  const u=new URL(url),form=document.createElement('form');form.method='GET';form.action=u.origin+u.pathname;
+  for(const [name,value] of u.searchParams){const input=document.createElement('input');input.type='hidden';input.name=name;input.value=value;form.append(input)}
+  document.body.append(form);HTMLFormElement.prototype.submit.call(form);
+ }
  const WARNING_KEY='sags-fds-auto-warning-v206';
  function isMissingWarning(value){
  const s=String(value??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLowerCase().replace(/\s+/g,' ').trim();
@@ -191,7 +199,7 @@
  }
  function showBatch(n){
   clearWarning();
-  if(!n.done){status('AUTO FDS: chuyển sang đầu chuyến tiếp theo…');if(!n.navigated)location.assign(base);return}
+  if(!n.done){status('AUTO FDS: chuyển sang đầu chuyến tiếp theo…');if(!n.navigated)freshGet(base);return}
   body.replaceChildren();
   const results=n.results||[];
   if(results.length&&results.some(x=>x.state!=='verified'))status('AUTO FDS: đã xử lý hàng đợi; có đầu chuyến chưa hoàn tất. Không tự gửi lại.');
@@ -286,7 +294,7 @@
     status('AUTO FDS: xóa CR cũ theo xác nhận; chờ kiểm tra lại.');
     if(old.control.form)old.control.form.target='_self';
     old.control.click();
-    await pause(2500);const a=await send({op:'autoContext'});if(a.job?.id===j.id&&a.phase==='replace')location.reload();return;
+    await pause(2500);const a=await send({op:'autoContext'});if(a.job?.id===j.id&&a.phase==='replace'){const next=await send({op:'autoReplaceRefresh',id:j.id,heading:h});if(!next.navigated)throw targetError('Chưa mở lại được hồ sơ CR bằng GET.')}return;
    }
    if(!scope||!vacant(scope))throw targetError('Không xác minh được CR trống.');
    const r=await send({op:'claim',id:j.id,heading:h});
@@ -299,7 +307,7 @@
   if(phase==='detail'){
    try{await until(()=>{dismissMissingModal(j);return heading(t)===h&&receiptProof(j.filename)},20000)}catch{}
    const active=await send({op:'autoContext'});if(active.job?.id!==j.id||active.phase!=='detail')return;
-   const receipt=await send({op:'autoReloadReceipt',id:j.id,heading:h});if(!receipt.navigated)location.reload();return
+   const receipt=await send({op:'autoReloadReceipt',id:j.id,heading:h});if(!receipt.navigated)freshGet(j.detailURL||detail);return
   }
   let proof;try{proof=await until(()=>{dismissMissingModal(j);return heading(t)===h&&receiptProof(j.filename)},8000)}
   catch(e){showBatch(await send({op:'autoUnconfirmed',id:j.id,reason:'Không thấy tên PDF hoặc trạng thái Download của CR sau tải lại.'+(warnings(j)?' Cảnh báo FDS: '+warnings(j):'')}));return}

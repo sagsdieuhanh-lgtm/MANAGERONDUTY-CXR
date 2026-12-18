@@ -1,3 +1,6 @@
+## V5.90 – AUTO FDS V2.0.14 · KHÔNG GỬI LẠI BIỂU MẪU
+- Bỏ reload sau POST xóa/upload CR hoặc trở về danh sách. Điều hướng GET mới sau khi trang trung gian about:blank đã commit; fallback dùng form GET, không tự xác nhận resubmit. Giữ khóa cấp PDF một lần, kiểm tra đúng ARR/DEP, xác nhận thay file và trạng thái chưa xác minh. Cập nhật tiện ích V2.0.14; giữ EREPORT offline, tài liệu và AUTO ZALO. Kiểm thử mô phỏng, cần nghiệm thu FDS thật.
+
 ## V5.89 – AUTO ZALO V1.2.2 · NHẬN DIỆN ZALO WEB HIỆN TẠI
 - Tương thích DOM từ DevTools: #header, .header-title, .threadChat.group, danh sách hội thoại với anim-data-id nhóm g..., .conv-item.selected và ô nhập #chatInput/#input_line_0. Giữ kiểm tra tên/ID chính xác, ô trống, xem trước PNG và chống gửi trùng. Cập nhật tiện ích V1.2.2, tải lại Zalo Web, ghim và kiểm tra lại. Chưa nghiệm thu hộp thoại gửi ảnh hoặc tin đi trên Zalo thật.
 
