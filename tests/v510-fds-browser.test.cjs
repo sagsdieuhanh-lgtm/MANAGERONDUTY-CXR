@@ -129,14 +129,14 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
   const req={op:'autoReplaceBegin',id:arr.id,heading:h,control:'ctl22_ImageButton1',confirmed:true,oldFile:'42.1_TEST.pdf'};
   const bad=await send({...req,confirmed:false},detail),wrong=await send({...req,control:'other'},detail);
   const begin=await send(req,detail),repeat=await send(req,detail),early=await send({op:'claim',id:arr.id,heading:h},detail);
-  const refreshed=await send({op:'autoReplaceRefresh',id:arr.id,heading:h},detail);assert.equal(refreshed.ok,true);assert.equal(refreshed.navigated,true);
+  const refreshed=await send({op:'autoReplaceRefresh',id:arr.id,heading:h},detail);
   const notEmpty=await send({op:'autoReplaceReady',id:arr.id,heading:h,vacant:false},detail);
   const ready=await send({op:'autoReplaceReady',id:arr.id,heading:h,vacant:true},detail);
   const claim=await send({op:'claim',id:arr.id,heading:h},detail);
   await send({op:'autoStop',id:arr.id,reason:'End replacement test'},detail);
-  return {result,arr,review,bad,wrong,begin,repeat,early,notEmpty,ready,claim}
+  return {result,arr,review,bad,wrong,begin,repeat,early,notEmpty,ready,claim,refreshed}
  },{source,pdf,manager,base,detail});
- assert.equal(replacement.result.auto.started,true);assert.equal(replacement.arr.filename,'42.1_TEST_V2.pdf');assert.equal(replacement.arr.target.kind,'ARR');assert.equal(replacement.review.ok,true);assert.equal(replacement.bad.ok,false);assert.equal(replacement.wrong.ok,false);assert.equal(replacement.begin.ok,true);assert.equal(replacement.repeat.ok,false);assert.equal(replacement.early.ok,false);assert.equal(replacement.notEmpty.ok,false);assert.equal(replacement.ready.ok,true);assert.equal(replacement.claim.ok,true);
+ assert.equal(replacement.refreshed.ok,true);assert.equal(replacement.refreshed.navigated,true);assert.equal(replacement.result.auto.started,true);assert.equal(replacement.arr.filename,'42.1_TEST_V2.pdf');assert.equal(replacement.arr.target.kind,'ARR');assert.equal(replacement.review.ok,true);assert.equal(replacement.bad.ok,false);assert.equal(replacement.wrong.ok,false);assert.equal(replacement.begin.ok,true);assert.equal(replacement.repeat.ok,false);assert.equal(replacement.early.ok,false);assert.equal(replacement.notEmpty.ok,false);assert.equal(replacement.ready.ok,true);assert.equal(replacement.claim.ok,true);
  // Explicit close of a real FDS popup must not close the CR delete control or an unrelated tab.
  const finishPopup=await page.evaluate(async ({source,pdf,manager,base,detail})=>{
   const send=(m,url,tab=2)=>window.__fdsSend(m,{url,tab:{id:tab}});
