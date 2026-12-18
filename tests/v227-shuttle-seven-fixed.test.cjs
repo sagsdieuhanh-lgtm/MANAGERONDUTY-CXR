@@ -24,7 +24,7 @@ const index=fs.readFileSync('index.html','utf8');
 assert.ok(/APP_VERSION='V(?:[3-9]|[1-9]\d+)\.\d+'/.test(index));
 assert.ok(index.includes('v21-shuttle-model.js?v=3.11'),'Shuttle model retains original data contract');
 assert.match(index,/v24-shuttle-grid\.js\?v=3\.\d+/,'Grid must use a versioned asset');
-assert.ok(index.includes('v21-shuttle-export.js?v=3.39'),'Updated seasonal/compact image exporter must bypass old browser cache');
+assert.ok(index.includes('v21-shuttle-export.js?v=3.40'),'Updated seasonal/compact image exporter must bypass old browser cache');
 const migration=fs.readFileSync('server/v311-shuttle-0815-not-0830.sql','utf8');
 assert.ok(migration.includes('(990,1110,1560,1935)')&&migration.includes('departure_min=1935'));
 console.log('PASS V3.11 phantom 08:30 removed; confirmed 08:15 kept; seven protected official slots');
