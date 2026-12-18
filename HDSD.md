@@ -1,3 +1,11 @@
+## V5.98 – Bảng điều hành CXR trên PC
+
+- Trang chủ PC tự mở radar PlaneTrack tại Cam Ranh, có cả máy bay bay ngang. Dùng nút toàn màn hình để xem bản đồ lớn. Đến CXR mở danh sách chuyến đến trên Flightradar24. Radar luôn theo thời gian hiện tại, kể cả khi xem lịch ngày khác. Chuyển mục sẽ dừng radar.
+- Lịch MANAGER mở theo ngày hôm nay tại Cam Ranh. Đổi ngày tại ô lịch riêng hoặc bấm Hôm nay. Lịch được đọc lại mỗi phút khi trang đang hiển thị, khi quay lại thẻ hoặc khi bấm ↻ cạnh ngày.
+- Đếm từng lượt đến và đi. Bấm logo để lọc cả hai bảng, bấm lại hoặc chọn Tất cả để bỏ lọc. Các ô tổng hợp vẫn tính cả ngày. Dấu + là giờ ngày kế tiếp. Dấu — là chưa có thông tin xác nhận. Trễ tính theo chênh lệch giờ dự tính và giờ kế hoạch, không suy đoán đã phục vụ từ giờ hệ thống.
+- Chỉ tài khoản có quyền nghiệp vụ lịch bay liên quan mới đọc lịch theo phân quyền hiện có. Điện thoại và máy tính bảng giữ giao diện V5.97.
+- Logo dùng để nhận diện hãng, thuộc chủ sở hữu tương ứng. Nguồn gồm Soaring Symbols 0.6.6, E-REPORT-SAGS, JD Logistics (JG/JDL) và Kiwi (SU). Dùng mã hãng nếu chưa có logo.
+
 ## V5.97 – Radar Cam Ranh và đăng nhập kính xanh
 
 - Trên PC có chuột hoặc bàn di và cửa sổ rộng từ 1024 px, vào Trang chủ → Radar Cam Ranh → Mở radar. Đồng hồ CXR dùng giờ Việt Nam, UTC dùng giờ quốc tế.
