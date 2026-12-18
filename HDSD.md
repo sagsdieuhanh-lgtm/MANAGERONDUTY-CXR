@@ -1,3 +1,10 @@
+## V5.97 – Radar Cam Ranh và đăng nhập kính xanh
+
+- Trên PC có chuột hoặc bàn di và cửa sổ rộng từ 1024 px, vào Trang chủ → Radar Cam Ranh → Mở radar. Đồng hồ CXR dùng giờ Việt Nam, UTC dùng giờ quốc tế.
+- Bản đồ PlaneTrack đặt tâm tại Cam Ranh và hiển thị cả chuyến bay ngang. Trong bảng VVCR, chọn Arrivals để xem chuyến đến, Departures để xem chuyến đi. Bấm số hiệu để mở thông tin chuyến trên PlaneTrack. Nút Chuyến đến CXR mở Flightradar24 ở thẻ riêng.
+- Dữ liệu tham khảo có thể trễ hoặc thiếu. Dùng Tải lại nếu mất kết nối. Đóng radar hoặc chuyển mục để ngừng tải. Chỉ khi mở radar, trình duyệt mới kết nối tới PlaneTrack qua hai widget miễn phí, không dùng khóa API.
+- Màn hình đăng nhập dùng kính xanh trong và ô nhập màu trắng. Điện thoại và máy tính bảng giữ giao diện nghiệp vụ cũ, không tải radar.
+
 ## V5.96 – Mystic Sapphire và độ tương phản
 - Màn hình ROSTER, thông tin chuyến, Tiện ích, thanh công cụ và cửa sổ nhập liệu dùng chung màu giao diện. Nền tối chuyển sang xanh chàm. Nhãn và giờ nhập nhanh dùng màu chữ tương ứng với nền.
 - Đổi chế độ trong Tài khoản. Với E-REPORT offline, chuẩn bị lại tài nguyên khi có mạng để nhận giao diện mới. Giữ nguyên biểu mẫu giấy và dữ liệu đã lưu.

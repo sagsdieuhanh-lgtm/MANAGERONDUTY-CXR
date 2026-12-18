@@ -788,3 +788,31 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html:root[data-manager-theme] body #v300Root #v368QuickFrame {height:calc(100dvh - 202px - env(safe-area-inset-bottom))!important;min-height:310px!important}
  html:root[data-manager-theme] body #v300Root .v300-main:has(#v300Busy:not([hidden])) #v368QuickFrame {height:calc(100dvh - 254px - env(safe-area-inset-bottom))!important}
 }
+
+/* V5.97 – keep opaque fields and the existing recovery and signup layouts. */
+@media screen {
+ html:root[data-manager-theme] body #authpanel.manager-login-v387.loginbox:has(#managerLoginFields:not(.hidden)) {
+  background:linear-gradient(132deg,#9dd6ff32,transparent 37%,#635ed11a),rgba(6,21,55,.53)!important;
+  backdrop-filter:blur(7px) saturate(130%);
+  -webkit-backdrop-filter:blur(7px) saturate(130%);
+  border:1px solid #d3eaff83!important;
+  box-shadow:0 24px 72px #020b2559,inset 0 1px 0 #ffffff73,inset 0 -1px 0 #90beff40!important;
+ }
+ html:root[data-manager-theme] body #authpanel.manager-login-v387.loginbox:has(#managerLoginFields:not(.hidden)) :is(.manager-login-brand b,.manager-login-brand small,h2,label,#managerOpenRecovery,#managerOpenSignup,#authErr) {
+  color:#fff!important;-webkit-text-fill-color:currentColor!important;text-shadow:0 1px 4px #061636;
+ }
+ html:root[data-manager-theme] body #authpanel.manager-login-v387 #managerLoginFields :is(#managerOpenRecovery,#managerOpenSignup) {
+  background:transparent!important;color:#d2f6ff!important;
+ }
+ html:root[data-manager-theme] body #authpanel.manager-login-v387 #managerLoginFields #signin {
+  background:linear-gradient(115deg,#1457b8,#393da5)!important;border:1px solid #a9d8ffba!important;color:white!important;
+ }
+}
+@media screen {
+ html:root[data-manager-theme] body #authpanel.manager-login-v387 form#managerLoginFields .manager-input {
+  border-radius:12px!important;overflow:hidden;background:#fff!important;
+ }
+ html:root[data-manager-theme] body #authpanel.manager-login-v387 form#managerLoginFields .manager-input:focus-within {
+  outline:3px solid #78dfff;outline-offset:2px;
+ }
+}
