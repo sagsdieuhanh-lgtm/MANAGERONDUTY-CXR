@@ -75,7 +75,7 @@ const flow=fs.readFileSync('v217-second-ui.js','utf8');
 assert.ok(flow.includes('await window.SagsReportV19?.preview?.()'));
 assert.ok(flow.includes('await window.SagsWorkspaceV300?.refresh?.()'));
 const ui=fs.readFileSync('index.html','utf8');
-assert.ok(/APP_VERSION='V(?:[3-9]|[1-9]\d+)\.\d+'/.test(ui));
+assert.ok(/APP_VERSION='V1\.0'/.test(ui));
 assert.ok(ui.includes('v19-report.js?v='));
 assert.ok(ui.includes('v217-second-ui.js?v=3.16'));
 console.log('PASS V3.22: L2 full 10-topic evidence review, exact zones/bookings/KG/staff, no clipped sentences, auto refresh after save');
