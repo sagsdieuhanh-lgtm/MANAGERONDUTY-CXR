@@ -409,30 +409,28 @@
    });
    return promise;
  }
- // Download the original animated GIF locally; sending is done manually.
- function saveGif(blob,filename){
+ // Download the full-resolution static PNG; no external send.
+ function canvasPng(canvas){return new Promise((resolve,reject)=>{if(typeof canvas.toBlob!=='function')return reject(Error('Thiết bị không hỗ trợ ảnh PNG.'));canvas.toBlob(b=>b&&b.size&&b.type==='image/png'?resolve(b):reject(Error('Không tạo được PNG')),'image/png')});}
+ function savePng(blob,filename){
    const url=URL.createObjectURL(blob);try{download(url,filename);}finally{setTimeout(()=>URL.revokeObjectURL(url),15000);}
  }
  let exporting=false;
  async function exportFile(type){
    if(typeof unit==='undefined'||!['DH','ADMIN'].includes(unit))throw new Error('Chỉ tài khoản ĐH/ADMIN được xuất bản báo cáo xe giao ca.');
-   if(!['gif','pdf'].includes(type))throw Error('Định dạng không hợp lệ.');
+   if(!['png','pdf'].includes(type))throw Error('Định dạng không hợp lệ.');
    if(exporting)return;exporting=true;
    const buttons=[...document.querySelectorAll('[data-v21-export]')];
    const status=document.getElementById('v21ShuttleExportStatus');
    buttons.forEach(b=>b.disabled=true);
    if(status)status.textContent='Đang tạo '+type.toUpperCase()+'…';
    try{
-     const isGif=type==='gif';
-     const [data,logo,art]=await Promise.all([fetchData(),loadLogo(),loadPremiumArt(isGif)]);
-     const img=draw(data,logo,isGif?'christmas':exportSeason(),art),base='SAGS_CXR_XE_GIAO_CA_'+data.date.replaceAll('-','');
-     if(isGif){
-       const festive=root.SagsShuttleFestiveV349;
-       if(!festive)throw Error('Chưa tải bộ xuất GIF.');
-       const blob=await festive.makeGif(img,n=>{if(status)status.textContent='Đang tạo GIF '+n+'%…';});
+     const [data,logo,art]=await Promise.all([fetchData(),loadLogo(),loadPremiumArt()]);
+     const img=draw(data,logo,exportSeason(),art),base='SAGS_CXR_XE_GIAO_CA_'+data.date.replaceAll('-','');
+     if(type==='png'){
+       const blob=await canvasPng(img);
        if(data.date!==$('day')?.value)throw Error('Ngày khai thác đã thay đổi. Vui lòng tải lại ảnh.');
-       saveGif(blob,base+'.gif');
-       if(status)status.textContent='Đã tạo GIF xe giao ca ('+Math.round(blob.size/1024)+' KB). File: '+base+'.gif';return;
+       savePng(blob,base+'.png');
+       if(status)status.textContent='Đã tạo PNG xe giao ca ('+Math.round(blob.size/1024)+' KB). File: '+base+'.png';return;
      }
      if(type!=='pdf')throw Error('Định dạng không hợp lệ.');
      if(root.SagsOfficeExportV29?.exportCanvasPdf){const result=root.SagsOfficeExportV29.exportCanvasPdf(img,base+'.pdf');if(status)status.textContent='Đã tạo PDF xe giao ca ('+Math.round(result.bytes/1024)+' KB, '+result.pages+' trang).';return;}
@@ -473,8 +471,8 @@
      const [data,logo,art]=await Promise.all([fetchData(),loadLogo(),loadPremiumArt()]);
      const canvas=draw(data,logo,exportSeason(),art);
      const image=document.createElement('img');
-     image.alt='Bảng tổng hợp xe giao ca đúng bản xuất GIF/PDF, gồm ĐH, PVHK, PVSĐ, QA & IT.';
-     const blob=await new Promise((resolve,reject)=>{if(typeof canvas.toBlob!=='function')return reject(Error('Thiết bị không hỗ trợ ảnh PNG.'));canvas.toBlob(x=>x?resolve(x):reject(Error('Không tạo được ảnh xem trước.')),'image/png');});
+     image.alt='Bảng tổng hợp xe giao ca đúng bản xuất PNG/PDF, gồm ĐH, PVHK, PVSĐ, QA & IT.';
+     const blob=await canvasPng(canvas);
      const url=URL.createObjectURL(blob);image.src=url;
      image.onload=()=>URL.revokeObjectURL(url);
      image.onerror=()=>URL.revokeObjectURL(url);
@@ -492,6 +490,6 @@
      b.dataset.v21Bound='1';b.onclick=()=>exportFile(b.dataset.v21Export);
    });
  }
- async function buildAutoPng(data){const [logo,art]=await Promise.all([loadLogo(),loadPremiumArt()]);const canvas=draw(data,logo,exportSeason(),art);return new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Không tạo được PNG')),'image/png'))}
+ async function buildAutoPng(data){const [logo,art]=await Promise.all([loadLogo(),loadPremiumArt()]);const canvas=draw(data,logo,exportSeason(),art);return canvasPng(canvas)}
  root.SagsShuttleExport={exportFile,bind,renderPreview,previewSeasonalSample,fetchData,buildAutoPng,_test:{normalize,draw,drawHoliday,loadPremiumArt,reasonLines,reasonExtra}};
 })(typeof window!=='undefined'?window:globalThis);
