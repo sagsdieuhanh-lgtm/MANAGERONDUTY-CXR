@@ -1,3 +1,8 @@
+## V5.94 – Điều hướng và nhập liệu trên điện thoại, PC
+- Bấm Nghiệp vụ để mở danh sách. Nhấn Esc để đóng và quay lại nút Nghiệp vụ. Có thể bấm ra ngoài hoặc chuyển thẳng sang Tài khoản.
+- Xe giao ca hiển thị bảng gọn hơn trên điện thoại. Vuốt ngang trong bảng để xem các cột còn lại. Ngày và tên trực ban ở Báo cáo đêm tách dòng trên màn hình nhỏ.
+- Tăng độ tương phản của nút, tiêu đề, trạng thái đồng bộ và các mục mở rộng trên nền tối. Giữ nguyên dữ liệu, quyền và mẫu xuất.
+
 ## V5.93 – BÁO CÁO NHANH / XE GIAO CA
 - Bỏ tiêu đề và câu mặc định rút kinh nghiệm trong báo cáo nhanh; giữ nhận xét đã nhập và tương thích lịch sử cũ. Xuất xe giao ca bằng PNG tĩnh đúng ảnh xem trước, không xuất GIF; giữ PDF và Auto Zalo.
 

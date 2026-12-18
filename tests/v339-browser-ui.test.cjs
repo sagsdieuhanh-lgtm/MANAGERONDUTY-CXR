@@ -187,6 +187,17 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      await page.screenshot({path:path.join(dir,label+'-real-workspace.png'),fullPage:true});
      if(label==='desktop'){await page.getByRole('button',{name:'E-REPORT',exact:true}).click();await page.getByRole('button',{name:'TẢI ROSTER',exact:true}).waitFor();assert.equal(await page.getByRole('button',{name:'Tải lịch bay',exact:true}).count(),0);await page.getByRole('button',{name:'TẠO BIỂU MẪU THỦ CÔNG',exact:true}).waitFor();assert.ok(await page.locator('#v300Page').getByLabel('Ngày khai thác',{exact:true}).isVisible(),'Actual Manager E-REPORT must mount');await page.getByRole('button',{name:'TRA CỨU VĂN BẢN',exact:true}).click();await page.locator('#managerRnsAccess').waitFor();await page.getByRole('button',{name:'Báo cáo BTGĐ',exact:true}).first().click();}
      if(width<=767){
+       const toggle=page.locator('.v348-mobile-menu');
+       await toggle.click();
+       await page.keyboard.press('Escape');
+       assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+       assert.ok(await toggle.evaluate(b=>document.activeElement===b),'Esc returns focus to menu toggle');
+       await toggle.click();
+       await page.locator('.v407-bottom-nav [data-v300-command="account-menu"]').click();
+       assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+       assert.ok(await page.locator('#managerAccountDialog').isVisible());
+       await page.keyboard.press('Escape');
+       await page.locator('#managerAccountDialog').waitFor({state:'hidden'});
        for(const route of ['ereport','data-storage','viber-report','quick-shift-report','night-report','shuttle','read-sign','admin','report']){
          const menu=page.locator('.v348-mobile-menu');if(await menu.getAttribute('aria-expanded')!=='true')await menu.click();
          const link=page.locator('#v300Nav [data-v300-route="'+route+'"]');await link.click();

@@ -551,3 +551,88 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  html:root[data-manager-theme] body #v300Root .v300-top{align-items:stretch!important;margin-bottom:8px!important;gap:6px!important}
  html:root[data-manager-theme] body #v300Root .v300-top h1{font-size:18px!important}
 }
+
+/* V5.94 — screen controls only. Leave print and form artwork untouched. */
+@media screen {
+ html[data-manager-theme] body.v300-ready #v300Root :is(.v300-tools,#v300Nav,#v370ReportNav,.v407-bottom-nav,.v52-viber-booking,.v24-wrap) :is(button,summary,input,select),
+ html[data-manager-theme] body.manager-quick-shift :is(nav,#meta) :is(button,summary,input,select) {
+  font-family:var(--m-font)!important;
+ }
+ html[data-manager-theme] body.v300-ready #v300Root :is(button,summary,input,select,textarea,a,[tabindex]):focus-visible:not(.er371-cell,.er371-paper *),
+ html[data-manager-theme] body.manager-quick-shift :is(button,input,select,summary,textarea):focus-visible {
+  outline:3px solid #69d6ff!important;outline-offset:2px;box-shadow:0 0 0 2px #102332!important;
+ }
+ html[data-manager-theme] body.v300-ready #v300Root :is(.v52-viber-booking,.v24-custom,.v370-settings)>summary,
+ html[data-manager-theme] body.manager-quick-shift .disk-settings>summary {
+  cursor:pointer;min-height:44px;padding:11px 6px;box-sizing:border-box;font-size:14px!important;line-height:1.5;
+ }
+ html[data-manager-theme] body #v300Root #v300Page[data-v370-mode=viber-report] .v300-card-head h2 {
+  font-size:clamp(16px,4.45vw,21px)!important;text-wrap:balance;font-variant-numeric:tabular-nums;
+ }
+}
+@media screen {
+ html:root[data-manager-theme=dark] body.v300-ready #v300Root :is(.v300-top .v300-tools,#v300DaySlot .panel,#v300Busy,.v24-wrap .v214-actions),
+ html:root[data-manager-theme=dark] body.manager-quick-shift #meta :is(#cloudState,#diskState,#progress) {
+  background:var(--m-surface)!important;color:var(--m-ink)!important;border-color:var(--m-line)!important;
+ }
+ html:root[data-manager-theme=dark] body #v300Root .v300-tools {border-radius:12px;padding:6px;box-sizing:border-box}
+ html:root[data-manager-theme=dark] body #v300Root :is(#v300DaySlot label,#v300DaySlot input#day,.v300-tools button,#v370ReportNav button,#v370ReportNav .v370-nav-row>strong) {
+  color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important;
+ }
+ html:root[data-manager-theme=dark] body #v300Root :is(#v300DaySlot input#day,.v300-tools button,#v370ReportNav button) {
+  background:var(--m-soft)!important;color-scheme:dark;border:1px solid var(--m-line)!important;min-height:44px;
+ }
+ html:root[data-manager-theme=dark] body #v300Root :is(#v370ReportNav button.on,#v300Nav button.on,.v407-bottom-nav button[aria-expanded=true]),
+ html:root[data-manager-theme=dark] body.manager-quick-shift main nav button.active {
+  background:#104d61!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#65c9eb!important;box-shadow:inset 0 -3px #65c9eb!important;
+ }
+ html:root[data-manager-theme=dark] body #v300Root :is(#v370ReportNav summary,#v300Page .v52-viber-booking>summary,#v300Page .v24-heading h2,#v300Page .v24-custom summary),
+ html:root[data-manager-theme=dark] body.manager-quick-shift #meta .disk-settings summary {
+  color:#b6eaff!important;-webkit-text-fill-color:currentColor!important;
+ }
+ html:root[data-manager-theme=dark] body #v300Root #v300Page :is(.v300-empty,.v222-scroll-hint,.v24-footer,.v52-viber-booking small,.v214-actions span) {
+  color:var(--m-muted)!important;-webkit-text-fill-color:currentColor!important;line-height:1.5!important;
+ }
+ html:root[data-manager-theme=dark] body #v300Root #v300Page .v24-direction .v24-table td {
+  background:var(--m-surface)!important;color:var(--m-ink)!important;border-color:var(--m-line)!important;
+ }
+ html:root[data-manager-theme=dark] body #v300Root #v300Page .v24-table td :is(b,strong,small:not(.v359-reason-missing)){
+  color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important;
+ }
+ html:root[data-manager-theme=dark] body #v300Root #v300Page .v24-table td.v24-total {background:var(--m-active)!important}
+ html:root[data-manager-theme=dark] body #v300Root #v300Page :is(.v24-wrap,.er386,.v52-viber-booking,.nr-section) input::placeholder {color:#a9bdce!important;opacity:1}
+}
+@media screen and (max-width:1024px) {
+ html[data-manager-theme] body #v300Root #v300Page .v24-direction .v24-table {
+  width:100%!important;min-width:384px!important;table-layout:fixed!important;
+ }
+ html[data-manager-theme] body #v300Root #v300Page .v24-table col {width:16%!important}
+ html[data-manager-theme] body #v300Root #v300Page .v24-table col.v222-col-time {width:20%!important}
+ html[data-manager-theme] body #v300Root #v300Page .v24-table :is(th,td) {
+  min-width:0!important;width:auto!important;padding:5px 2px!important;overflow-wrap:anywhere;
+ }
+ html[data-manager-theme] body #v300Root #v300Page .v24-table th {font-size:12px!important;white-space:normal!important}
+ html[data-manager-theme] body #v300Root #v300Page .v24-table td>b {font-size:16px!important;font-variant-numeric:tabular-nums}
+ html[data-manager-theme] body #v300Root #v300Page .v24-table :is(label,input[data-v24-value]) {
+  min-width:0!important;width:100%!important;box-sizing:border-box;padding:0!important;font-size:16px!important;min-height:44px!important;
+ }
+ html[data-manager-theme] body #v300Root #v300Page .v24-table input[data-v24-value] {appearance:textfield}
+ html[data-manager-theme] body #v300Root #v300Page .v24-table input::-webkit-inner-spin-button {appearance:none}
+ html[data-manager-theme] body #v300Root #v300Page .v24-table-scroll {scroll-padding-inline-start:80px}
+ html[data-manager-theme] body #v300Root #v300Page .v222-scroll-hint {font-size:13px!important;margin:6px 10px!important}
+ html[data-manager-theme] body #v300Root #v300Page :is(input,button,summary,textarea,select):not(.er371-paper *) {scroll-margin-block:12px 90px}
+}
+@media screen {
+ html:root[data-manager-theme=dark] body #v300Root #v370ReportNav .v409-unit-menu {background:var(--m-soft)!important;border-color:var(--m-line)!important}
+ html:root[data-manager-theme=dark] body #v300Root :is(#v300Busy.v300-loading,#v370ReportNav .v409-unit-menu .v409-count) {
+  color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important;background:var(--m-soft)!important;
+ }
+ html:root[data-manager-theme=dark] body #v300Root #v300Page #er371Msg:not([data-bad=true]),
+ html:root[data-manager-theme=dark] body.manager-quick-shift #meta #progress.good {color:#99eed8!important;-webkit-text-fill-color:currentColor!important}
+ html:root[data-manager-theme=dark] body #v300Root #v300Page #er371Msg[data-bad=true],
+ html:root[data-manager-theme=dark] body.manager-quick-shift #meta #progress.bad {color:#ffb7af!important;-webkit-text-fill-color:currentColor!important}
+ html[data-manager-theme=dark] body #v300Root #v300Page :is(.nr-top,.er386,.v24-wrap) input:is([type=date],[type=time]) {color-scheme:dark}
+}
+@media screen and (max-width:420px) {
+ html[data-manager-theme] body #v300Root #v300Page .nr-shell .nr-top {grid-template-columns:minmax(0,1fr)!important}
+}
