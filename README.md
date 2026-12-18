@@ -1,3 +1,6 @@
+## V5.92 – BÁO CÁO NHANH CA TRỰC GỌN MỘT MÀN HÌNH
+- Chọn ngoại lệ, kiểm tra mục còn lại và xuất ảnh nhanh/đầy đủ ngay màn hình nhập. Xác nhận hàng loạt chỉ khi người dùng đồng ý sau kiểm tra; giữ nguyên ghi chú, 9+10 nội dung và PNG chuẩn. Nút đã chọn xanh (bình thường) hoặc đỏ (ngoại lệ), có dấu ✓ ở cả theme sáng/tối; xuất tự đồng bộ như trước.
+
 ## V5.91 – AUTO ZALO THEO LƯỢT LƯU XE GIAO CA
 - Người có quyền nhập xe ĐH (kể cả ADMIN), PVHK, PVSĐ bấm LƯU TẤT CẢ THAY ĐỔI theo ngày xe; không yêu cầu xác nhận dự báo. Đủ ba lượt lưu, giữ thời gian chờ và khóa chống gửi trùng; cấu hình máy gửi vẫn do ADMIN. Cần lưu lại một lần sau cập nhật.
 
