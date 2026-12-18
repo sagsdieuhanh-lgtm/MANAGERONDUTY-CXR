@@ -1,3 +1,6 @@
+## V5.93 – BÁO CÁO NHANH / XE GIAO CA
+- Bỏ tiêu đề và câu mặc định rút kinh nghiệm trong báo cáo nhanh; giữ nhận xét đã nhập và tương thích lịch sử cũ. Xuất xe giao ca bằng PNG tĩnh đúng ảnh xem trước, không xuất GIF; giữ PDF và Auto Zalo.
+
 ## V5.92 – BÁO CÁO NHANH CA TRỰC GỌN MỘT MÀN HÌNH
 - Chọn ngoại lệ, kiểm tra mục còn lại và xuất ảnh nhanh/đầy đủ ngay màn hình nhập. Xác nhận hàng loạt chỉ khi người dùng đồng ý sau kiểm tra; giữ nguyên ghi chú, 9+10 nội dung và PNG chuẩn. Nút đã chọn xanh (bình thường) hoặc đỏ (ngoại lệ), có dấu ✓ ở cả theme sáng/tối; xuất tự đồng bộ như trước.
 

@@ -20,7 +20,7 @@ assert.ok(work.includes('id="v300Version">\'+(typeof APP_VERSION'),'Sidebar vers
 assert.ok(readme.startsWith('## '+release),'README must track release');
 assert.ok(!index.includes('v339-festive.css'));
 assert.ok(!index.includes('v337-festive.js'));
-assert.ok(index.includes('v21-shuttle-export.js?v=3.39'));
+assert.ok(index.includes('v21-shuttle-export.js?v=3.40'));
 assert.ok(index.includes('v300-workspace.js?v='+release.slice(1)));
 assert.ok(!index.includes('v334-festive.js')&&!index.includes('v335-ereport-premium.css'));
 assert.ok(!index.includes('v334-festive.css'));

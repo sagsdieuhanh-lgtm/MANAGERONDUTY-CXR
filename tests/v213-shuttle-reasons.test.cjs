@@ -51,6 +51,6 @@ const assert=require('node:assert/strict');
  assert.ok(gcode.includes('v28-extra-slot'));
  const index=require('node:fs').readFileSync('index.html','utf8');
  assert.ok(/v24-shuttle-grid\.js\?v=3\.(?:1[1-9]|[2-9]\d|\d{3,})\b/.test(index));
- assert.ok(index.includes('v21-shuttle-export.js?v=3.39'));
+ assert.ok(index.includes('v21-shuttle-export.js?v=3.40'));
  console.log('PASS V3.36: extra bus reason retained in source, compact export shows provisional status and short vehicle suggestion');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -383,7 +383,7 @@
          throw Error(error.message);
        }
        await refresh();
-       message(e.currentTarget.querySelector('.v24-wrap')||wrap,'Đã xóa '+label+' khỏi bảng và ảnh xuất GIF/PDF.');
+       message(e.currentTarget.querySelector('.v24-wrap')||wrap,'Đã xóa '+label+' khỏi bảng và ảnh xuất PNG/PDF.');
      }else if(b.dataset.v24Custom){
        if(pendingDraft(wrap,own))throw Error('Bạn còn số liệu chưa lưu. Hãy bấm LƯU TẤT CẢ THAY ĐỔI trước khi thêm giờ xe.');
        const direction=b.dataset.v24Custom;

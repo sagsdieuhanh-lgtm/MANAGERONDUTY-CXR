@@ -10,7 +10,7 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  const ctx=await browser.newContext({viewport,acceptDownloads:true,locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'});
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto('http://127.0.0.1:'+server.address().port+'/bao-cao-nhanh-ca-truc.html');
- assert.ok((await p.locator('header').innerText()).includes('V1.6'));
+ assert.ok((await p.locator('header').innerText()).includes('V1.7'));
  await p.evaluate(()=>{let r=blank();r.date='2026-12-09';r.reporter='QA - DỮ LIỆU MÔ PHỎNG';load(r)});
  assert.equal(await p.evaluate(()=>current.items.filter(x=>x.status).length+current.criteria.filter(x=>x.result).length),0,'No automatic positive confirmation');
  await p.locator('[data-fast-kind="item"][data-fast-index="1"] .fast-option.exception').click();
@@ -27,7 +27,7 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  assert.equal(result.criteria[1],'');assert.equal(result.remarks[1],'QA: phải xác nhận riêng');assert.ok(result.errors.length);
  await p.locator('[data-fast-kind="criterion"][data-fast-index="1"] .fast-option:not(.exception)').click();
  assert.equal(await p.evaluate(()=>validate(current).length),0);
- assert.equal(await p.evaluate(()=>conclusion(current).status),'Không phù hợp');
+ assert.equal(await p.evaluate(()=>conclusion(current).status),'Không phù hợp');assert.ok(!(await p.locator('#item8detail').innerText()).toUpperCase().includes('RÚT KINH NGHIỆM'));assert.equal(await p.evaluate(()=>reportGroups(current,true)[1].headers[3]),'NHẬN XÉT');
  assert.ok(await p.locator('#editor').isVisible());assert.ok(await p.locator('#forecast').isVisible());
  assert.equal(await p.locator('[data-tab="forecast"]').count(),0);assert.equal(await p.locator('#pdfFile').count(),0);
  assert.equal(await p.locator('#v409ShiftExport').count(),0,'No duplicated export toolbar');assert.ok(await p.locator('#pngFull').isVisible());
