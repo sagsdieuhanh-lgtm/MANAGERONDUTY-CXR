@@ -7,6 +7,14 @@ function exclusive(fn){const p=serial.then(fn,fn);serial=p.catch(()=>{});return 
 const getAuto=async()=>(await chrome.storage.session.get(AUTO_KEY))[AUTO_KEY];
 const putAuto=x=>chrome.storage.session.set({[AUTO_KEY]:x});
 const fresh=x=>x&&Date.now()-x.at<600000;
+// A POST response can have the same URL as its GET page; never reload it.
+async function navigateFreshGet(tab,url){
+ if(url!==BASE&&!safeURL(url))throw Error('Không xác minh được URL GET FDS.');
+ await chrome.tabs.update(tab,{url:'about:blank'});
+ // Wait for the neutral navigation to commit before requesting the FDS URL.
+ const deadline=Date.now()+10000;while(Date.now()<deadline){const frame=await chrome.webNavigation.getFrame({tabId:tab,frameId:0});if(frame?.url==='about:blank')return chrome.tabs.update(tab,{url,active:true});await new Promise(r=>setTimeout(r,100))}
+ throw Error('Chưa chuyển được sang trang trung gian; không gửi lại biểu mẫu.');
+}
 // Track navigation targets even when FDS creates a new tab with noopener.
 function receiptKind(url,j){try{const u=new URL(url);if(u.origin!==new URL(BASE).origin)return '';if(safeURL(url)===j.detailURL)return 'detail';if(/^\/fds\/filedoc\/(?:default\.aspx)?$/i.test(u.pathname)&&!u.search&&!u.hash)return 'list';return ''}catch{return ''}}
 async function trackReceipt(source,child,url){
@@ -52,7 +60,7 @@ async function autoHandle(m,s,tab){
    await closeReceiptTabs(x,j,tab);
    if(!x.receiptReloaded){
     await putAuto({...x,phase:'verify',receiptReloaded:true,steps:x.steps+1,at:Date.now()});
-    await chrome.tabs.update(x.tab,{url:j.detailURL,active:true});
+    await navigateFreshGet(x.tab,j.detailURL);
    }else await chrome.tabs.update(x.tab,{active:true});
    return {ok:true,handled:true};
   }
@@ -92,10 +100,14 @@ async function autoHandle(m,s,tab){
    if(x.phase!=='replace'||j.state!=='pending'||!j.replaceAttempt||safeURL(s.url)!==j.replaceAttempt.url||!API.matchHeading(j.target,m.heading)||m.vacant!==true)throw Error('Chưa xác minh CR trống sau khi xóa.');
    await putAuto({...x,phase:'detail',steps:x.steps+1,at:Date.now()});return {ok:true};
   }
+  if(m.op==='autoReplaceRefresh'){
+   if(x.phase!=='replace'||j.state!=='pending'||!j.replaceAttempt||safeURL(s.url)!==j.replaceAttempt.url||!API.matchHeading(j.target,m.heading))throw Error('Không xác minh được hồ sơ CR sau xóa.');
+   await navigateFreshGet(x.tab,j.replaceAttempt.url);return {ok:true,navigated:true};
+  }
   if(m.op==='autoReloadReceipt'){
    if(x.phase!=='detail'||j.state!=='submitted'||safeURL(s.url)!==j.detailURL||!API.matchHeading(j.target,m.heading))throw Error('Chưa xác minh được trang chờ kết quả.');
    await putAuto({...x,phase:'verify',steps:x.steps+1,at:Date.now()});
-   try{await chrome.tabs.update(x.tab,{url:j.detailURL,active:true})}catch(e){await putAuto({...x,at:Date.now()});throw e}return {ok:true,navigated:true};
+   try{await navigateFreshGet(x.tab,j.detailURL)}catch(e){await putAuto({...x,at:Date.now()});throw e}return {ok:true,navigated:true};
   }
   // Finalize in one worker transaction: content script may disappear as the popup closes.
   if(m.op==='autoFinishReceipt'){
@@ -139,7 +151,7 @@ async function advanceAuto(x,j,m){const id=j.id;
     await putAuto(done?null:{...x,tab:dest,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
     // Close the tracked document window before returning to the list, even if navigation fails.
     try{const p=await chrome.tabs.get(x.popup.tab);if(p.windowId===x.popup.windowId&&x.popup.tab!==dest&&(!p.url||isFds(p.url)))await chrome.tabs.remove(x.popup.tab)}catch(e){console.warn('FDS close popup:',e.message)}
-    try{const listTab=await chrome.tabs.get(dest);if(listTab.url===BASE&&chrome.tabs.reload){await chrome.tabs.update(dest,{active:true});await chrome.tabs.reload(dest)}else await chrome.tabs.update(dest,{url:BASE,active:true})}catch(e){
+    try{await navigateFreshGet(dest,BASE)}catch(e){
      if(done){await putAuto(null);try{const resultTab=await chrome.tabs.create({url:'about:blank',active:true});await chrome.storage.session.set({['fds-summary:'+dest]:null,['fds-summary:'+resultTab.id]:{ok:true,done:true,results}});await chrome.tabs.update(resultTab.id,{url:BASE,active:true});return {ok:true,done:true,results,navigated:true}}catch{return {ok:true,done:true,results,navigated:false,note:'Không mở được tab kết quả FDS.'}}}
      const next=await chrome.tabs.create({url:'about:blank',active:true});
      await putAuto({...x,tab:next.id,listTab:null,popup:null,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
@@ -151,7 +163,7 @@ async function advanceAuto(x,j,m){const id=j.id;
    await chrome.storage.session.set({['intent:'+x.tab]:null});
    await putAuto({...x,index,results,phase:'mode',at:Date.now(),steps:0,receipts:{},receiptReloaded:false});
    // Return to list in the owned tab, independent of whichever popup is foreground.
-   try{await chrome.tabs.update(x.tab,{url:BASE,active:true});return {ok:true,done:false,results,navigated:true}}catch{return {ok:true,done:false,results,navigated:false}}
+   try{await navigateFreshGet(x.tab,BASE);return {ok:true,done:false,results,navigated:true}}catch{return {ok:true,done:false,results,navigated:false}}
 }
 // A native FDS popup may close itself before it reports a receipt.
 chrome.tabs.onRemoved?.addListener(tab=>{void exclusive(async()=>{
@@ -202,7 +214,7 @@ async function closeDetail(m,s,tab){
    else {
     const result=await advanceAuto(active,current,{op:current.state==='verified'?'autoNext':'autoUnconfirmed',reason:'Nhân viên đóng cửa sổ; CR chưa xác minh. Không gửi lại.'});
     if(tab!==active.tab){try{const t=await chrome.tabs.get(tab);if(safeURL(t.url)===j.detailURL)await chrome.tabs.remove(tab)}catch{}}
-    else if(result.done){if(popup)await chrome.tabs.remove(tab);else await chrome.tabs.update(tab,{url:BASE})}
+    else if(result.done){if(popup)await chrome.tabs.remove(tab);else await navigateFreshGet(tab,BASE)}
     return {ok:true,continued:!result.done,closed:tab!==active.tab||result.done&&popup}
    }
   }
@@ -220,23 +232,23 @@ async function closeDetail(m,s,tab){
    }
    await chrome.storage.session.set({['intent:'+next]:null});
    await putAuto({tab:next,ids:[pending[0].id],index:0,phase:'mode',at:Date.now(),steps:0});
-   try{await chrome.tabs.update(next,{url:BASE,active:true})}catch(e){await putAuto(null);throw e}
+   try{await navigateFreshGet(next,BASE)}catch(e){await putAuto(null);throw e}
    if(next!==tab)await chrome.tabs.remove(tab);
    return {ok:true,continued:true,closed:next!==tab}
   }
   if(popup||opener){await chrome.tabs.remove(tab);return {ok:true,closed:true,continued:false}}
-  if(!otherBatch||active.tab!==tab){await chrome.tabs.update(tab,{url:BASE});return {ok:true,closed:false,continued:false}}
+  if(!otherBatch||active.tab!==tab){await navigateFreshGet(tab,BASE);return {ok:true,closed:false,continued:false}}
   throw Error('Tab đang thuộc tác vụ khác. Không đóng tự động.')
  })
 }
 async function handle(m,s){
  const manager=isManager(s.url),fds=isFds(s.url),internal=s.url?.startsWith(chrome.runtime.getURL('popup.html'));
- if(m.op==='ping'&&manager)return {ok:true,version:'2.0.13'};
+ if(m.op==='ping'&&manager)return {ok:true,version:'2.0.14'};
  if(m.op==='enqueue'&&manager)return enqueue(m.payload);
  if(m.op==='list'&&(fds||internal))return {ok:true,jobs:await list()};
  if(!fds)throw Error('Không đúng trang FDS.');
  const tab=s.tab?.id;if(!Number.isInteger(tab))throw Error('Thiếu tab FDS');
- if(['autoContext','autoPhase','autoStop','autoFinishReceipt','autoVerify','autoNext','autoUnconfirmed','autoSkip','autoReloadReceipt','autoPopupReceipt','autoReplaceBegin','autoReplaceReady','autoOpenDetail'].includes(m.op))return autoHandle(m,s,tab);
+ if(['autoContext','autoPhase','autoStop','autoFinishReceipt','autoVerify','autoNext','autoUnconfirmed','autoSkip','autoReloadReceipt','autoPopupReceipt','autoReplaceBegin','autoReplaceRefresh','autoReplaceReady','autoOpenDetail'].includes(m.op))return autoHandle(m,s,tab);
  if(m.op==='review'){
   const j=await get('jobs',m.id),url=safeURL(m.url);const active=await getAuto();if(fresh(active)&&active.tab===tab&&(active.ids[active.index]!==m.id||active.phase!=='match'))throw Error('Không đúng tác vụ đang đối chiếu.');
   const empty=API.missingCR(m.status)||(m.status===''&&m.upload===true),replacement=!empty&&m.replacement===true&&fresh(active)&&active.tab===tab&&active.ids[active.index]===m.id&&active.phase==='match';if(!j||j.state!=='pending'||!url||!API.matchTarget(j.target,m.row)||(!empty&&!replacement))throw Error('Chưa đối chiếu được đúng hồ sơ hoặc CR đã có file.');
