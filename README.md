@@ -1,3 +1,6 @@
+## V5.89 – AUTO ZALO V1.2.2 · NHẬN DIỆN ZALO WEB HIỆN TẠI
+- Tương thích DOM từ DevTools: #header, .header-title, .threadChat.group, danh sách hội thoại với anim-data-id nhóm g..., .conv-item.selected và ô nhập #chatInput/#input_line_0. Giữ kiểm tra tên/ID chính xác, ô trống, xem trước PNG và chống gửi trùng. Cập nhật tiện ích V1.2.2, tải lại Zalo Web, ghim và kiểm tra lại. Chưa nghiệm thu hộp thoại gửi ảnh hoặc tin đi trên Zalo thật.
+
 ## V5.88 – AUTO ZALO V1.2.1 – 3 ĐƠN VỊ XE GIAO CA
 - Chỉ chờ ĐH, PVHK, PVSĐ (KTS) xác nhận D+1; không chờ Kho hàng hoặc QA/IT. QA/IT vẫn theo quy tắc tự tính/hiển thị hiện có. Chờ dữ liệu ổn định mặc định 5 phút, chống gửi trùng theo ngày/nhóm. Cập nhật tiện ích V1.2.1 trên PC gửi; migration `server/v588-zalo-three-units.sql` cập nhật RPC và trigger hiện hữu. Chưa nghiệm thu gửi Zalo thật.
 
