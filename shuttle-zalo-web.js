@@ -1,6 +1,6 @@
 'use strict';
 (function(root){
- const UNITS=['DH','PVHK','KTS','KHO'],DEFAULT={group:'Phối hợp phục vụ',delay:5,enabled:false};
+ const UNITS=['DH','PVHK','KTS'],DEFAULT={group:'Phối hợp phục vụ',delay:5,enabled:false};
  const tomorrow=(now=new Date())=>new Date(now.getTime()+7*3600000+86400000).toISOString().slice(0,10);
  const caption=d=>'TBĐH gửi lịch xe chạy ngày mai ('+d.split('-').reverse().join('/')+')';
  const norm=s=>String(s??'').normalize('NFC').replace(/\s+/g,' ').trim();
@@ -14,7 +14,7 @@
  let owner='',busy=false,lastStatus='',timer=null;
  const ctx=()=>typeof me!=='undefined'&&me?.id&&typeof sb!=='undefined'&&sb&&typeof unit!=='undefined'&&unit==='ADMIN'?{id:me.id}:null;
  const status=s=>{lastStatus=s;const n=$('shuttleZaloStatus');if(n)n.textContent=s};
- function bridge(op,payload,timeout=5000){return new Promise((resolve,reject)=>{const id=crypto.randomUUID(),origin=location.origin;let timer;function end(){clearTimeout(timer);root.removeEventListener('message',receive)}function receive(e){if(e.source===root&&e.origin===origin&&e.data?.channel==='SAGS-ZALO-WEB-RESPONSE'&&e.data.id===id){end();const r=e.data.response;r?.ok?resolve(r):reject(Error(r?.error||'Tiện ích chưa sẵn sàng'))}}root.addEventListener('message',receive);timer=setTimeout(()=>{end();reject(Error('Không nhận được phản hồi tiện ích Zalo Web V1.2.0'))},timeout);root.postMessage({channel:'SAGS-ZALO-WEB-REQUEST',id,op,payload},origin)})}
+ function bridge(op,payload,timeout=5000){return new Promise((resolve,reject)=>{const id=crypto.randomUUID(),origin=location.origin;let timer;function end(){clearTimeout(timer);root.removeEventListener('message',receive)}function receive(e){if(e.source===root&&e.origin===origin&&e.data?.channel==='SAGS-ZALO-WEB-RESPONSE'&&e.data.id===id){end();const r=e.data.response;r?.ok?resolve(r):reject(Error(r?.error||'Tiện ích chưa sẵn sàng'))}}root.addEventListener('message',receive);timer=setTimeout(()=>{end();reject(Error('Không nhận được phản hồi tiện ích Zalo Web V1.2.1'))},timeout);root.postMessage({channel:'SAGS-ZALO-WEB-REQUEST',id,op,payload},origin)})}
  async function admin(action,more={}){const r=await sb.rpc('ops_zalo_admin_v585',{p_action:action,...more});if(r.error)throw Error(r.error.message);return r.data}
  const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
  async function save(){const c=ctx();if(!c||busy)return;busy=true;try{

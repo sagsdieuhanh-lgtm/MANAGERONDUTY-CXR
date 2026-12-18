@@ -81,8 +81,8 @@ jobs:
           cp v21-shuttle-model.js v21-shuttle-export.js /tmp/sags-zalo-package/
           cp assets/logo-sags.png /tmp/sags-zalo-package/assets/
           cp assets/holiday/tree-card-v356.webp /tmp/sags-zalo-package/assets/holiday/
-          (cd /tmp/sags-zalo-package && zip -q -r "$GITHUB_WORKSPACE/_site/SAGS-ZALO-WEB-V1.2.0.zip" .)
-          test -s _site/SAGS-ZALO-WEB-V1.2.0.zip
+          (cd /tmp/sags-zalo-package && zip -q -r "$GITHUB_WORKSPACE/_site/SAGS-ZALO-WEB-V1.2.1.zip" .)
+          test -s _site/SAGS-ZALO-WEB-V1.2.1.zip
           node scripts/release-build.cjs _site
           cp -r rns _site/rns
           test -s _site/rns/library.js
