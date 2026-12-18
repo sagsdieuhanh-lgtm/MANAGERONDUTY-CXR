@@ -32,9 +32,23 @@ console.log('Quick shift report: source, controls, logo, route, publish staging 
  assert.ok(html.includes('id="exportFiles"'));assert.ok(!html.includes('id="pdfFile"'));assert.ok(!html.includes('data-tab="forecast"'));assert.ok(html.includes('a.textContent=\'Tải lại\''));
  const sandbox={document:{getElementById:()=>({})},TextEncoder,TextDecoder,Uint8Array,DataView,atob,Blob,console};
  const script=scripts[0][1].replace(/if\(typeof document!==['"]undefined['"]\)\{start\(\);[^\n]*\}/,'');
- vm.runInNewContext(script+'\n;globalThis.qa={blank,rows,conclusion,ITEMS,C,writeCloud,latestCloud,canonical,REPORT_STYLE,reportGroups,reportStatusColor,ensureExportRevision,sameReport};',sandbox);
+ vm.runInNewContext(script+'\n;globalThis.qa={blank,rows,conclusion,strict,ITEMS,C,writeCloud,latestCloud,canonical,REPORT_STYLE,reportGroups,reportStatusColor,ensureExportRevision,sameReport};',sandbox);
  const {qa}=sandbox,r=qa.blank();r.date='2026-12-10';r.reporter='QA & <test>';r.items.forEach((x,i)=>x.status=qa.ITEMS[i][2][0]);r.criteria.forEach(x=>x.result='Phù hợp');r.criteria[0].result='Không phù hợp';r.criteria[0].remark='Kiểm tra & xử lý\nDòng thứ hai';
  assert.ok(!html.includes('id="word"')&&!html.includes('id="fastWord"')&&!html.includes('id="csv"'));assert.ok(!html.includes('function wordReport(')&&!html.includes('function exportWord('));assert.equal(qa.reportGroups(r,false)[0].rows.length,9);assert.equal(qa.reportGroups(r,true)[1].rows.length,10);assert.equal(qa.reportStatusColor('Không phù hợp'),qa.REPORT_STYLE.bad);assert.equal(qa.reportStatusColor('Phù hợp'),qa.REPORT_STYLE.good);assert.equal(qa.REPORT_STYLE.columns.reduce((a,b)=>a+b,0),qa.REPORT_STYLE.width-2*qa.REPORT_STYLE.margin);assert.ok(html.includes('const {canvas}=await reportPNG(r,full,true)'));
+ // New reports never generate the retired heading or fallback; old saved JSON is readable.
+ const modern=qa.canonical(r),detail=qa.conclusion(r).detail;
+ assert.equal(detail,'• '+qa.C[0][0]+': '+r.criteria[0].remark);
+ assert.equal(qa.reportGroups(r,true)[1].headers[3],'NHẬN XÉT');
+ assert.equal(qa.rows(r).find(x=>x.id===8).detail,detail);
+ assert.equal(qa.strict(modern).criteria[0].remark,r.criteria[0].remark);
+ const old=JSON.parse(JSON.stringify(modern));old.items.find(x=>x.id===8).detail=old.conclusion.detail='RÚT KINH NGHIỆM:\n'+detail;
+ assert.equal(qa.canonical(qa.strict(old)).conclusion.detail,detail);
+ const noNotes=JSON.parse(JSON.stringify(r));noNotes.criteria.forEach(x=>{x.result='Phù hợp';x.remark=''});const noNotesNew=qa.canonical(noNotes);
+ assert.equal(noNotesNew.conclusion.detail,'');assert.equal(noNotesNew.items.find(x=>x.id===8).detail,'');
+ const noNotesOld=JSON.parse(JSON.stringify(noNotesNew));noNotesOld.items.find(x=>x.id===8).detail=noNotesOld.conclusion.detail='Không có nội dung rút kinh nghiệm.';
+ assert.equal(qa.canonical(qa.strict(noNotesOld)).conclusion.detail,'');
+ old.items.find(x=>x.id===8).detail=old.conclusion.detail='Nội dung không khớp';assert.throws(()=>qa.strict(old),/Mục 8 không khớp/);
+ console.log('PASS quick report: no generated legacy heading, blank when no notes, old JSON remains readable');
  const shared=[];
  const db={from(name){const query={select(){return this},eq(k,v){this[k]=v;return this},async maybeSingle(){assert.equal(name,'ops_shift_report_latest');return {data:shared.filter(x=>x.service_date===this.service_date&&x.shift===this.shift).at(-1)||null,error:null}},insert(row){assert.equal(name,'ops_shift_report_history');this.row=row;return this},async single(){const row=this.row;if(shared.some(x=>x.service_date===row.service_date&&x.shift===row.shift&&x.revision===row.revision))return {data:null,error:{code:'23505'}};const data={...row,saved_at:new Date().toISOString()};shared.push(data);return {data,error:null}}};return query}};
  const machineA={db,userId:'A'},machineB={db,userId:'B'};
