@@ -18,6 +18,20 @@ function logo(code,small=false){
  if(!urls.has(raw))urls.set(raw,raw.startsWith('data:')?raw:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(raw));
  return '<span data-air="'+esc(code)+'" class="brand '+(code==='JG'?'jdl':'')+'"><img alt="'+(code==='JG'?'JDL':esc(code))+'" src="'+esc(urls.get(raw))+'"></span>';
 }
+function rosterTime(value,plan){
+ const m=/^([01]\d|2[0-3]):([0-5]\d)(\+)?$/.exec(String(value??'').trim());
+ if(!m)return null;
+ const t=Number(m[1])*60+Number(m[2]);
+ if(m[3])return t+1440;
+ // Times without an explicit + belong to the closest day to the planned leg.
+ return Number.isInteger(plan)&&plan-t>720?t+1440:t;
+}
+function rosterRows(record,day){
+ if(!record)return [];
+ const rows=record.assignments;
+ if(!Array.isArray(rows)||!rows.length||!rows.every(f=>f?.service_date===day&&f.roster_only===true&&f.id?.startsWith('roster-')&&(f.arrival||f.departure)))throw Error('ROSTER không hợp lệ');
+ return rows.map(f=>({...f,eta_min:rosterTime(f.roster_plan?.eta,f.sta_min),etd_min:rosterTime(f.roster_plan?.etd,f.std_min)}));
+}
 // Preserve single legs, charter designators and next-day minutes. Use current rows
 // for membership, and look up the saved schedule by direction and exact number.
 function legs(current,payload,arr){
@@ -33,7 +47,7 @@ function legs(current,payload,arr){
   const status=d.status||f[key+'_status']||s[key+'_status']||'';
   const served=d.served===true||f[key+'_served']===true||s[key+'_served']===true||['SERVED','ĐÃ PHỤC VỤ'].includes(String(status).trim().toUpperCase());
   const charter=d.charter||clean(d.raw_no||s[key+'_raw_no']||f[key]).startsWith('##');
-  return {arr,flightId:f.id,no:(charter?'##':'')+no,code:carrier(no),route,t,e,served,status,region:window.SagsProductionV362.region(route)};
+  return {arr,roster:!!f.roster_only,flightId:f.id,no:(charter?'##':'')+no,code:carrier(no),route,t,e,served,status,region:window.SagsProductionV362.region(route)};
  }).sort((a,b)=>(a.t??Infinity)-(b.t??Infinity)||a.no.localeCompare(b.no));
 }
 function row(x){
@@ -41,14 +55,14 @@ function row(x){
  const delta=t==null||x.t==null?null:t-x.t;
  const tone=x.served?'done':x.status||delta==null?'':delta>=30?'severe':delta>0?'late':'done';
  const label=x.served?'Đã phục vụ':x.status||(delta==null?(x.arr?'Chưa có ETA':'—'):delta===0?'Đúng giờ':(delta>0?'Trễ ':'Sớm ')+Math.abs(delta)+'′');
- const hint=x.tracked!=null?'Ước tính từ ADS-B · ETA lịch '+time(x.e):t!=null?'Lịch MANAGER':'Chưa có giờ dự tính';
+ const hint=x.tracked!=null?'Ước tính từ ADS-B · ETA lịch '+time(x.e):t!=null?(x.roster?'ROSTER':'Lịch MANAGER'):'Chưa có giờ dự tính';
  return `<tr><td>${logo(x.code,true)}</td><td><strong>${esc(x.no)}</strong></td><td>${esc(x.route.replace('-',' → ')||'—')}</td><td>${time(x.t)}</td><td title="${hint}" class="${x.tracked!=null?'tracking':''}">${x.tracked!=null?'~':''}${time(t)}</td><td><span class="${tone}">${esc(label)}</span></td></tr>`;
 }
 function applyEstimates(groups,day,feed){
  const stamp=Date.now();
  if(feed?.state!=='ok'||feed.until<=stamp||stamp-feed.checked>1290000)return;
  for(const x of groups[0]){
-  if(!x.flightId||x.served||x.status)continue;
+  if(!x.flightId||x.served||x.status||x.e!=null)continue;
   const f=feed.items.find(a=>a.id===x.flightId&&a.no===id(x.no)&&a.route===x.route&&a.sta===x.t);
   if(!f||f.eta<=stamp)continue;
   x.tracked=minute(Math.round((f.eta-Date.parse(day+'T00:00:00+07:00'))/60000));
@@ -215,7 +229,7 @@ class CxrTraffic extends HTMLElement{
   applyEstimates(groups,this.day,feed);
   const n=groups[0].filter(x=>x.tracked!=null).length;
   this.find('#eta').textContent=!current&&!n?'Theo ngày khai thác':feed?.state==='ok'&&feed.until>Date.now()?
-    ('ADS-B '+clocks[0].format(new Date(feed.checked))+' · '+(n?n+' ETA ước tính':'Chưa khớp chuyến')):'ETA theo lịch MANAGER';
+    ('ADS-B '+clocks[0].format(new Date(feed.checked))+' · '+(n?n+' ETA ước tính':'Chưa khớp chuyến')):this.roster?'Giờ theo ROSTER':'ETA theo lịch MANAGER';
   const signature=JSON.stringify(groups);
   if(signature!==this.signature){
    this.groups=groups;this.paint(groups.some(a=>a.length)?'':'Chưa có lịch bay cho ngày này');this.signature=signature;
@@ -225,25 +239,35 @@ class CxrTraffic extends HTMLElement{
   const {find}=this,client=this.scheduleClient?.(),day=find('input').value,ticket=++this.seq;
   const meta=find('.meta');
   if(day!==this.day||!client){
-   this.base=null;this.find('#eta').textContent='';this.day=day;this.groups=[[],[]];this.signature=null;
+   this.base=null;this.feed=null;this.retryAt=0;this.find('#eta').textContent='';this.day=day;this.groups=[[],[]];this.signature=null;
    this.paint(client?'Đang đọc lịch bay…':'Chưa có quyền xem lịch bay');
   }
   if(!client){meta.textContent='Chưa có quyền xem lịch bay';return}
   meta.textContent='Đang cập nhật…';
   try{
-   const [active,snap]=await Promise.all([
-    client.from('ops_flights').select('*').eq('service_date',day),
-    client.from('ops_forecast_snapshots').select('revision,payload').eq('service_date',day).in('revision',[1,2])
-   ]);
+   // RLS limits roster access to authorized roles. Only fall back on absence.
+   const rr=await client.from('ops_ereport_roster').select('updated_at,assignments').eq('service_date',day).maybeSingle();
    if(!this.isConnected||ticket!==this.seq||this.scheduleClient()!==client)return;
-   if(active.error||snap.error)throw Error();
-   const payload=snap.data.find(x=>x.revision===2)?.payload||snap.data.find(x=>x.revision===1)?.payload||{};
-   const groups=[true,false].map(a=>legs(active.data,payload,a));
+   if(rr.error)throw Error();
+   let flights=rosterRows(rr.data,day),payload={};
+   const roster=flights.length>0;
+   if(!roster){
+    const [active,snap]=await Promise.all([
+     client.from('ops_flights').select('*').eq('service_date',day),
+     client.from('ops_forecast_snapshots').select('revision,payload').eq('service_date',day).in('revision',[1,2])
+    ]);
+    if(!this.isConnected||ticket!==this.seq||this.scheduleClient()!==client)return;
+    if(active.error||snap.error)throw Error();
+    flights=active.data;
+    payload=snap.data.find(x=>x.revision===2)?.payload||snap.data.find(x=>x.revision===1)?.payload||{};
+   }
+   this.roster=roster;
+   const groups=[true,false].map(a=>legs(flights,payload,a));
    const empty=!groups.some(a=>a.length);
    this.base=groups;
    this.showEta();
-   if(groups[0].length&&Math.abs(Date.parse(day)-Date.parse(dayNow()))<=86400000)this.updateEta(client);
-   meta.textContent=empty?'Chưa có lịch bay':'Lịch bay MANAGER · '+clocks[0].format(new Date());
+   if(groups[0].some(x=>x.e==null&&!x.served&&!x.status)&&Math.abs(Date.parse(day)-Date.parse(dayNow()))<=86400000)this.updateEta(client);
+   meta.textContent=empty?'Chưa có lịch bay':roster?'ROSTER · '+new Intl.DateTimeFormat('vi-VN',{timeZone:zone,day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(rr.data.updated_at)):'Lịch MANAGER · '+clocks[0].format(new Date());
   }catch{
    if(ticket!==this.seq)return;
    meta.textContent='Chưa cập nhật được · Bấm ↻ để thử lại';

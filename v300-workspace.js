@@ -796,7 +796,7 @@
      const account=user().id;
      traffic.scheduleClient=()=>user()?.id===account&&['report','analysis','ereport','viber-report','night-report'].some(canOpen)?db():null;
      hero.after(traffic);
-     import('./cxr-traffic.js?v=1.0').catch(()=>document.querySelector('cxr-traffic')?.remove());
+     import('./cxr-traffic.js?v=1.1').catch(()=>document.querySelector('cxr-traffic')?.remove());
    }
  }
  desktopHome?.addEventListener?.('change',syncFlightPanel);

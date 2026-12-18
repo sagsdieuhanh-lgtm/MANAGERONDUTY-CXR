@@ -1,3 +1,10 @@
+## V1.1 – Ưu tiên ROSTER trên trang chủ PC
+
+- Chọn ngày khai thác tại trang chủ. Dashboard đọc bản DAILY_ROSTER đã lưu gần nhất đúng ngày và theo quyền tài khoản. Nhãn ROSTER hiển thị thời điểm cập nhật theo giờ Việt Nam. Danh sách, logo, số lượt, chặng và các mốc giờ lấy từ cùng một bản. Mỗi phút trang chủ kiểm tra lại lịch.
+- Khi chưa có ROSTER khả dụng cho ngày đã chọn, nhãn Lịch MANAGER cho biết đang dùng lịch dự phòng. Nếu đọc lỗi, trang báo lỗi để tránh nhầm với lịch mới. Không ghép thêm chuyến từ lịch cũ khi đã có ROSTER.
+- Giữ ETA và ETD trong lịch được chọn. Chỉ bổ sung ETA có dấu ~ nếu thiếu ETA và có tín hiệu ADS-B phù hợp. Khi đã kết nối nguồn, các PC dùng chung dữ liệu vị trí trong mỗi khung 20 phút. Bộ lọc quyền và đối chiếu chuyến chạy riêng cho từng yêu cầu. Không ghi đè ROSTER hay biểu mẫu E-REPORT.
+- Dấu + là giờ ngày tiếp theo. Nút ↻ cạnh ngày cập nhật lịch ngay, vẫn dùng chung dữ liệu vị trí còn hạn.
+
 ## V1.0 – Trang chủ điều hành Cam Ranh
 
 V1.0 tiếp nối V5.98. Giữ nguyên tài khoản, dữ liệu, bộ nhớ E-REPORT offline và quy tắc cập nhật khi an toàn.
