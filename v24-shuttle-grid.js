@@ -295,6 +295,12 @@
      return el.value.trim()!==old.trim();
    });
  }
+ async function recordShuttleSave(who,date,rpc){
+   if(!['ADMIN','DH','PVHK','KTS'].includes(who))return false;
+   const result=await rpc('ops_zalo_shuttle_saved_v591',{p_date:date});
+   if(result.error)throw Error('Số liệu xe đã lưu nhưng chưa ghi nhận hoàn tất Auto Zalo: '+result.error.message);
+   return result.data===true;
+ }
  async function saveAll(wrap,who){
    const date=$('day')?.value;
    if(date!==activeDate||loadedDate!==date)throw Error('Chưa đồng bộ đúng ngày xe. Vui lòng tải lại trước khi lưu.');
@@ -306,7 +312,7 @@
    }));
    const work=collectChanges(values,edits,who,date,me.id);
    const count=work.upserts.length+work.deletes.length+work.reasons.length;
-   if(!count){message(wrap,'Không có thay đổi. Số liệu đã xác nhận trước đó được giữ nguyên.');return;}
+   if(!count){const recorded=await recordShuttleSave(who,date,(name,args)=>sb.rpc(name,args));message(wrap,recorded?'ĐÃ LƯU · Đã ghi nhận bộ phận cho AUTO ZALO.':'Không có thay đổi. Số liệu đã xác nhận trước đó được giữ nguyên.');return;}
    // Validate all inputs before performing any write.
    for(const rec of work.deletes){
      const {error}=await sb.from('ops_shift_transport_v2').delete()
@@ -326,6 +332,7 @@
      });
      if(error)throw Error('Đã lưu một phần số liệu, nhưng chưa lưu hết lý do xe bổ sung: '+error.message);
    }
+   await recordShuttleSave(who,date,(name,args)=>sb.rpc(name,args));
    await refresh();
    message(wrap,'ĐÃ LƯU: '+work.upserts.length+' ô số người, '+work.deletes.length+' ô bỏ xác nhận, '+work.reasons.length+' lý do xe bổ sung (cả hai chiều xe).');
  }
@@ -445,5 +452,5 @@
  function setUnit(role){
    viewRole=role;mount();show();refresh();
  }
- root.SagsShuttleGridV24={setUnit,refresh,show,_test:{assemble,fieldOf,editable,classify,proposal,vehicleGuide,vehicleSuggestions,collectChanges,pendingDraft,makeGrid,hasDeleteData,validDeleteConfirmation}};
+ root.SagsShuttleGridV24={setUnit,refresh,show,_test:{recordShuttleSave,assemble,fieldOf,editable,classify,proposal,vehicleGuide,vehicleSuggestions,collectChanges,pendingDraft,makeGrid,hasDeleteData,validDeleteConfirmation}};
 })(typeof window!=='undefined'?window:globalThis);

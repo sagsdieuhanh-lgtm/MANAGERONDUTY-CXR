@@ -5,7 +5,7 @@
  const caption=d=>'TBĐH gửi lịch xe chạy ngày mai ('+d.split('-').reverse().join('/')+')';
  const norm=s=>String(s??'').normalize('NFC').replace(/\s+/g,' ').trim();
  function config(v){const group=norm(v?.group),delay=Number(v?.delay);return group&&group.length<=120&&Number.isInteger(delay)&&delay>=1&&delay<=120?{group,delay,enabled:v.enabled===true}:null}
- function confirmations(rows,day){const result=[];for(const u of UNITS){const r=(rows||[]).filter(x=>x.unit===u&&x.service_date===day&&x.status==='CONFIRMED'&&Number.isFinite(Date.parse(x.confirmed_at)));if(r.length!==1)return null;result.push([u,r[0].confirmed_at,r[0].revision??null,r[0].updated_at??null])}return result}
+ function confirmations(rows,day){const result=[];for(const u of UNITS){const r=(rows||[]).filter(x=>x.unit===u&&x.service_date===day&&Number.isFinite(Date.parse(x.saved_at)));if(r.length!==1)return null;result.push([u,r[0].saved_at])}return result}
  function fingerprint(data,confirmed){return JSON.stringify([confirmed,data.rows.map(r=>[r.direction,r.departure_min,Number(r.line_no||0),String(r.reason||''),r.units.map(u=>u?[u.unit,u.quantity??null,u.confirmed_at??null,!!u.rule_default]:null)])])}
  function observe(previous,sig,now,delay){if(!previous||previous.sig!==sig)return {sig,since:now,ready:false,remaining:delay*60000};const remaining=Math.max(0,delay*60000-(now-previous.since));return {sig,since:previous.since,ready:remaining===0,remaining}}
  if(typeof module==='object'&&module.exports){module.exports={tomorrow,caption,config,confirmations,fingerprint,observe};return}
