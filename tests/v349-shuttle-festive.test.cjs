@@ -25,9 +25,9 @@ function decode(bytes){
 }
 const pixels=Uint8Array.from({length:30000},(_,i)=>(i*37+(i>>5)*23)%256);
 assert.deepEqual(decode(f.lzw(pixels)),pixels);
-assert.ok(fs.readFileSync('index.html','utf8').includes('data-v21-export="gif"'));
-assert.ok(!fs.readFileSync('index.html','utf8').includes('data-v21-export="png"'));
-(async()=>{const gif=f.encoder(4,4);gif.frame(new Uint8Array(16),4,4);gif.frame(new Uint8Array(4).fill(3),4,1,0,0);const b=new Uint8Array(await gif.finish().arrayBuffer());assert.equal(Buffer.from(b.slice(0,6)).toString(),'GIF89a');assert.equal(b[b.length-1],59);console.log('PASS QA/IT daily rules, preserved overrides, GIF encoding and PNG disabled');})().catch(e=>{console.error(e);process.exitCode=1;});
+assert.ok(!fs.readFileSync('index.html','utf8').includes('data-v21-export="gif"'));
+assert.ok(fs.readFileSync('index.html','utf8').includes('data-v21-export="png"'));
+(async()=>{const gif=f.encoder(4,4);gif.frame(new Uint8Array(16),4,4);gif.frame(new Uint8Array(4).fill(3),4,1,0,0);const b=new Uint8Array(await gif.finish().arrayBuffer());assert.equal(Buffer.from(b.slice(0,6)).toString(),'GIF89a');assert.equal(b[b.length-1],59);console.log('PASS QA/IT daily rules, preserved overrides, legacy GIF encoder isolated; PNG is the only user image export');})().catch(e=>{console.error(e);process.exitCode=1;});
 
 const extra=[{direction:'NHA_CXR',departure_min:600,line_no:0},{direction:'CXR_NHA',departure_min:990,line_no:1}];
 const extraRows=m.qaItDefaults('2026-12-06',[],extra);assert.equal(extraRows.length,9);assert.equal(extraRows.find(x=>x.departure_min===600).quantity,0);assert.equal(extraRows.find(x=>x.line_no===1).quantity,0);assert.equal(e.normalize([],extra,'2026-12-06').find(x=>x.departure_min===600).units[3].quantity,0);assert.equal(g.assemble([],extra,'2026-12-06').find(x=>x.line_no===1).cells[3].quantity,0);
