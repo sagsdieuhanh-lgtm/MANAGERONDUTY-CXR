@@ -792,8 +792,11 @@
      return;
    }
    if(!panel){
-     hero.after(document.createElement('cxr-traffic'));
-     import('./cxr-traffic.js?v=5.97').catch(()=>document.querySelector('cxr-traffic')?.remove());
+     const traffic=document.createElement('cxr-traffic');
+     const account=user().id;
+     traffic.scheduleClient=()=>user()?.id===account&&['report','analysis','ereport','viber-report','night-report'].some(canOpen)?db():null;
+     hero.after(traffic);
+     import('./cxr-traffic.js?v=5.98').catch(()=>document.querySelector('cxr-traffic')?.remove());
    }
  }
  desktopHome?.addEventListener?.('change',syncFlightPanel);
