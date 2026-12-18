@@ -754,7 +754,7 @@
    for(const node of [...page.querySelectorAll(':scope > [id^="tab-"]')]){node.classList.add('hidden');dock.appendChild(node)}
  }
  function quickContext(){return canOpen('quick-shift-report')&&db()?{db:db(),userId:user().id,reporter:managerAccountFullName(user()),beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;}
- function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.7&r=5.94&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
+ function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.7&r=5.95&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
@@ -785,7 +785,7 @@
      const item=NAV.find(x=>x[0]===k);
      return '<button type="button" class="v407-module" data-v300-route="'+k+'" aria-label="Mở '+H(item[1])+'"><span class="v407-module-icon" aria-hidden="true">'+keyCode(item[2])+'</span><span class="v407-module-text"><strong>'+H(item[1])+'</strong></span><span class="v407-chevron" aria-hidden="true">›</span></button>';
    }).join('');
-   $('v300Page').innerHTML='<section class="v407-home-page" aria-labelledby="v407HomeTitle"><div class="v407-welcome"><div><h2 id="v407HomeTitle">Xin chào, '+H($('sessionLabel')?.textContent?.split(' – ')[0]||user()?.email||'')+'</h2></div><span class="v407-role">'+H(role()==='RNS_ONLY'?'TRA CỨU':role())+'</span></div><div class="v407-home-heading"><h2>CHỨC NĂNG CỦA BẠN</h2><span>'+MAIN_NAV.filter(canOpen).length+' mục</span></div><div class="v407-module-grid">'+(cards||'<p class="v300-empty">Chưa được cấp quyền nghiệp vụ. Liên hệ ADMIN.</p>')+'</div></section>';
+   $('v300Page').innerHTML='<section class="v407-home-page" aria-labelledby="v407HomeTitle"><div class="v407-welcome"><div><div class="cxr-station">CXR &nbsp; / &nbsp; CAM RANH</div><h2 id="v407HomeTitle">Xin chào, '+H($('sessionLabel')?.textContent?.split(' – ')[0]||user()?.email||'')+'</h2></div><span class="v407-role">'+H(role()==='RNS_ONLY'?'TRA CỨU':role())+'</span></div><div class="v407-home-heading"><h2>CHỨC NĂNG CỦA BẠN</h2><span>'+MAIN_NAV.filter(canOpen).length+' mục</span></div><div class="v407-module-grid">'+(cards||'<p class="v300-empty">Chưa được cấp quyền nghiệp vụ. Liên hệ ADMIN.</p>')+'</div></section>';
  }
  function renderReportNav(){
    const nav=$('v370ReportNav');if(!nav)return;

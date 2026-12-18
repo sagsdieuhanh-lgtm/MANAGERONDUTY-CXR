@@ -171,6 +171,19 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      assert.equal(await page.locator('#signout').isVisible(),false,'Logout does not occupy header');
      assert.equal(await page.locator('#managerSecurity').isVisible(),false,'Passkey does not occupy header');
      await page.locator('#managerAccountOpen').click();assert.ok(await page.locator('#managerAccountDialog').isVisible());assert.ok(await page.locator('#signout').isVisible());assert.ok(await page.locator('#managerSecurity').isVisible());await page.locator('#managerAccountClose').click();
+     await page.locator('#managerAccountOpen').click();
+     const appearance=page.locator('#sapphireAppearance');
+     await appearance.click();
+     assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'light');
+     await appearance.click();
+     assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
+     await page.locator('#managerAccountClose').click();
+     assert.ok(await page.locator('.v407-welcome').evaluate(async el=>{
+       const img=new Image();
+       img.src='./assets/holiday/cxr-sapphire.webp';
+       await img.decode();
+       return img.naturalWidth>0 && getComputedStyle(el).backgroundImage.includes('cxr-sapphire.webp');
+     }),'Sapphire station artwork loads');
      if(width<=767){const m=await page.evaluate(()=>({h:document.querySelector('body>header').getBoundingClientRect().height,home:document.querySelector('.v407-module').getBoundingClientRect().top,bar:getComputedStyle(document.querySelector('.v407-bottom-nav')).position}));assert.ok(m.h<=76&&m.home<245&&m.bar==='fixed','Compact mobile shell '+JSON.stringify(m));const glass=await page.evaluate(()=>{const n=document.querySelector('.v407-bottom-nav'),r=n.getBoundingClientRect(),s=getComputedStyle(n),b=[...n.querySelectorAll('button')].map(x=>({r:x.getBoundingClientRect(),s:getComputedStyle(x)})),cards=[...document.querySelectorAll('.v407-module')].map(x=>Math.round(x.getBoundingClientRect().height));return {inset:r.left>=9&&r.right<=innerWidth-9&&r.bottom<=innerHeight-7,barHeight:r.height,radius:parseFloat(s.borderRadius),buttons:b.every(x=>x.r.height>=44&&x.r.height<=48&&x.s.fontSize==='11px'&&x.s.borderRadius==='15px'),equal:Math.max(...b.map(x=>x.r.width))-Math.min(...b.map(x=>x.r.width))<1,cardHeights:new Set(cards).size}});assert.ok(glass.inset&&glass.barHeight<=58&&glass.radius>=20&&glass.buttons&&glass.equal&&glass.cardHeights===1,'V5.81 compact floating nav and equal home cards '+JSON.stringify(glass));}
      assert.equal(await page.locator('#v300Root .v300-logo img').count(),0,'Sidebar must not duplicate logo');
      // Test the production screen in both theme states, not only the preview fixture.

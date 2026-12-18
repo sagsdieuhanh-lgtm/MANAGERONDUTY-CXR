@@ -1,3 +1,7 @@
+## V5.95 – Sapphire Crystal Glass
+- Mở Tài khoản → Chuyển sang nền sáng hoặc Chuyển sang nền tối. Lựa chọn được lưu trên trình duyệt nếu bộ nhớ cục bộ khả dụng. Mặc định dùng nền xanh sapphire.
+- Trang chủ hiển thị ảnh sân bay minh họa và các nghiệp vụ theo quyền hiện có. Ảnh nền chỉ dùng trên màn hình, không đưa vào biểu mẫu và báo cáo xuất file.
+
 ## V5.94 – Điều hướng và nhập liệu trên điện thoại, PC
 - Bấm Nghiệp vụ để mở danh sách. Nhấn Esc để đóng và quay lại nút Nghiệp vụ. Có thể bấm ra ngoài hoặc chuyển thẳng sang Tài khoản.
 - Xe giao ca hiển thị bảng gọn hơn trên điện thoại. Vuốt ngang trong bảng để xem các cột còn lại. Ngày và tên trực ban ở Báo cáo đêm tách dòng trên màn hình nhỏ.
