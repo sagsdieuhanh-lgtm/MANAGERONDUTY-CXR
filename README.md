@@ -1,3 +1,15 @@
+## V1.0 – Trang chủ điều hành Cam Ranh
+
+V1.0 tiếp nối V5.98. Giữ nguyên tài khoản, dữ liệu, bộ nhớ E-REPORT offline và quy tắc cập nhật khi an toàn.
+
+- Trên PC, radar mặc định dùng ảnh vệ tinh. Chọn Bản đồ sáng để đổi nền, Vệ tinh để trở lại. Dùng ↻ trong khung radar để tải lại và ⛶ để phóng to. Biểu tượng và đường bay do PlaneTrack cung cấp. Radar gồm cả các chuyến bay ngang CXR.
+- Chọn logo để lọc bảng đến và đi. Chọn Tất cả để bỏ lọc. JG hiện biểu tượng JDL. Điện thoại, máy tính bảng không tải radar hoặc chạy tính ETA.
+- STA/STD, ETA/ETD đã nhập vẫn thuộc lịch MANAGER. Dấu ~ ở bảng đến là giờ ước tính từ khoảng cách thẳng và tốc độ mặt đất, tính theo giờ Việt Nam. Di chuột lên giờ để xem ETA trong lịch. Dấu + chỉ ngày hôm sau.
+- Khi nguồn ADS-B đã được kết nối và có PC mở trang chủ, lần kiểm tra đầu tiên trong mỗi khung 20 phút dùng chung kết quả cho các máy. Lịch MANAGER vẫn làm mới mỗi phút. Không ghi ETA ước tính vào hồ sơ khai thác.
+- Hệ thống chỉ tính cho chuyến trong lịch đến CXR có vị trí trên không phù hợp trong vùng thu gần sân bay, đối chiếu số hiệu, đăng bạ nếu có, hướng và thời gian. Không đảm bảo nhận được tín hiệu ngay khi cất cánh. Khi không đủ căn cứ, hết hạn ước tính hoặc mất nguồn, dùng lại ETA trong lịch. Dấu — là thiếu dữ liệu. Không suy ra đã phục vụ từ vị trí tàu.
+- Xanh là sớm hoặc đúng giờ, cam là trễ dưới 30 phút và đỏ là từ 30 phút. Thông tin tham khảo, cần kiểm tra nguồn khai thác chính thức trước khi điều phối.
+- Nguồn vị trí và giờ tính từ vị trí [FlyItalyADSB](https://flyitalyadsb.com/) theo [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). Bản đồ dùng widget PlaneTrack. Logo thuộc từng hãng.
+
 ## V5.98 – Bảng điều hành CXR trên PC
 
 - Trang chủ PC tự mở radar PlaneTrack tại Cam Ranh, có cả máy bay bay ngang. Dùng nút toàn màn hình để xem bản đồ lớn. Đến CXR mở danh sách chuyến đến trên Flightradar24. Radar luôn theo thời gian hiện tại, kể cả khi xem lịch ngày khác. Chuyển mục sẽ dừng radar.

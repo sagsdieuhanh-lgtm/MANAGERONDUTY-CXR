@@ -1,0 +1,20 @@
+import {strict as assert} from 'node:assert';
+import {estimate,callsign} from '../supabase/functions/cxr-eta/estimate.mjs';
+import release from '../manager-release.js';
+const now=Date.parse('2026-12-19T00:05:00+07:00');
+const leg={id:1,service_date:'2026-12-18',arrival:'##JG030',arrival_route:'HKG-CXR',sta_min:1455,aircraft_reg:'B-1234'};
+const ping={flight:'JDL30',r:'B1234',lat:13,lon:109.219,track:180,gs:360,alt_baro:15000,seen_pos:2};
+assert.equal(callsign('9G1969'),'SPQ1969');
+assert.equal(callsign('VJ0078'),'VJC78');
+assert.equal(callsign('##JG030'),'JDL30');
+assert.equal(estimate(leg,[ping],now).eta,now+600000);
+for(const fields of [{alt_baro:'ground'},{r:'B1235'},{flight:'JDL300'},{lat:11},{gs:0},{track:90},{seen_pos:100},{lon:110.9}])
+ assert.equal(estimate(leg,[{...ping,...fields}],now),null);
+assert.equal(estimate(leg,[ping,ping],now),null);
+assert.equal(estimate({...leg,arrival_route:'CXR-HKG'},[ping],now),null);
+assert.equal(estimate(leg,[ping],now+86400000),null);
+const sha='a'.repeat(40);
+const info={version:'V1.0',commit:sha,fdsVersion:'2.0.14',fdsZip:'SAGS-FDS-UPLOAD-V2.0.14.zip',fdsSha256:'b'.repeat(64),runId:'1',runNumber:'1',builtAt:new Date().toISOString()};
+assert.equal(release.compare('V5.98',sha,info),'update');
+assert.equal(release.compare('V1.0',sha,info),'current');
+console.log('PASS CXR approach, registration, ambiguous tracks, midnight and V5.98 to V1.0');
