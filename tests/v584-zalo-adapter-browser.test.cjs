@@ -16,4 +16,34 @@ let result=await call({op:'send',pair,payload});assert.ok(result.verified,result
 assert.equal((await call({op:'preflight',pair,caption:payload.caption})).ok,false);
 assert.equal((await call({op:'send',pair,payload})).verified,false);assert.equal(await page.evaluate(()=>sends),1);
 console.log('PASS simulated Zalo pair, wrong group and draft blocked, exact PNG preview, one send, matching outgoing receipt, duplicate blocked (not real Zalo)');
+
+// DOM fixture derived from screenshots: custom title element, stable anim-data-id,
+// nested selected .conv-item, NBSP name and an editor wrapping #input_line_0.
+// Do not send a real message or collect chat content.
+await page.evaluate(()=>{
+ document.body.innerHTML='<div id="conversationListId"><div id="conversationList"><div class="msg-item" anim-data-id="g123456789"><div class="conv-item conv-rel selected"><div class="conv-item-title__name"><div class="truncate">Nhóm&nbsp;thử&nbsp;AUTO&nbsp;ZALO</div></div></div></div></div></div><div id="chatViewContainer"><header id="header"><div class="threadChat group"><div-b18 class="header-title">Nhóm&nbsp;thử&nbsp;AUTO&nbsp;ZALO</div-b18><div>33 thành viên</div></div></header><article id="chatView"><div id="chatInput"><div contenteditable="true" style="width:300px;height:30px;border:1px solid"><div id="input_line_0"><br></div></div></div></article></div>';
+});
+let modern=await call({op:'pair',group:'Nhóm thử AUTO ZALO'});
+assert.ok(modern.ok,modern.error);assert.equal(modern.pair.attr,'anim-data-id');assert.equal(modern.pair.value,'g123456789');
+let info=(await call({op:'diagnose',group:'Nhóm thử AUTO ZALO'})).diagnostic;
+assert.ok(info.groupEvidence&&info.composerFound&&info.composerEmpty&&info.stableIdentity);
+assert.equal(info.matchingRows,1);assert.equal(info.selectedRows,1);
+assert.ok((await call({op:'preflight',pair:modern.pair})).ok);
+await page.locator('#chatInput [contenteditable]').fill('Nội dung nháp');
+assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
+await page.locator('#chatInput [contenteditable]').evaluate(n=>n.innerHTML='<div id="input_line_0"><br></div>');
+await page.locator('.threadChat').evaluate(n=>n.classList.remove('group'));
+assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
+await page.locator('.threadChat').evaluate(n=>n.classList.add('group'));
+await page.locator('.conv-item').evaluate(n=>n.classList.remove('selected'));
+assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
+await page.locator('.conv-item').evaluate(n=>n.classList.add('selected'));
+await page.locator('.msg-item').evaluate(n=>n.setAttribute('anim-data-id','u123456789'));
+assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
+await page.locator('.msg-item').evaluate(n=>n.setAttribute('anim-data-id','g123456789'));
+assert.equal((await call({op:'preflight',pair:{...modern.pair,value:'g999'}})).ok,false);
+await page.locator('.header-title').evaluate(n=>n.textContent='Nhóm sai');
+assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
+assert.equal(await page.evaluate(()=>sends),1);
+console.log('PASS current Zalo DOM fixture: exact name/group/ID, selected row, composer and draft guard; no real send');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
