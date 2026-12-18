@@ -1,3 +1,6 @@
+## V5.91 – AUTO ZALO THEO LƯỢT LƯU XE GIAO CA
+- Người có quyền nhập xe ĐH (kể cả ADMIN), PVHK, PVSĐ bấm LƯU TẤT CẢ THAY ĐỔI theo ngày xe; không yêu cầu xác nhận dự báo. Đủ ba lượt lưu, giữ thời gian chờ và khóa chống gửi trùng; cấu hình máy gửi vẫn do ADMIN. Cần lưu lại một lần sau cập nhật.
+
 ## V5.90 – AUTO FDS V2.0.14 · KHÔNG GỬI LẠI BIỂU MẪU
 - Bỏ reload sau POST xóa/upload CR hoặc trở về danh sách. Điều hướng GET mới sau khi trang trung gian about:blank đã commit; fallback dùng form GET, không tự xác nhận resubmit. Giữ khóa cấp PDF một lần, kiểm tra đúng ARR/DEP, xác nhận thay file và trạng thái chưa xác minh. Cập nhật tiện ích V2.0.14; giữ EREPORT offline, tài liệu và AUTO ZALO. Kiểm thử mô phỏng, cần nghiệm thu FDS thật.
 
