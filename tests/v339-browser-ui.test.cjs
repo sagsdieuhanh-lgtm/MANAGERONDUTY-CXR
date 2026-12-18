@@ -60,16 +60,17 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
    if(label==='tablet')assert.ok(sdkBlocked>=2,'Primary SDK and retry must fail before bundled fallback succeeds');
    await page.waitForTimeout(180);
    if(label==='desktop'){
-    const gif=await page.evaluate(async()=>{
+    const png=await page.evaluate(async()=>{
       const logo=new Image();logo.src='./assets/logo-sags.png';await logo.decode();
       const api=window.SagsShuttleExport._test,rows=api.normalize([],[],'2026-12-06');
       const art=await api.loadPremiumArt(true);if(!art?.naturalWidth)throw Error('Missing approved Christmas tree artwork');
       const canvas=api.draw({date:'2026-12-06',rows},logo,'christmas',art);
-      const blob=await window.SagsShuttleFestiveV349.makeGif(canvas);
+      const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG failed')),'image/png'));
+      if(blob.type!=='image/png')throw Error('Unexpected image type');
       const url=URL.createObjectURL(blob);try{const image=new Image();image.src=url;await image.decode();return {w:image.naturalWidth,h:image.naturalHeight,size:blob.size,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};}finally{URL.revokeObjectURL(url);}
     });
-    assert.equal(gif.w,1300);assert.ok(gif.h>=915&&gif.size>1000);
-    fs.writeFileSync(path.join(dir,'premium-shuttle-sample.gif'),Buffer.from(gif.bytes));
+    assert.equal(png.w,1300);assert.ok(png.h>=915&&png.size>1000);assert.equal(Buffer.from(png.bytes.slice(0,8)).toString('hex'),'89504e470d0a1a0a');
+    fs.writeFileSync(path.join(dir,'premium-shuttle-sample.png'),Buffer.from(png.bytes));
    }
    const real=await page.evaluate(()=>{
      const card=document.getElementById('authpanel').getBoundingClientRect();
