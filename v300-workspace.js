@@ -136,6 +136,18 @@
      const toolbar=$('managerCompat')?.querySelector(':scope > .panel.row.space');
      if(toolbar){$('v300DaySlot').appendChild(toolbar);}
      rootNode.addEventListener('click',handleClick);
+     rootNode.addEventListener('keydown',event=>{
+       if(event.key==='Escape'&&rootNode.classList.contains('v348-menu-open')&&!event.defaultPrevented){
+         event.preventDefault();
+         closeMobileMenu(true);
+       }
+     });
+     rootNode.addEventListener('click',event=>{
+       if(!event.target.closest('#v300Nav,.v348-mobile-menu'))closeMobileMenu(false);
+     },true);
+     rootNode.addEventListener('focusout',event=>{
+       if(event.relatedTarget&&!event.relatedTarget.closest('#v300Nav,.v348-mobile-menu'))closeMobileMenu(false);
+     });
      rootNode.addEventListener('input',event=>{
        if(event.target.closest('[data-v320-cargo-side]'))updateCargoTotals();
        if(event.target.closest('#v300Page'))updateUnitPreview();
@@ -742,7 +754,7 @@
    for(const node of [...page.querySelectorAll(':scope > [id^="tab-"]')]){node.classList.add('hidden');dock.appendChild(node)}
  }
  function quickContext(){return canOpen('quick-shift-report')&&db()?{db:db(),userId:user().id,reporter:managerAccountFullName(user()),beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;}
- function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.7&r=5.93&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
+ function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.7&r=5.94&embedded=1';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
@@ -1175,7 +1187,9 @@
    }
    if(cmd==='delete-cargo'){deleteCargoRow(command);return;}
    if(cmd==='account-menu'){root.SagsAccountMenuV407?.open();return;}
-   if(cmd==='mobile-menu'){const open=$('v300Root').classList.toggle('v348-menu-open');command.setAttribute('aria-expanded',String(open));return;}
+   if(cmd==='mobile-menu'){const open=$('v300Root').classList.toggle('v348-menu-open');command.setAttribute('aria-expanded',String(open));
+     if(open)($('v300Nav').querySelector('[aria-current=page]')||$('v300Nav').querySelector('button'))?.focus();
+     return;}
    if(cmd==='refresh'){if(saving)return;refresh();}
    if(cmd==='save')saveDepartment(command.dataset.unit);
    if(cmd==='copy-previous')copyPrevious(command.dataset.unit);
@@ -1187,6 +1201,14 @@
    if(cmd==='word')exportReport('docx');
    if(cmd==='pdf')exportReport('pdf');
  }
+ function closeMobileMenu(restoreFocus){
+   const shell=$('v300Root');
+   if(!shell?.classList.contains('v348-menu-open'))return;
+   shell.classList.remove('v348-menu-open');
+   const toggle=shell.querySelector('.v348-mobile-menu');
+   toggle.setAttribute('aria-expanded','false');
+   if(restoreFocus)toggle.focus({preventScroll:true});
+ }
  function go(k){
    if(!canOpen(k))return;
    if(view==='radio-custody'&&k!==view&&$('managerRadioFrame')?.contentWindow?.SagsRadioEmbedded?.canLeave()===false)return status('Đang thao tác bộ đàm. Đóng biểu mẫu hoặc hoàn tất giao dịch trước khi chuyển.',true);
@@ -1196,7 +1218,7 @@
    if(saving)return status('Đang lưu dữ liệu phòng. Chưa chuyển màn hình.',true);
    const f=$('v368QuickFrame');if(view==='quick-shift-report'&&k!==view&&f?.contentWindow?.SagsQuickShiftCloud?.busy())return status('Đang lưu báo cáo ca trực. Chưa chuyển màn hình.',true);
    const previous=view;view=k;try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}
-   $('v300Root')?.classList.remove('v348-menu-open');$('v300Root')?.querySelector('.v348-mobile-menu')?.setAttribute('aria-expanded','false');
+   closeMobileMenu(false);
    if(k==='read-sign'||k==='quick-shift-report'||k==='data-storage'){if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}else if(['#quick-shift-report','#read-sign','#data-storage'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
    render();if(k==='ereport'&&previous!==k)root.SagsEreportV371?.enter?.();
    if(BTGD_ROUTES.includes(k)&&(!state||stateDay!==date()))void refresh();

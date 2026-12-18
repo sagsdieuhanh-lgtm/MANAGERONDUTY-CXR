@@ -166,7 +166,7 @@
    return '<section class="v24-direction" data-v24-direction="'+direction+'"><div class="v24-route-title"><div><b>'+route+'</b><small>'+what+'</small></div>'+
      '<div class="v24-route-number">'+directionRows.filter(x=>x.line_no===0).length+' giờ xe</div></div>'+
      '<p class="v222-scroll-hint">Nhập số người tại cột phòng mình, sau đó lưu một lần cho cả hai chiều xe.</p>'+
-     '<div class="v24-table-scroll" role="region" aria-label="Bảng xe '+route+'; vuốt ngang để xem đầy đủ 7 cột" tabindex="0"><table class="v24-table"><colgroup>'+
+     '<div class="v24-table-scroll" role="region" aria-label="Bảng xe '+route+'; vuốt ngang để xem đầy đủ 6 cột" tabindex="0"><table class="v24-table"><colgroup>'+
        '<col class="v222-col-time"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-total">'+
        '</colgroup><thead><tr><th scope="col">GIỜ CHẠY</th>'+
        headings.map(t=>'<th scope="col">'+t+'</th>').join('')+'<th scope="col">TỔNG</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
