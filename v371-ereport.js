@@ -1689,7 +1689,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   dlg.addEventListener('cancel',e=>{if(busy)e.preventDefault()});dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal()
  }
  function renderRosterCards(host,flights0,account,labelFlight,fsel){
-  const c=guard(),uid=c.userId,d=day,all=flights0.filter(f=>f.roster_only||f.manual||f.id===flightId),prefix=rosterAccountPrefix(account);
+  const c=guard(),uid=c.userId,d=day,prefix=rosterAccountPrefix(account);let all=flights0.filter(f=>f.roster_only||f.manual||f.id===flightId);
   const controls=el('div',null,'er20-list-control');host.append(controls);const search=input('search',rosterQuery);search.id='er386FlightSearch';search.placeholder='Tìm số chuyến / đăng bạ / bãi / chặng';search.setAttribute('aria-label','Tìm chuyến bay');controls.append(search);
   const scope=button('',()=>{showAllRoster=!showAllRoster;rosterQuery='';search.value='';limit=30;draw()},controls);scope.hidden=!prefix;scope.classList.add('er583-roster-toggle','er20-scope');
   const state=el('small','','er528-roster-status');host.append(state);
@@ -1731,7 +1731,16 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
    }
   }
   search.oninput=()=>{rosterQuery=search.value;limit=30;draw()};draw();
-  void rosterRecords(uid,d===localDay()?[d,prev()]:[d]).then(records=>{if(!present())return;entries=rosterProgress(records);loaded=true;draw()}).catch(()=>{if(present()){failed=true;draw()}});
+  void Promise.all([rosterRecords(uid,d===localDay()?[d,prev()]:[d]),localRecord(localKey('flights',uid,d))]).then(([records,cached])=>{if(!present())return;entries=rosterProgress(records);loaded=true;
+   // A roster may have refreshed while a draft was open. On return to the list,
+   // read the latest cache without changing the existing draft or its selected flight.
+   if(cached?.source==='roster'){
+    const latest=new Map((cached.flights||[]).filter(f=>f?.roster_only||f?.manual).map(f=>[String(f.id),{...f,id:String(f.id)}]));
+    for(const f of all)if((f.manual||f.id===flightId)&&!latest.has(f.id))latest.set(f.id,f);
+    for(const e of entries.values())if(e.day===d&&e.snapshot&&String(e.snapshot.id)===e.id&&!latest.has(e.id))latest.set(e.id,{...e.snapshot,id:e.id});
+    all=[...latest.values()];flights=all.slice()
+   }
+   draw()}).catch(()=>{if(present()){failed=true;draw()}});
   if(!standalone)scheduleRosterWarm(c)
  }
  function renderForms(host,viewState){
