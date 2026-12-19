@@ -1,3 +1,7 @@
+## V1.5 – Lịch làm việc theo tuần
+
+Cập nhật lịch từ Drive hoặc Excel. Quản lý quyền CÁN BỘ trong Quản lý tài khoản. Xem HDSD.md để nhập phép, kiểm tra lịch lễ và thống kê.
+
 ## V1.4 – ETA ADS-B theo số hiệu ROSTER
 
 - Bảng điều hành PC vẫn ưu tiên DAILY_ROSTER đúng ngày và không ghi đè ETA đã nhập. Khi thiếu ETA, tra cứu theo callsign ICAO (AK204 → AXM204) theo nhóm tối đa 50 số hiệu, không còn giới hạn bán kính 500 km quanh CXR.
