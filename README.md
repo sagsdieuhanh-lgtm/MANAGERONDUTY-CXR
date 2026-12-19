@@ -1,3 +1,9 @@
+## V1.6 – ERP PC: cuộn, zoom và nhập liệu
+
+- PC sử dụng biểu mẫu DOM trực tiếp, chỉ dựng bitmap độ phân giải gốc khi xuất PDF; zoom cập nhật theo khung hình. Tự lưu cục bộ gom thao tác nhập liên tiếp, giữ checkpoint và cảnh báo nếu lưu lỗi.
+- ĐIỀN DẤU: ✓ TÍCH BOX, NIL, N/A. Chỉ áp dụng ô trống phù hợp; xác nhận checklist thực tế trước khi tích. Không ghi đè dữ liệu, tên, chữ ký hoặc PCS/KG nhập dở.
+- ADMIN thấy ĐỔ ROSTER ở màn hình chọn chuyến kể cả khi đã chọn chuyến nhưng chưa mở biểu mẫu. Giữ nguyên quyền và dữ liệu offline.
+
 ## V1.5 – Lịch làm việc theo tuần
 
 Cập nhật lịch từ Drive hoặc Excel. Quản lý quyền CÁN BỘ trong Quản lý tài khoản. Xem HDSD.md để nhập phép, kiểm tra lịch lễ và thống kê.
