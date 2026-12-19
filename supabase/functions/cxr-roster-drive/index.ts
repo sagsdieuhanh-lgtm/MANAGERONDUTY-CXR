@@ -36,9 +36,11 @@ Deno.serve(async req=>{
  const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Cache-Control":"no-store"}
  if(req.method==="OPTIONS")return new Response("ok",{headers})
  try{
-  const check=await fetch(Deno.env.get("SUPABASE_URL")+"/rest/v1/rpc/cxr_roster_api",{method:"POST",headers:{apikey:Deno.env.get("SUPABASE_ANON_KEY")!,Authorization:req.headers.get("Authorization")||"", "Content-Type":"application/json"},body:JSON.stringify({op:"check"})})
-  if(req.method!=="POST"||!check.ok||await check.json()!==true)return new Response("Forbidden",{headers,status:403})
-  const res=await fetch("https://www.googleapis.com/drive/v3/files/1HiGwd7SSObfSPTQaerp7ZeTJwJOioeGj?alt=media&supportsAllDrives=true",{headers:{Authorization:"Bearer "+await googleAccessToken()}})
+  const body=await req.json().catch(()=>({}));const leave=body?.source==="leave";
+  const check=await fetch(Deno.env.get("SUPABASE_URL")+"/rest/v1/rpc/cxr_roster_api",{method:"POST",headers:{apikey:Deno.env.get("SUPABASE_ANON_KEY")!,Authorization:req.headers.get("Authorization")||"", "Content-Type":"application/json"},body:JSON.stringify({op:leave?"leave-drive-id":"check"})})
+  if(req.method!=="POST"||!check.ok)return new Response("Forbidden",{headers,status:403})
+  const allowed=await check.json();if(leave?!/^[A-Za-z0-9_-]{20,100}$/.test(typeof allowed==="string"?allowed:""):allowed!==true)return new Response("Forbidden",{headers,status:403})
+  const res=await fetch("https://www.googleapis.com/drive/v3/files/"+(leave?allowed:"1HiGwd7SSObfSPTQaerp7ZeTJwJOioeGj")+"?alt=media&supportsAllDrives=true",{headers:{Authorization:"Bearer "+await googleAccessToken()}})
   if(!res.ok)return new Response("Drive unavailable",{headers,status:424})
   return new Response(res.body,{headers:{...headers,"Content-Type":"application/octet-stream"}})
  }catch{return new Response("Drive unavailable",{headers,status:502})}
