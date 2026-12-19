@@ -1,3 +1,9 @@
+## V1.3 – E-REPORT PC / mobile, ngày khai thác đồng nhất
+
+- Một ngày khai thác hiển thị trong E-REPORT, đồng bộ với MANAGER, lấy đúng ngày đang chọn khi mở module; giữ bản nháp trên máy theo từng ngày. Hôm nay/ngày mai theo giờ Việt Nam.
+- MY FLIGHT tải ROSTER; TẤT CẢ CHUYẾN BAY / CHUYẾN CỦA TÔI lọc danh sách. PC căn hàng ngày và nút, 7 mẫu nằm ngang khi chưa mở biểu mẫu; toolbar gọn khi nhập liệu. Mobile có HOÀN TẤT trực tiếp trên thanh công cụ, vẫn chọn offline/online như cũ.
+- Không đổi nghiệp vụ, PDF, FDS, dữ liệu và phân quyền; cache offline mới giữ bản trước.
+
 ## V1.2 – FDS V2.0.15 – Thu gọn mặc định
 
 - Khi mở FDS, chỉ hiển thị nút FDS nhỏ; hàng đợi, trạng thái, chi tiết PDF và các nút xác nhận ẩn mặc định. Bấm nút FDS để mở lại, dấu − để thu gọn. FDS ! báo có nội dung cần kiểm tra. AUTO FDS vẫn chạy, giữ nguyên xác minh CR, cảnh báo đăng bạ và kết quả hoàn tất.
