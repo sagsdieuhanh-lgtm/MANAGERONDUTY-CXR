@@ -63,6 +63,7 @@
   ['norms','Cấu hình định mức','settings-2'],
   ['shuttle','Xe giao ca','bus-front'],
   ['ereport','E-REPORT','clipboard'],
+  ['work-roster','Lịch làm việc','calendar-days'],
   ['radio-custody','Ký nhận bộ đàm','radio'],
   ['data-storage','XUẤT – LƯU DỮ LIỆU','database'],
   ['read-sign','TRA CỨU VĂN BẢN','book'],
@@ -74,7 +75,7 @@
  const clock=n=>n==null?'—':String(Math.floor((n%1440)/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')+(n>=1440?' (+1)':'');
  const zone=b=>[31,32,33,34,35,36,37,51,52,53,54,55].includes(Number(b))?'K1':
   Number(b)>=38&&Number(b)<=42?'K2':Number(b)>=56&&Number(b)<=71?'K3':'?';
- const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','data-storage','read-sign','admin'];
+ const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','work-roster','data-storage','read-sign','admin'];
  const RNS_NATIVE='./rns/native.js?v=3.79';
  const BTGD_ROUTES=['overview','sources','DH','KTS','PVHK','KHO','QA_IT','analysis','report','norms'];
  let mounted=false,view='home-dashboard',state=null,loading=false, saving=false,serial=0, initialized=false,stateDay='';
@@ -90,7 +91,7 @@
    if(k==='home-dashboard')return !!user();
    if(role()==='RNS_ONLY')return !!user()&&k==='read-sign';
    if(!user())return false;
-   if(k==='no-access')return true;
+   if(k==='no-access'||k==='work-roster')return true;
    if(k==='radio-custody')return hasReport('ereport')||(radioManageUserId===user().id&&radioManagePermission);
    if(k==='admin')return role()==='ADMIN';
    if(k==='night-report')return ['DH','ADMIN'].includes(role())&&hasReport('quick-shift-report');
@@ -174,7 +175,7 @@
    if(!canOpen(view))view=firstRoute();
    root.SagsEreportV371?.start();
    // Native tools are usable even while forecast data is loading; no old shell fallback.
-   if(['home-dashboard','shuttle','sources','norms','admin','quick-shift-report','viber-report','night-report','ereport','data-storage','read-sign','radio-custody','no-access'].includes(view)){render();}
+   if(['home-dashboard','shuttle','sources','norms','admin','quick-shift-report','viber-report','night-report','ereport','data-storage','read-sign','radio-custody','work-roster','no-access'].includes(view)){render();}
    else if(state&&stateDay===date())render();
    else $('v300Page').innerHTML=wrapPanel('Đang đồng bộ dữ liệu','<p class="v300-empty">Bấm Đồng bộ nếu chưa có dữ liệu.</p>');
    refresh();return true;
@@ -837,6 +838,15 @@
    if(view!=='home-dashboard')document.querySelector('cxr-traffic')?.remove();
    const quick=view==='quick-shift-report'&&canOpen(view),host=$('v368QuickHost'),page=$('v300Page');if(host){host.hidden=!quick;host.style.display=quick?'block':'none';if(!canOpen('quick-shift-report'))host.replaceChildren();}if(page){page.hidden=quick;page.closest('.v300-main')?.setAttribute('data-v380-view',view);page.dataset.v370Mode=Object.keys(tagUnit).includes(view)?'input':BTGD_ROUTES.includes(view)?'btgd':view;}if(quick)return renderQuick();
    if(view!=='radio-custody'||!canOpen(view))$('managerRadioFrame')?.remove();
+   if(view==='work-roster'&&canOpen(view)){
+     if(page.firstElementChild?.dataset.rosterUid===user().id)return;
+     const host=document.createElement('div');host.dataset.rosterUid=user().id;
+     page.replaceChildren(host);
+     import('./cxr-roster.js?v=1.5').then(()=>{
+       if(host.isConnected&&host.dataset.rosterUid===user()?.id)root.CxrRoster.mount(host,db());
+     }).catch(()=>host.textContent='Không tải được lịch làm việc.');
+     return;
+   }
    if(view==='home-dashboard')return renderHome();
    if(view==='no-access'||!canOpen(view)){page.textContent='Tài khoản chưa được cấp quyền chức năng này. Liên hệ ADMIN.';return;}
    if(view==='ereport'&&canOpen(view)){if(!root.SagsEreportV371){page.textContent='Không tải được module EREPORT. Tải lại trang để nhận phiên bản mới.';return}try{return root.SagsEreportV371.render()}catch(e){page.textContent='Không mở được EREPORT: '+e.message;return}}
@@ -900,7 +910,13 @@
    const node=$(target);
    if(!node){$('v300Page').innerHTML=wrapPanel('Chưa sẵn sàng','Không tìm thấy công cụ đã lưu.');return}
    if(k==='sources')prepareSource(node);
-   if(k==='admin')prepareAdmin(node);
+   if(k==='admin'){
+     prepareAdmin(node);
+     node.querySelector('#rosterAccess')?.remove();
+     const el=document.createElement('div');el.id='rosterAccess';el.className='panel';
+     node.prepend(el);
+     import('./cxr-roster.js?v=1.5').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
+   }
    $('v300Page').replaceChildren(node);
    node.classList.remove('hidden');
    node.classList.add('v300-embedded');

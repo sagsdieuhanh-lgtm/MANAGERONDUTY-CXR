@@ -1,3 +1,11 @@
+## V1.5 – Lịch làm việc
+
+Chọn ngày bất kỳ để mở tuần. Cột Công, NT, F, Lễ và Bù theo tháng hoặc năm đến ngày hiện tại. Bấm % phép để sắp xếp. Tổng S/C luôn giữ nguyên toàn nhóm. Ô trống và mã chưa rõ cần đối chiếu với lịch gốc.
+
+ADMIN vào Quản lý tài khoản → Phân quyền CÁN BỘ để cấp hoặc thu hồi. Nhân viên chỉ đọc lịch và thống kê nhóm dưới. Cán bộ chọn Cập nhật từ Drive hoặc Nhập Excel (Lịch trực New), kiểm tra hai nhóm và các cột sai ngày trước khi xác nhận thay lịch. File gốc không thay đổi. Tài khoản dịch vụ Drive cần quyền đọc file.
+
+Trong Công & phép, nhập hạn mức và số tồn đầu năm theo từng mã. Tồn được trừ trước đến hết 30/06. F nối qua NT tính một đợt, đếm theo năm nghỉ. Mức 3/4, 4/4 và trên 4 được cảnh báo. Tỷ lệ bằng số ngày F chia cho phép cấp cộng tồn sau khi loại số quá hạn chưa dùng. Tổng nhóm dùng tổng ngày của các hồ sơ đã nhập. Lịch là số liệu đối chiếu, chưa xác nhận chấm công. Cán bộ bổ sung ngày Tết và ngày liền kề Quốc khánh theo thông báo của đơn vị, rà soát ngày lễ từng năm. LE là nghỉ lễ thực tế trên lịch, dấu sao đánh dấu ngày lễ.
+
 ## V1.4 – ETA ADS-B theo số hiệu ROSTER
 
 - Bảng điều hành PC vẫn ưu tiên DAILY_ROSTER đúng ngày và không ghi đè ETA đã nhập. Khi thiếu ETA, tra cứu theo callsign ICAO (AK204 → AXM204) theo nhóm tối đa 50 số hiệu, không còn giới hạn bán kính 500 km quanh CXR.

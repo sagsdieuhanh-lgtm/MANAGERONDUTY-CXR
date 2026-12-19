@@ -1,0 +1,11 @@
+const {stats,normalize}=require('../cxr-roster.js'),assert=require('node:assert/strict');
+const g={dates:['2026-06-27','2026-06-28','2026-06-29','2026-06-30','2026-07-01','2026-07-02','2026-07-03']};
+const calc=(now,grant)=>stats(g,['A',['F','NT','F','S','F','C','F']],'2026','',grant,now);
+assert.equal(calc('2026-06-30',[14,4]).times,1);
+assert.equal(calc('2026-06-30',[14,4]).old,2);
+const r=calc('2026-07-02',[14,4]);
+assert.deepEqual([r.f,r.left,r.times,r.expired,r.ratio],[3,13,2,2,18.75]);
+assert.equal(calc('2026-07-02').ratio,null);
+assert.equal(normalize('S / COOR'),'S/COOR');
+assert.equal(normalize('FĐB'),'FĐB');
+assert.equal(normalize('F/HO JG'),'F/HO JG');

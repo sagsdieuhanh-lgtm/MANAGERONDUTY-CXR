@@ -37,6 +37,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
   browser=await chromium.launch({headless:true,executablePath:cmd,
     args:['--no-sandbox','--disable-dev-shm-usage']});
   const failures=[],results=[];
+  await require('./cxr-roster-browser.cjs')(browser,dir);
   for(const [label,width,height] of [['largeDesktop',2560,1440],['desktop',1440,900],['tablet',768,1024],['phone',390,844],['smallphone',320,640]]){
    const context=await browser.newContext({viewport:{width,height},deviceScaleFactor:1,
      locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh',reducedMotion:'reduce'});
@@ -158,7 +159,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        problems.push('Application outer layout still constrained by 1680px cap: '+JSON.stringify(simulated.outer));
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
      if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');assert.equal(await page.locator('#v300Root .sags-premium-hero,#v300Root .v300-kicker').count(),0,'No legacy promotional banner or duplicated kicker in actual shell');
-     assert.ok(await page.locator('#managerCopyright').isVisible(),'Copyright visible on home');assert.equal(await page.locator('.v407-module').count(),11,'ADMIN sees eleven available modules including night report');
+     assert.ok(await page.locator('#managerCopyright').isVisible(),'Copyright visible on home');assert.equal(await page.locator('.v407-module').count(),12,'ADMIN sees twelve available modules including night report');
      assert.equal(await page.locator('.v407-module small, #v300Nav button small, #v300Subheading').count(),0,'Navigation shows action names without captions');
      assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
      assert.equal(await page.locator('#managerThemeToggle').count(),0);
@@ -323,6 +324,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        const matrix=[['DH',['viber-report'],false,false,['viber-report']],['DH',['quick-shift-report'],false,false,['quick-shift-report','night-report']],['PVHK',['quick-shift-report'],false,false,['quick-shift-report']],['PVHK',['report','shuttle'],false,false,['report','shuttle']],['VIEWER',['analysis'],true,false,['analysis','read-sign']],['VIEWER',['ereport'],false,false,['ereport','radio-custody']],['KTS',['ereport'],false,false,['ereport','radio-custody']],['VIEWER',[],false,true,['radio-custody']],['PVHK',['ereport'],false,true,['ereport','radio-custody']],['VIEWER',[],false,false,[]],['RNS_ONLY',[],true,false,['read-sign']]];
        // Include a manager -> non-manager transition on the same simulated account to catch stale permissions.
        for(const [role,grants,rns,manage,expected] of matrix){
+         if(role!=='RNS_ONLY')expected.splice(expected.includes('read-sign')?expected.indexOf('read-sign'):expected.length,0,'work-roster');
          await page.evaluate(({role,grants,rns,manage})=>{window.__radioTestGrant=manage;unit=role;managerReportPermissions=grants;managerRnsAllowed=rns;document.getElementById('sessionLabel').textContent='QA quyền – '+role;if(role==='RNS_ONLY')window.SagsWorkspaceV300.mountRnsOnly();else window.SagsWorkspaceV300.mount();},{role,grants,rns,manage});
          await page.waitForFunction(expected=>JSON.stringify([...document.querySelectorAll('.v407-module')].map(x=>x.dataset.v300Route))===JSON.stringify(expected),expected);
          const visible=await page.locator('.v407-module').evaluateAll(xs=>xs.map(x=>x.dataset.v300Route));assert.deepEqual(visible,expected,role+' home permissions');assert.deepEqual(await page.locator('#v300Nav [data-v300-route]').evaluateAll(xs=>xs.map(x=>x.dataset.v300Route)),['home-dashboard',...expected],role+' sidebar permissions; EREPORT='+grants.includes('ereport')+' radio manager='+manage);
