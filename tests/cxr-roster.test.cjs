@@ -9,3 +9,6 @@ assert.equal(calc('2026-07-02').ratio,null);
 assert.equal(normalize('S / COOR'),'S/COOR');
 assert.equal(normalize('FĐB'),'FĐB');
 assert.equal(normalize('F/HO JG'),'F/HO JG');
+assert.equal(calc('2026-07-03',[14,4]).left,12);
+assert.equal(calc('2026-07-03',[14,4]).times,3);
+assert.equal(stats(g,['NV',['HỌP/C','ĐT/S','HO/C','GÃY','SC/GÃY','NT','FĐB']],'2026','',null,'2026-07-03').work,5);
