@@ -752,3 +752,45 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.er560-layo
  html:root body #v300Root .v300-main[data-v380-view="ereport"] #v300Page{width:100%!important;max-width:none!important;min-width:0!important}
  html:root body #v300Root .v300-main[data-v380-view="ereport"] .er599-manager-back{display:inline-flex!important;align-items:center;justify-content:center;flex:0 0 auto;min-height:40px!important}
 }
+
+/* V1.7 · Desktop ERP native scroll: remove viewport-wide repaint sources.
+   Scope to ERP; leave touch/mobile, other reports and printed paper unchanged. */
+@media screen and (min-width:768px) and (hover:hover) and (pointer:fine){
+ html:root body:has(#v300Page>.er560-layout){
+  background:var(--m-bg,#f2f6fa)!important;background-attachment:scroll!important;scroll-behavior:auto!important;
+ }
+ html:root body:has(#v300Page>.er560-layout) #v300Root .v300-main,
+ html:root body:has(#v300Page>.er560-layout) #v300Page>.er560-layout{
+  background:var(--m-bg,#f2f6fa)!important;background-attachment:scroll!important;box-shadow:none!important;
+ }
+ html:root body:has(#v300Page>.er560-layout)>header{
+  background:var(--m-nav,#142d46)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;
+ }
+ html:root body:has(#v300Page>.er560-layout) #v300Page>.er560-layout :is(.er389-editor,.er401-nav,.er401-date-tools,.er386-flight-block,.er386-forms,.er386-current,.er526-roster-ref,.er389-toolbar,.er548-complete,.er587-utilities){
+  background:var(--m-surface,#f4f8fb)!important;background-attachment:scroll!important;
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;box-shadow:none!important;
+  animation:none!important;transition:none!important;
+ }
+ html:root body:has(#v300Page>.er560-layout) #v300Page>.er560-layout :is(.er554-tools,.er386-forms,.er401-nav,.er401-date-tools,.er525-sources) button{
+  box-shadow:none!important;background-image:none!important;filter:none!important;animation:none!important;transition:none!important;
+ }
+ html:root body:has(#v300Page>.er560-layout) dialog[open]{
+  background:var(--m-surface,#fff)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;filter:none!important;box-shadow:none!important;
+  animation:none!important;transition:none!important;
+ }
+ html:root body:has(#v300Page>.er560-layout) dialog::backdrop{
+  backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#08172d70!important;
+ }
+}
+@media screen and (min-width:1024px) and (hover:hover) and (pointer:fine){
+ /* A bounded overflow scrollport lets the browser scroll the form independently
+    of the full Manager backdrop; no wheel interception or synthetic scrolling. */
+ html:root body #v300Page>.er560-layout .er560-pc-active .er371-paper-wrap{
+  max-height:clamp(320px,72dvh,1000px)!important;overflow:auto!important;
+  overscroll-behavior:contain;scroll-behavior:auto!important;scrollbar-gutter:stable;
+  contain:layout paint;isolation:isolate;background:var(--m-bg,#edf3f7)!important;
+ }
+ html:root body #v300Page>.er560-layout .er560-pc-active .er371-paper{
+  contain:paint;isolation:isolate;box-shadow:none!important;
+ }
+}

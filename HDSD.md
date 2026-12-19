@@ -1,3 +1,8 @@
+## V1.7 – ERP PC cuộn tự nhiên
+
+- Riêng ERP trên máy dùng chuột: bỏ nền gradient cố định toàn màn hình, blur, bóng đổ và chuyển động trang trí gây repaint; giữ màu sáng/tối, trạng thái nút và bố cục nghiệp vụ.
+- PC từ 1024px có vùng cuộn biểu mẫu độc lập, cuộn tự nhiên của trình duyệt; thanh công cụ bên ngoài, giữ zoom và vị trí cuộn. Không chặn sự kiện wheel; không chỉnh tọa độ trên giấy, PDF, dữ liệu offline hoặc Mobile.
+
 ## V1.6 – ERP PC: cuộn, zoom và nhập liệu
 
 - PC sử dụng biểu mẫu DOM trực tiếp, chỉ dựng bitmap độ phân giải gốc khi xuất PDF; zoom cập nhật theo khung hình. Tự lưu cục bộ gom thao tác nhập liên tiếp, giữ checkpoint và cảnh báo nếu lưu lỗi.
