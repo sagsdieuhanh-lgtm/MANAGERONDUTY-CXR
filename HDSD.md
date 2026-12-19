@@ -1119,3 +1119,11 @@ Menu bên trái chỉ còn 4 nhóm nghiệp vụ chính theo quyền: Báo cáo 
 - Cơ chế PDF dùng chung bitmap với màn hình: trang hiển thị và ảnh trang PDF cùng nguồn. Dữ liệu nhập/tích/ký được cập nhật vào ảnh; lớp ô tương tác vẫn chạm được và không xuất vào PDF. Chờ dựng đủ trang mới xuất; không tự dùng bố cục khác nếu lỗi.
 
 - BBBT: Thêm ảnh minh chứng (tối đa 12), tự thu nhỏ và lưu local. Nếu có ảnh thì PDF thêm trang ảnh đúng layout hiển thị; nếu không có thì giữ một trang gốc. Xóa ảnh chỉ tác động bản đang sửa, không xóa bản lịch sử.
+
+## E-REPORT 5.99 — hiệu năng PC và nhập liệu offline
+
+- Khi mở E-REPORT trên PC (từ 1024 px, chuột), thanh điều hướng MANAGER tự ẩn, dùng nút **‹ VỀ MANAGER** để quay lại trang chủ. Danh sách 7 mẫu vẫn giữ nguyên.
+- Tab/Enter chuyển sang ô tiếp, Shift+Tab quay lại ô trước. Dữ liệu hợp lệ được cập nhật tức thời trên biểu mẫu; không chờ ghi đĩa khi chuyển ô. Đóng popup/Xong vẫn đợi lưu xong và báo lỗi nếu lưu thất bại.
+- Trạng thái **ĐANG TỰ LƯU…** nghĩa là bản nháp đang chờ ghi cục bộ. Đợi **ĐÃ LƯU** trước khi đóng tab hoặc tắt máy. Không có thay đổi phân quyền, dữ liệu cũ hoặc quy trình hoàn tất offline/online.
+- Khi nhập và cuộn, ưu tiên ô HTML; Canvas độ phân giải gốc được dựng lại sau khi ngừng thao tác, hoặc ngay khi xuất PDF. PDF vẫn dùng đúng bitmap biểu mẫu và chữ ký; không hạ chất lượng hoặc đổi tọa độ.
+- Sau cập nhật, mở MANAGER khi có mạng một lần để bộ tài nguyên offline 5.99 sẵn sàng. Không xóa dữ liệu trang web/IndexedDB để cập nhật.
