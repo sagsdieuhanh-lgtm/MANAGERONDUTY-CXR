@@ -585,14 +585,14 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
    };tx.oncomplete=()=>resolve(result);tx.onabort=tx.onerror=()=>reject(tx.error||Error('Phiên hoặc bộ nhớ ROSTER đã thay đổi.'))
   })}finally{db.close()}
  }
- async function refreshRosterCache(c,d,force=false){
-  if(standalone||!rosterOwnerActive(c)||!validDay(d)||navigator.onLine===false||!c.db)return null;
+ async function refreshRosterCache(c,d,force=false,shouldFetch=()=>true){
+  if(standalone||!rosterOwnerActive(c)||!shouldFetch()||!validDay(d)||navigator.onLine===false||!c.db)return null;
   const key=localKey('flights',c.userId,d);
   if(rosterFetches.has(key))return rosterFetches.get(key);
   const job=(async()=>{
    const old=await localRecord(key);
    if(!force&&old?.source==='roster'&&Date.now()-Math.max(rosterChecks.get(key)||0,Date.parse(old.at)||0)<ERP_ROSTER_TTL)return {changed:false,record:old};
-   if(!rosterOwnerActive(c))return null;
+   if(!rosterOwnerActive(c)||!shouldFetch())return null;
    const rr=await c.db.from('ops_ereport_roster').select('assignments').eq('service_date',d).maybeSingle();
    if(rr.error)throw rr.error;if(!rosterOwnerActive(c))return null;
    const result=await updateRosterCache(c,d,usableRoster(rr.data?.assignments,d));rosterChecks.set(key,Date.now());return result
@@ -602,14 +602,17 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  function scheduleRosterWarm(c,login=false){
   if(standalone||!formAllowed(c)||navigator.onLine===false||rosterWarmScheduled.has(c.userId))return;
   rosterWarmScheduled.add(c.userId);setTimeout(async()=>{
-   try{if(!rosterOwnerActive(c)||formsActive()&&docId&&expanded||document.querySelector('dialog[open]'))return;
+   // Cancel delayed list work as soon as the user navigates away, starts editing,
+   // opens a dialog, or views storage. Login warming is allowed on the home screen.
+   const safe=()=>rosterOwnerActive(c)&&!busy&&!storageView()&&document.visibilityState!=='hidden'&&!document.querySelector('dialog[open]')&&(login||formsActive())&&!(formsActive()&&docId&&expanded);
+   try{if(!safe())return;
     const dates=login?[localDay(),nextDay()]:[nextDay()];
-    for(const d of dates){if(!rosterOwnerActive(c)||formsActive()&&docId&&expanded)break;try{await refreshRosterCache(c,d)}catch{}}
+    for(const d of dates){if(!safe())break;try{await refreshRosterCache(c,d,false,safe)}catch{}}
    }finally{rosterWarmScheduled.delete(c.userId)}
   },700)
  }
  async function refreshRosterLanding(c,d,t){
-  try{const refreshed=await refreshRosterCache(c,d);if(refreshed?.changed&&same(t,c.userId,d)&&!flightId&&!docId)await loadCachedFlights(false)}
+  try{const refreshed=await refreshRosterCache(c,d,false,()=>same(t,c.userId,d)&&!flightId&&!docId&&!busy);if(refreshed?.changed&&same(t,c.userId,d)&&!flightId&&!docId)await loadCachedFlights(false)}
   catch(e){if(same(t,c.userId,d)&&!flightId&&!docId)msg('Không cập nhật được ROSTER · giữ dữ liệu trên máy.',true)}
  }
  function usableRoster(rows,day){return Array.isArray(rows)?rows.filter(f=>f&&f.roster_only===true&&f.service_date===day&&typeof f.id==='string'&&f.id.startsWith('roster-')&&(f.arrival||f.departure)).slice(0,1000):[]}
