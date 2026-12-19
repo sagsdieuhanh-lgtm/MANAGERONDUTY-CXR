@@ -1,4 +1,4 @@
-## FDS V2.0.15 – Thu gọn mặc định
+## V1.2 – FDS V2.0.15 – Thu gọn mặc định
 
 - Khi mở FDS, chỉ hiển thị nút FDS nhỏ; hàng đợi, trạng thái, chi tiết PDF và các nút xác nhận ẩn mặc định. Bấm nút FDS để mở lại, dấu − để thu gọn. FDS ! báo có nội dung cần kiểm tra. AUTO FDS vẫn chạy, giữ nguyên xác minh CR, cảnh báo đăng bạ và kết quả hoàn tất.
 - Tải/cài đè ZIP V2.0.15 rồi tải lại trang FDS; bản 2.0.14 vẫn tương thích AUTO FDS trong thời gian cập nhật.
