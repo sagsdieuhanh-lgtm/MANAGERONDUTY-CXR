@@ -38,11 +38,16 @@
   if(buttons.length!==1||buttons[0].type==='submit'||!/^(?:OK|ĐÓNG|ĐÃ BIẾT|CLOSE)$/i.test(trim(buttons[0].value||buttons[0].textContent)))return;
   const message=trim(d.innerText||d.textContent).slice(0,500);a.warnings=[...new Set([...(a.warnings||[]),message])].slice(-5);try{sessionStorage.setItem(WARNING_KEY,JSON.stringify(a))}catch{return}buttons[0].click();
  }
- const host=E('aside');host.id='sags-fds-assistant';host.style.cssText='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
- const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.13'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button','–');fold.style.cssText='float:right;padding:2px 8px';fold.onclick=()=>{body.hidden=!body.hidden;msg.hidden=body.hidden;fold.textContent=body.hidden?'+':'–'};
- host.append(fold,title,msg,body);document.body.append(host);
- function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){msg.textContent=e.message||String(e)}finally{b.disabled=false}};parent.append(b);return b}
- function status(t){msg.textContent=t}
+ const host=E('aside');host.id='sags-fds-assistant';
+ const panelStyle='position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#fff;color:#18384d;border:1px solid #a9c5d4;border-radius:12px;width:min(355px,calc(100vw - 24px));max-height:65vh;overflow:auto;padding:12px;box-sizing:border-box;box-shadow:0 5px 25px #0003;font:14px/1.4 Arial,sans-serif;text-align:left';
+ const miniStyle='position:fixed;right:12px;bottom:12px;z-index:2147483647;display:inline-flex;max-width:calc(100vw - 24px);border-radius:8px;box-shadow:0 2px 8px #0003;font:12px/1.4 Arial,sans-serif';
+ const title=E('strong','SAGS · PDF FDS ARR / DEP · V2.0.15'),msg=E('p','Đang đọc hàng đợi…'),body=E('div'),fold=E('button');fold.type='button';fold.id='sags-fds-toggle';fold.setAttribute('aria-controls','sags-fds-details');body.id='sags-fds-details';
+ const foldState=expanded=>{host.style.cssText=expanded?panelStyle:miniStyle;title.hidden=msg.hidden=body.hidden=!expanded;fold.setAttribute('aria-expanded',String(expanded));fold.setAttribute('aria-label',expanded?'Thu gọn FDS':'Mở FDS');fold.textContent=expanded?'−':'FDS +';fold.style.cssText=expanded?'float:right;padding:2px 8px':'padding:6px 10px;border:1px solid #9bb8c8;border-radius:8px;background:#fff;color:#18384d;font:600 12px Arial;cursor:pointer';refreshBadge()};
+ function refreshBadge(){const attention=/DỪNG|Chưa xác minh|chưa hoàn tất|Không xác minh|không khớp|Không xác nhận/i.test(msg.textContent);fold.title=msg.textContent;if(fold.getAttribute('aria-expanded')==='false'){fold.textContent=attention?'FDS !':'FDS +';fold.style.color=attention?'#9a3412':'#18384d';fold.style.background=attention?'#fff7e6':'#fff'}}
+ fold.onclick=()=>foldState(fold.getAttribute('aria-expanded')!=='true');
+ host.append(fold,title,msg,body);document.body.append(host);foldState(false);
+ function action(t,fn,parent=body){const b=E('button',t);b.type='button';b.style.cssText='display:block;width:100%;margin:6px 0;padding:8px;border:1px solid #aac3d0;border-radius:7px;color:#123b50;background:#eef7fa;font:600 13px Arial;cursor:pointer';b.onclick=async()=>{b.disabled=true;try{await fn()}catch(e){status(e.message||String(e))}finally{b.disabled=false}};parent.append(b);return b}
+ function status(t){msg.textContent=t;refreshBadge()}
  const headNames={flight:['FLIGHT NO.','FLIGHT NO','FLIGHTNO'],route:['ROUTE'],reg:['REG.','REG','REGISTRATION'],file:['FILE'],status:['STATUS']};
  function findList(t,allowReplacement=false){
   // Never infer a direction from a link target. Require the visible mode label

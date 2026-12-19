@@ -191,8 +191,9 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  await p.route('**/*',r=>r.fulfill({contentType:'text/html; charset=utf-8',body:'<!doctype html><meta charset="utf-8"><body>'+(r.request().url()===detail?'<h1>TW038 / 13 Dec 2026</h1><div><span>CR</span><button>UpLoad</button><input id="crFile" type="file"></div><div><span>GD</span><button>UpLoad</button><input id="otherFile" type="file"></div>':list(existing?'Thiếu: LS':'Thiếu: GD,CR.'))+scripts+'</body>'}));
  p.on('pageerror',e=>console.error('FDS mock page error:',e.message));
  p.on('dialog',d=>d.accept());
- await p.goto(base);await p.locator('#sags-fds-assistant').waitFor();await p.getByRole('button',{name:'ĐỐI CHIẾU DEP → CR',exact:true}).click();await p.getByText('CR không được xác nhận đang thiếu.',{exact:false}).waitFor();assert.equal(p.url(),base);
- existing=false;await p.reload();await p.getByRole('button',{name:'ĐỐI CHIẾU DEP → CR',exact:true}).click();await p.waitForURL(detail);
+ const expand=async page=>{const toggle=page.locator('#sags-fds-toggle');await toggle.waitFor();assert.equal(await toggle.getAttribute('aria-expanded'),'false');assert.equal(await page.locator('#sags-fds-details').isVisible(),false);await toggle.click();assert.equal(await toggle.getAttribute('aria-expanded'),'true');};
+ await p.goto(base);await p.locator('#sags-fds-assistant').waitFor();await expand(p);await p.getByRole('button',{name:'ĐỐI CHIẾU DEP → CR',exact:true}).click();await p.getByText('CR không được xác nhận đang thiếu.',{exact:false}).waitFor();assert.equal(p.url(),base);
+ existing=false;await p.reload();await expand(p);await p.getByRole('button',{name:'ĐỐI CHIẾU DEP → CR',exact:true}).click();await p.waitForURL(detail);await expand(p);
  await p.getByRole('button',{name:'GỬI PDF VÀO CR',exact:true}).click();
  await p.waitForFunction(()=>document.querySelector('#crFile').files.length===1);
  assert.equal(await p.locator('#crFile').evaluate(n=>n.files[0].name),'42.1_TEST.pdf');assert.equal(await p.locator('#otherFile').evaluate(n=>n.files.length),0);
@@ -225,7 +226,7 @@ const pdf=Buffer.from('%PDF-1.4\nmock fixture, not a company document\n%%EOF').t
  let dialogs=0;p2.on('dialog',d=>{dialogs++;d.dismiss()});
  await p2.goto(base);
  const warning=p2.locator('#sags-fds-registration-warning');await warning.waitFor({timeout:20000});assert.match(await warning.innerText(),/HL8379/);assert.match(await warning.innerText(),/VNA677/);
- await p2.getByText('AUTO FDS: đã xác minh toàn bộ đích.',{exact:true}).waitFor({timeout:45000});
+ await p2.getByText('AUTO FDS: đã xác minh toàn bộ đích.',{exact:true}).waitFor({timeout:45000,state:'attached'});assert.equal(await p2.locator('#sags-fds-toggle').getAttribute('aria-expanded'),'false');assert.equal(await p2.locator('#sags-fds-details').isVisible(),false);
  const resultDialog=p2.locator('#sags-fds-result-popup[open]');await resultDialog.getByRole('heading',{name:'UPLOAD HOÀN THÀNH',exact:true}).waitFor();assert.ok(await resultDialog.getByText('DEP · TW038',{exact:true}).isVisible());await resultDialog.getByRole('button',{name:'ĐÃ BIẾT',exact:true}).click();await resultDialog.waitFor({state:'detached'});
  assert.equal(dialogs,0);assert.deepEqual(methods,['GET','POST','GET']);assert.match(await p2.evaluate(()=>JSON.parse(sessionStorage.getItem('warningSeen'))),/Thiếu dữ liệu/);assert.equal(await p2.evaluate(()=>sessionStorage.getItem('filterOK')),'yes');assert.equal(await p2.evaluate(()=>sessionStorage.getItem('unexpectedPostback')),null);assert.equal(await p2.evaluate(()=>JSON.parse(sessionStorage.getItem('claims'))),1);assert.equal(await p2.evaluate(()=>JSON.parse(sessionStorage.getItem('uploaded'))),autoJob.filename);assert.equal(await p2.evaluate(()=>sessionStorage.getItem('otherCount')),'0');assert.equal(await p2.evaluate(()=>JSON.parse(sessionStorage.getItem('auto-job')).state),'verified');
  await p2.close();console.log('PASS DEP control '+iconCase);
