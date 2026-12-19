@@ -1,3 +1,9 @@
+## V1.2 – Báo cáo Viber LO/JG, bổ sung hãng và chuyến phát sinh
+
+- LO thuộc nhóm khách quốc tế; JG (Jiangsu Jingdong Cargo Airlines) vào Freighter/Cargo tự động. Hãng mới có thể thêm nhóm PAX quốc tế, CGO hoặc dòng riêng.
+- Nhập chuyến phát sinh bằng số hiệu, chiều, sân bay, loại tàu, STA/STD giờ địa phương, tính chất và PAX tùy chọn. Dữ liệu bổ sung chỉ dùng cho ảnh Viber, lưu cục bộ theo tài khoản/ngày; lịch đã lưu luôn ưu tiên và loại trùng. Tổng số, so sánh và giờ đầu/cuối ngày tính lại tự động.
+- Đưa Lịch bay lên đầu nhóm BTGĐ; sửa tương phản nút chọn Excel trong cả hai theme.
+
 ## V1.1 – Ưu tiên ROSTER trên trang chủ PC
 
 - Chọn ngày khai thác tại trang chủ. Dashboard đọc bản DAILY_ROSTER đã lưu gần nhất đúng ngày và theo quyền tài khoản. Nhãn ROSTER hiển thị thời điểm cập nhật theo giờ Việt Nam. Danh sách, logo, số lượt, chặng và các mốc giờ lấy từ cùng một bản. Mỗi phút trang chủ kiểm tra lại lịch.

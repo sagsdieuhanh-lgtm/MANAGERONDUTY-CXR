@@ -121,3 +121,11 @@ const texts=[],noop=()=>{};globalThis.document={createElement:()=>({getContext:(
 
 // V5.63 actual source detail for the LO pair on 17 Dec (PAX TBA).
 const lo17=api.summarize({arrival_count:1,departure_count:1,flights:[{arrival:'LO6107',departure:'LO6108',arrival_route:'WAW-CXR',departure_route:'CXR-WAW',aircraft_type:'B788'}],source_detail:{arrivals:[{flight:'LO6107',raw_no:'LO6107',charter:false,route:'WAW-CXR',type:'B788',t:510}],departures:[{flight:'LO6108',raw_no:'LO6108',charter:false,route:'CXR-WAW',type:'B788',t:630}]}});assert.deepEqual(lo17.table.PAXQT,[0,0,1,1]);assert.deepEqual(lo17.wideCounts,[0,0,1,1]);assert.equal(lo17.unknown,false);assert.throws(()=>api.airlineOverrides([{code:'LO',name:'LOT',group:'PAXQT'}]));console.log('PASS LO actual source classification, no duplicate additions');
+
+// V1.2 cargo inference, manual additions and dedupe on subsequent roster refresh.
+const jg=api.summarize({flights:[sampleLeg('arrival','JG1234','CGO-CXR'),sampleLeg('departure','JG1235','CXR-CGO','##JG1235',200)]});assert.deepEqual(jg.table.CGO,[0,0,1,1]);assert.deepEqual(jg.table.CHT,[0,0,0,0]);assert.equal(jg.unknown,false);
+assert.throws(()=>api.airlineOverrides([{code:'JG',name:'Jiangsu Jingdong Cargo Airlines',group:'PAXQT'}]));
+const customCargo=[{code:'XY',name:'New cargo carrier',group:'CGO'}];assert.equal(api.summarize({flights:[flight('XY123','CXR-CGO')]},customCargo).table.CGO[3],1);
+const mr=[{no:'JG1234',side:'arrival',airport:'CGO',type:'B738',time:'08:40',nature:'CGO'},{no:'JG1235',side:'departure',airport:'CGO',type:'B738',time:'12:00',nature:'CGO'}];
+const base={arrival_count:1,departure_count:0,flights:[sampleLeg('arrival','JG1234','CGO-CXR')]};const merged=api.withManual(base,mr);assert.equal(merged.arrival_count,1);assert.equal(merged.departure_count,1);assert.deepEqual(api.summarize(merged).table.CGO,[0,0,1,1]);assert.equal(base.flights.length,1);assert.throws(()=>api.manualLegs([mr[0],mr[0]]));assert.throws(()=>api.manualLegs([{...mr[0],airport:'CXR'}]));
+console.log('PASS V1.2 JG freighter, manual supplemental flight and roster dedupe');

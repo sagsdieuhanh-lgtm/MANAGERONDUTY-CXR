@@ -825,3 +825,11 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
  }
  html:root[data-manager-theme] body #v300Root #v300Page .v407-home-page:has(cxr-traffic:defined){max-width:1720px!important}
 }
+
+/* V1.2: native file-picker button has its own foreground/background in both themes. */
+@media screen{
+html[data-manager-theme] body #v300Root #v300Page input#exFile{color:var(--m-ink)!important;-webkit-text-fill-color:var(--m-ink)!important;background:var(--m-soft)!important;min-width:0;max-width:100%;padding:5px!important}
+html[data-manager-theme] body #v300Root #v300Page input#exFile::file-selector-button{background:#175575!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #357da3;border-radius:7px;padding:8px 12px;margin-inline-end:8px;cursor:pointer;font:inherit}
+html[data-manager-theme] body #v300Root #v300Page input#exFile::-webkit-file-upload-button{background:#175575!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border:1px solid #357da3;border-radius:7px;padding:8px 12px;margin-inline-end:8px;cursor:pointer;font:inherit}
+html[data-manager-theme] body #v300Root #v300Page .v52-viber-inputs{grid-template-columns:repeat(auto-fit,minmax(min(100%,155px),1fr));}
+}

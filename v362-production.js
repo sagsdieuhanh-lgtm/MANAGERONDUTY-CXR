@@ -24,7 +24,7 @@
    const x=map.get(id)||{},rawNo=clean(x.raw_no||f[key+'_raw_no']||'');
    const charter=(rawNo.startsWith('##')||no.startsWith('##')||x.charter===true||f[key+'_charter']===true)?true:typeof x.charter==='boolean'?x.charter:typeof f[key+'_charter']==='boolean'?f[key+'_charter']:rawNo?false:null;
    const rt=clean(x.route||f[key+'_route']),type=clean(x.type||f[key+'_aircraft_type']||f.aircraft_type),nature=clean(x.flight_type||f[key+'_flight_type']),extra=clean(x.nature||f[key+'_nature'])+' '+clean(x.ssr||f[key+'_ssr']);
-   const cargo=/^(CGO|CARGO|FREIGHTER)$/.test(nature)||/\b(CARGO|FREIGHTER)\b/.test(extra);
+   const cargo=/^JG\d/.test(id)||/^(CGO|CARGO|FREIGHTER)$/.test(nature)||/\b(CARGO|FREIGHTER)\b/.test(extra);
    const ferry=/\bFERRY\b/.test(nature+' '+extra);
    const carrier=id.match(/^([A-Z0-9]{2})(?=\d)/)?.[1]||null;
    const pax=x.pax??f[key+'_pax'];const time=x.t??f[field];
@@ -33,17 +33,17 @@
   return out;
  }
  const categories=['PAXQT','VJ','9G','VU','QH','CHT','CGO'];
- const defaultCarriers=new Set([...INT,'VJ','9G','VU','QH']);
+ const defaultCarriers=new Set([...INT,'VJ','9G','VU','QH','JG']);
  function airlineOverrides(raw=[]){
   if(!Array.isArray(raw)||raw.length>12)throw Error('Tối đa 12 hãng bổ sung.');
   const seen=new Set();return raw.map(v=>{const code=clean(v?.code),name=String(v?.name??'').trim().replace(/\s+/g,' '),group=v?.group;
    if(!/^(?=.*[A-Z])[A-Z0-9]{2}$/.test(code)||defaultCarriers.has(code)||seen.has(code))throw Error('Mã hãng không hợp lệ hoặc đã tồn tại: '+code);
-   if(!name||name.length>60||/[\u0000-\u001f]/.test(name)||!['AIRLINE','PAXQT'].includes(group))throw Error('Nhập tên và nhóm hợp lệ cho '+code);
+   if(!name||name.length>60||/[\u0000-\u001f]/.test(name)||!['AIRLINE','PAXQT','CGO'].includes(group))throw Error('Nhập tên và nhóm hợp lệ cho '+code);
    seen.add(code);return {code,name,group};
   });
  }
  function category(x,extra=new Map()){
-  if(x.cargo)return 'CGO';
+  if(x.cargo||extra.get(x.carrier)==='CGO')return 'CGO';
   if(x.charter===true)return 'CHT';
   if(x.charter===null||x.ferry)return null;
   if(['VJ','9G','VU','QH'].includes(x.carrier)||extra.get(x.carrier)==='AIRLINE')return x.carrier;
@@ -94,7 +94,7 @@
   const totals=[a.every(x=>x.region)?cols[0].length:null,d.every(x=>x.region)?cols[1].length:null,a.every(x=>x.region)?cols[2].length:null,d.every(x=>x.region)?cols[3].length:null];
   // Keep confirmed counts for each group. Unknown records affect only groups they could belong to.
   const candidates=x=>{
-   if(x.cargo)return ['CGO'];
+   if(x.cargo||extra.get(x.carrier)==='CGO')return ['CGO'];
    if(x.charter===true)return ['CHT'];
    if(x.ferry)return [];
    const own=['VJ','9G','VU','QH'].includes(x.carrier)||extra.get(x.carrier)==='AIRLINE'?x.carrier:x.region==='QT'||!x.region?'PAXQT':null;
@@ -113,12 +113,36 @@
   if(!reconciled.every(Boolean))throw Error('Các nhóm chuyến không khớp tổng nguồn.');
   const wideCounts=cols.map((xs,i)=>totals[i]!==null&&xs.every(x=>known(x.type))?xs.filter(wide).length:null);
   const extrema=xs=>xs.length&&xs.every(x=>x.time!==null)?[...xs].sort((a,b)=>a.time-b.time):[];
-  const aa=extrema(a),dd=extrema(d),dom=cols[1].filter(x=>!x.cargo&&!x.ferry);
+  const aa=extrema(a),dd=extrema(d),dom=cols[1].filter(x=>classify(x)!=='CGO'&&!x.ferry);
   const domPassengerCount=totals[1]!==null?dom.length:null,domPaxKnownCount=dom.filter(x=>x.pax!==null).length,domPaxKnownTotal=dom.reduce((t,x)=>t+(x.pax??0),0);
   const paxAvg=domPassengerCount&&domPaxKnownCount===domPassengerCount?Math.round(domPaxKnownTotal/domPassengerCount):null;
   return {a:a.length,d:d.length,totals,extraAirlines,table,cargoCounts,wideCounts,firstA:aa[0],lastA:aa.at(-1),firstD:dd[0],lastD:dd.at(-1),paxAvg,domPassengerCount,domPaxKnownCount,domPaxKnownTotal,unknown:unresolved.length>0,unresolved,partial,confirmed};
  }
- async function load(db,day,airlines=[]){
+ function manualLegs(rows=[]){
+  if(!Array.isArray(rows)||rows.length>150)throw Error('Tối đa 150 chuyến bổ sung mỗi ngày.');
+  const seen=new Set();
+  return rows.map(r=>{
+   const no=clean(r.no),side=r.side,airport=clean(r.airport),type=clean(r.type),time=String(r.time??''),nature=clean(r.nature||'PAX'),pax=r.pax==null||String(r.pax).trim()===''?null:Number(r.pax);
+   if(!/^(?:##)?[A-Z0-9]{2}\d[A-Z0-9]{0,6}$/.test(no)||!['arrival','departure'].includes(side)||!/^[A-Z]{3}$/.test(airport)||airport==='CXR'||!/^[A-Z0-9]{2,5}$/.test(type)||!/^([01]\d|2[0-3]):[0-5]\d(\+)?$/.test(time)||!['PAX','CGO','FERRY'].includes(nature)||pax!==null&&(!n(pax)||pax>1000))throw Error('Kiểm tra số hiệu, chiều bay, sân bay, loại tàu, giờ HH:MM (hoặc HH:MM+) và số khách.');
+   const key=side+no.replace(/^##/,'');if(seen.has(key))throw Error('Trùng chuyến bổ sung '+no);seen.add(key);
+   return {no,side,airport,type,time,nature,pax};
+  })
+ }
+ function withManual(p,rows=[]){
+  if(!p||!Array.isArray(p.flights))return p;
+  const valid=manualLegs(rows),flights=[...p.flights],seen=new Set();
+  for(const f of flights)for(const k of ['arrival','departure'])if(f[k])seen.add(k+clean(f[k]).replace(/^##/,''));
+  const count={arrival:0,departure:0};
+  for(const r of valid){const k=r.side,id=r.no.replace(/^##/,'');if(seen.has(k+id))continue;
+   const t=Number(r.time.slice(0,2))*60+Number(r.time.slice(3,5))+(r.time.endsWith('+')?1440:0);
+   flights.push({[k]:id,[k+'_raw_no']:r.no,[k+'_route']:k==='arrival'?r.airport+'-CXR':'CXR-'+r.airport,[k+'_aircraft_type']:r.type,[k+'_flight_type']:r.nature,[k+'_pax']:r.pax,[k==='arrival'?'sta_min':'std_min']:t});
+   seen.add(k+id);count[k]++;
+  }
+  const out={...p,flights};
+  for(const k of ['arrival','departure']){const key=k+'_count',expected=p[key]??p.totals?.[key];if(n(expected))out[key]=expected+count[k]}
+  return out;
+ }
+ async function load(db,day,airlines=[],manualByDay={}){
   const extraAirlines=airlineOverrides(airlines);
   if(!/^\d{4}-\d{2}-\d{2}$/.test(day)||!Number.isFinite(Date.parse(day)))throw Error('Ngày khai thác không hợp lệ.');
   const dates=[dateshift(day,-7),dateshift(day,-1),day];
@@ -126,7 +150,7 @@
   if(error)throw Error(error.message);
   const result=dates.map(date=>{
    const row=(data||[]).filter(x=>x.service_date===date&&[1,2].includes(x.revision)).sort((a,b)=>b.revision-a.revision)[0];
-   return {date,revision:row?.revision??null,stats:summarize(row?.payload,extraAirlines)};
+   return {date,revision:row?.revision??null,stats:summarize(withManual(row?.payload,manualByDay[date]||[]),extraAirlines)};
   });
   if(!result[2].stats)throw Error('Chưa có lịch bay đã lưu ngày '+fmt(day)+'. Nhập Excel trước khi xuất ảnh.');
   return {day,history:result,previous:result[1].stats,current:result[2].stats};
@@ -165,7 +189,7 @@
   ['Chuyến đến:',now.a,'Chuyến đi:',now.d].forEach((v,i)=>cell(v,X[i+1],25,width(i+1),21,i%2?P.yellow:'#fff',true));
   cell('QUỐC NỘI',451,46,205,22,P.blue,true);cell('QUỐC TẾ',656,46,231,22,P.orange,true);
   ['ĐẾN','ĐI','ĐẾN','ĐI'].forEach((v,i)=>cell(v,X[i+1],68,width(i+1),25,i%2?'#fff':P.green,true));
-  const rows=[['Tổng số chuyến bay chở khách quốc tế: AK, FD, BX, LJ, TW, KE,','PAXQT',42+20*(intlLines.length-1)],['Tổng số chuyến bay VJ khai thác :','VJ',25],['Chuyến bay 9G:','9G',25],['Chuyến bay VU:','VU',25],['Tổng số chuyến bay QH khai thác :','QH',25],...separate.map(x=>['Chuyến bay '+x.code+' – '+x.name+':',x.code,25]),['CHT SVC:','CHT',25],['Freighter/Cargo:','CGO',25],['TỔNG CỘNG',null,26]];
+  const rows=[['Tổng số chuyến bay chở khách quốc tế: AK, FD, BX, LJ, TW, KE,','PAXQT',42+20*(intlLines.length-1)],['Tổng số chuyến bay VJ khai thác :','VJ',25],['Chuyến bay 9G:','9G',25],['Chuyến bay VU:','VU',25],['Tổng số chuyến bay QH khai thác :','QH',25],...separate.map(x=>['Chuyến bay '+x.code+' – '+x.name+':',x.code,25]),['CHT SVC:','CHT',25],['Freighter/Cargo: JG'+(added.filter(x=>x.group==='CGO').length?', '+added.filter(x=>x.group==='CGO').map(x=>x.code).join(', '):''),'CGO',25],['TỔNG CỘNG',null,26]];
   let y=93;
   for(const [label,key,hh] of rows){
    if(key==='PAXQT'){rect(0,y,451,hh,'#fff');text(label,3,y+11,14,true,'left','#111',445);intlLines.forEach((line,i)=>text(line,3,y+31+i*20,14,true,'left','#111',445));}
@@ -220,11 +244,11 @@
   return cv;
  }
  async function exportImage(db,day,stillCurrent=()=>true,overrides={}){
-  const report=await load(db,day,overrides.airlines||[]);report.bookingOverrides=bookingOverrides(overrides);if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
+  const report=await load(db,day,overrides.airlines||[],overrides.manualByDay||{});report.bookingOverrides=bookingOverrides(overrides);if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
   const cv=draw(report),blob=await new Promise(resolve=>cv.toBlob(resolve,'image/png'));if(!blob)throw Error('Không tạo được ảnh PNG.');
   if(!stillCurrent())throw Error('Ngày khai thác đã thay đổi. Vui lòng xuất lại.');
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='KẾ HOẠCH SẢN LƯỢNG CXR NGÀY '+fmt(day).replaceAll('/','.')+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),15000);
   return {filename:a.download,message:message(day),missing:report.history.filter(x=>!x.stats).map(x=>x.date),unknown:report.current.unknown,unresolved:report.current.unresolved};
  }
- root.SagsProductionV362={load,summarize,compareDepartures,region,draw,exportImage,airlineOverrides,dateshift,planningPax,planningBooking,bookingOverrides,bookingMetrics,bookingText,bookingNote,movementText,message};
+ root.SagsProductionV362={manualLegs,withManual,load,summarize,compareDepartures,region,draw,exportImage,airlineOverrides,dateshift,planningPax,planningBooking,bookingOverrides,bookingMetrics,bookingText,bookingNote,movementText,message};
 })(typeof window!=='undefined'?window:globalThis);
