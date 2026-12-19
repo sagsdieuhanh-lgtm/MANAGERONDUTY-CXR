@@ -953,13 +953,13 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   const autoLabel=el('label'),auto=el('input');auto.type='checkbox';auto.disabled=true;autoLabel.append(auto,document.createTextNode(' AUTO FDS: tự mở, tìm chuyến và upload CR sau khi xuất PDF'));box.append(autoLabel);
   const hint=el('p','Đang kiểm tra tiện ích PC…','er510-status');box.append(hint);
   for(const t of targets)box.append(el('small',t.kind+' · '+t.flight+' · '+(t.date||'Chưa xác định ngày')+' · '+t.route+' · '+t.reg+(t.ready?'':' · '+t.reason)+(t.regWarning?' · ⚠ '+t.regWarning:'')));
-  const link=el('a','Tải tiện ích Cốc Cốc / Chrome / Edge V2.0.14 (ZIP)');link.href=new URL('SAGS-FDS-UPLOAD-V2.0.14.zip',document.baseURI).href;link.download='SAGS-FDS-UPLOAD-V2.0.14.zip';box.append(link);
+  const link=el('a','Tải tiện ích Cốc Cốc / Chrome / Edge V2.0.15 (ZIP)');link.href=new URL('SAGS-FDS-UPLOAD-V2.0.15.zip',document.baseURI).href;link.download='SAGS-FDS-UPLOAD-V2.0.15.zip';box.append(link);
   const fds=el('a','Mở FDS');fds.href='https://web.sagscxr.vn/FDS/FileDoc/';fds.target='_blank';fds.rel='noopener noreferrer';box.append(fds);
   const enabled=await localRecord(fdsPrefKey(c.userId));if(!detail.isConnected||ctx()?.userId!==c.userId)return;
   check.checked=enabled===true;check.disabled=false;auto.checked=check.checked&&await localRecord(fdsAutoKey(c.userId))===true;
   check.onchange=async()=>{try{if(ctx()?.userId!==c.userId)throw Error('Tài khoản đã thay đổi');await localRecord(fdsPrefKey(c.userId),check.checked);if(!check.checked){auto.checked=false;await localRecord(fdsAutoKey(c.userId),false)}hint.textContent=check.checked?'Đã bật hàng đợi PDF FDS trên PC.':'Đã tắt hàng đợi; xuất PDF vẫn bình thường.'}catch(e){check.checked=!check.checked;hint.textContent=e.message}};
   auto.onchange=async()=>{try{if(ctx()?.userId!==c.userId)throw Error('Tài khoản đã thay đổi');if(auto.checked){check.checked=true;await localRecord(fdsPrefKey(c.userId),true)}await localRecord(fdsAutoKey(c.userId),auto.checked);hint.textContent=auto.checked?'AUTO FDS đã bật. Xuất PDF sẽ tự mở FDS; cần phiên đăng nhập FDS và hồ sơ khớp.':'AUTO FDS đã tắt; vẫn có thể dùng hàng đợi thủ công.'}catch(e){auto.checked=!auto.checked;hint.textContent=e.message}};
-  try{const ping=await fdsRequest('ping');auto.disabled=ping.version!=='2.0.14';hint.textContent=auto.disabled?'Tiện ích cũ: cài lại ZIP V2.0.14 để bật AUTO FDS.':'Tiện ích V2.0.14 đã kết nối. Bật AUTO FDS một lần nếu muốn tự upload.'}catch{hint.textContent='Chưa kết nối tiện ích PC. PDF vẫn tải xuống bình thường.'}
+  try{const ping=await fdsRequest('ping');auto.disabled=!['2.0.14','2.0.15'].includes(ping.version);hint.textContent=auto.disabled?'Tiện ích cũ: cài lại ZIP V2.0.15 để bật AUTO FDS.':'Tiện ích V'+ping.version+' đã kết nối. Bật AUTO FDS một lần nếu muốn tự upload.'}catch{hint.textContent='Chưa kết nối tiện ích PC. PDF vẫn tải xuống bình thường.'}
   const receipt=await localRecord(fdsReceiptKey(c.userId,identity));if(detail.isConnected&&ctx()?.userId===c.userId&&receipt?.note)box.append(el('small',receipt.note));
  }
  async function queueFdsPDF(blob,filename,f,uid,doc,formCode){
@@ -969,7 +969,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   if(ctx()?.userId!==uid)return '';
   const targets=window.SagsFdsV51.targets(f);if(!targets.length)return 'FDS: chưa có ARR/DEP; PDF đã tải xuống.';
   try{
-   const ping=await fdsRequest('ping');const enabled=await localRecord(fdsAutoKey(uid))===true;const auto=ping.version==='2.0.14'&&enabled;if(enabled&&!auto)return 'PDF đã lưu. Tiện ích FDS đang là '+ping.version+'; cập nhật V2.0.14 rồi xuất lại PDF.';if(blob.size>24*1024*1024)throw Error('PDF vượt 24 MB');
+   const ping=await fdsRequest('ping');const enabled=await localRecord(fdsAutoKey(uid))===true;const auto=['2.0.14','2.0.15'].includes(ping.version)&&enabled;if(enabled&&!auto)return 'PDF đã lưu. Tiện ích FDS đang là '+ping.version+'; cập nhật V2.0.15 rồi xuất lại PDF.';if(blob.size>24*1024*1024)throw Error('PDF vượt 24 MB');
    const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(reader.error);reader.readAsDataURL(blob)});
    const flight=Object.fromEntries(['service_date','arrival','departure','arrival_route','departure_route','aircraft_reg','sta_min','std_min','manual'].map(k=>[k,f[k]]));
    const result=await fdsRequest('enqueue',{base64,filename,flight,form:formCode,auto},15000);
