@@ -77,17 +77,34 @@ const rpc=async(db,op,payload={})=>{
  if(error)throw Error(error.message||'Không có quyền truy cập');return data;
 };
 async function admin(node,db){
- node.innerHTML='<details><summary>Phân quyền CÁN BỘ · Lịch làm việc</summary><div></div></details>';
- const box=node.querySelector('div');
+ node.innerHTML=`<details><summary style="cursor:pointer;font-weight:700;padding:10px">Phân quyền Cán bộ · Lịch làm việc</summary>
+ <div style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px">
+ <input type="search" aria-label="Tìm cán bộ" placeholder="Tìm họ tên, đơn vị…" style="flex:1 1 190px;min-width:0">
+ <select aria-label="Lọc quyền cán bộ" style="width:auto"><option value="">Tất cả</option><option value="yes">Đã cấp</option><option value="no">Chưa cấp</option></select>
+ <small role="status"></small></div>
+ <div class="staffList" style="max-height:46vh;overflow:auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:8px"></div></details>`;
+ const box=node.querySelector('.staffList'),search=node.querySelector('input'),scope=node.querySelector('select'),status=node.querySelector('small');
+ let rows=[],busy=false;
+ const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d');
+ function draw(){
+  const query=fold(search.value.trim());
+  const visible=rows.filter(a=>(!scope.value||a.enabled===(scope.value==='yes'))&&fold([a.name,a.unit,a.uid].join(' ')).includes(query));
+  status.textContent=visible.length+' / '+rows.length+' tài khoản';
+  box.innerHTML=visible.map(a=>`<button type="button" aria-pressed="${!!a.enabled}" value="${esc(a.uid)}" style="display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:52px;height:auto;text-align:left;white-space:normal;background:var(--m-${a.enabled?'active':'soft'})!important;color:var(--m-ink)!important;border:1px solid ${a.enabled?'#22998e':'var(--m-line)'}!important"><span style="overflow-wrap:anywhere">${esc(a.name||a.uid)} · ${esc(a.unit)}</span><span style="flex:none">${a.enabled?'✓ Đã cấp':'+ Cấp quyền'}</span></button>`).join('')||'Không có tài khoản phù hợp.';
+ }
  async function list(op,payload){
-  try{
-   box.textContent='Đang tải…';
-   const accounts=await rpc(db,op,payload);
-   box.innerHTML=(accounts||[]).map(a=>`<label style="display:block;padding:6px"><input type="checkbox" value="${esc(a.uid)}" ${a.enabled?'checked':''}> ${esc(a.name||a.uid)} · ${esc(a.unit)}</label>`).join('');
-  }catch(e){box.textContent=e.message}
+  if(busy)return;
+  busy=true;search.disabled=scope.disabled=box.inert=true;status.textContent='Đang cập nhật…';
+  try{rows=await rpc(db,op,payload)||[];draw()}
+  catch(e){box.textContent='Đóng và mở lại để tải danh sách.';rows=[];status.textContent=e.message}
+  finally{busy=false;search.disabled=scope.disabled=box.inert=false}
  }
  node.firstChild.ontoggle=e=>{if(e.target.open)list('accounts')};
- box.onchange=e=>list('role',{uid:e.target.value,enabled:e.target.checked});
+ search.oninput=scope.onchange=draw;
+ box.onclick=e=>{
+  const a=rows.find(r=>r.uid===e.target.closest('button')?.value);
+  if(!busy&&a&&confirm((a.enabled?'Thu hồi':'Cấp')+' quyền Cán bộ quản lý lịch làm việc của '+(a.name||a.uid)+' · '+a.unit+'?'))list('role',{uid:a.uid,enabled:!a.enabled});
+ };
 }
 const style=`
 :host{display:block;min-width:0;max-width:100%;font:14px system-ui;color:#eef7ff;font-variant-numeric:tabular-nums}

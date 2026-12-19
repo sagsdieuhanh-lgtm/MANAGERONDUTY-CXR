@@ -34,7 +34,8 @@
    const fold=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/đ/gi,'d').toLocaleLowerCase('vi-VN');
    const query=fold($('rnsLookup')?.value.trim());
    const scope=$('managerAdminScope')?.value||'all',dept=$('managerAdminDept')?.value||'all';
-   const visible=accounts.filter(x=>(!query||fold(x.email).includes(query)||fold(x.display_name).includes(query))&&(dept==='all'||x.radar_unit===dept)&&(scope==='all'||accountStatus(x)===scope));
+   const grant=$('paFilter')?.value;
+   const visible=accounts.filter(x=>!grant||(grant==='radio'?x.radio_manage:grant==='rns'?x.rns_active:effectiveReports(x).includes(grant))).filter(x=>(!query||fold(x.email).includes(query)||fold(x.display_name).includes(query))&&(dept==='all'||x.radar_unit===dept)&&(scope==='all'||accountStatus(x)===scope));
    drawOverview();
    const rows=visible.map(x=>'<tr class="rnsAccountRow"><td data-label="Tài khoản / trạng thái"><strong>'+esc(x.email)+'</strong>'+
      '<small>'+esc(statusText(accountStatus(x)))+' · '+(x.email_confirmed?'Đã xác minh email':'Chờ xác minh email')+'</small><small>Đăng nhập gần nhất: '+esc(x.last_sign_in_at?new Date(x.last_sign_in_at).toLocaleString('vi-VN'):'Chưa có dữ liệu')+'</small></td>'+
@@ -245,45 +246,87 @@
  let sharedTarget=null,sharedBusy=false;
  function ensureSharedDialog(){
    if($('sharedAccessOverlay'))return;
-   const wrapper=document.createElement('div');
-   wrapper.id='sharedAccessOverlay';wrapper.className='sharedAccessOverlay hidden';
-   wrapper.innerHTML='<div class="sharedAccessCard" role="dialog" aria-modal="true" aria-labelledby="sharedAccessTitle">'+
-     '<div class="sharedAccessTop"><div><b id="sharedAccessTitle">PHÂN QUYỀN ỨNG DỤNG</b><small id="sharedAccessEmail"></small></div><button type="button" id="sharedAccessClose">ĐÓNG ×</button></div>'+
-
-     '<div id="sharedManagerReports" aria-label="Quyền từng báo cáo" class="rnsPermissionChecks"></div>'+
-     '<label for="sharedManagerRole">Quyền/phòng nghiệp vụ trong Báo cáo</label>'+
-     '<select id="sharedManagerRole"><option value="DH">ĐIỀU HÀNH</option><option value="KTS">PVSĐ</option><option value="PVHK">PVHK</option><option value="KHO">KHO HÀNG</option><option value="QA">QA</option><option value="IT">IT</option><option value="VIEWER">CHỈ XEM</option></select>'+
-     '<label class="sharedAccessLine"><input type="checkbox" id="sharedRnsCheck"><span>CHO PHÉP TRA CỨU VĂN BẢN</span></label>'+
-     '<label class="sharedAccessLine"><input type="checkbox" id="sharedRadioManage"><span>QUẢN LÝ BỘ ĐÀM · Giám sát, xuất kho, cất kho</span></label><small id="sharedRadioManageHint">Quyền độc lập với EREPORT; áp dụng cho tài khoản Manager đang hoạt động.</small>'+
-     '<label for="sharedRnsRole">Quyền tra cứu</label><select id="sharedRnsRole"><option value="viewer">VIEWER</option><option value="editor">EDITOR</option></select>'+
-     '<p class="sharedAccessNotice">Yêu cầu quyền ADMIN phù hợp. Không thể sửa hoặc xóa tài khoản ADMIN.</p>'+
-     '<div class="sharedAccessActions"><button type="button" id="sharedAccessSave">LƯU PHÂN QUYỀN</button>'+
-     '<button type="button" id="sharedAccessRevoke">THU HỒI TẤT CẢ QUYỀN</button>'+
-     '<button type="button" id="sharedAccessDelete" class="rnsDeleteButton">XÓA TÀI KHOẢN</button></div>'+
-     '<p id="sharedAccessFeedback" role="status" aria-live="polite"></p>'+
-     '</div>';
+   const wrapper=document.createElement('dialog');
+   wrapper.id='sharedAccessOverlay';
+   wrapper.setAttribute('aria-labelledby','sharedAccessTitle');
+   wrapper.innerHTML=`
+   <style>
+   html:has(#sharedAccessOverlay[open]){overflow:hidden}
+   #sharedAccessOverlay{background:var(--m-surface,#fff)!important;color:var(--m-ink,#15324b)!important;border:0;border-radius:20px;width:min(690px,96vw);max-width:none;padding:0;margin:auto;box-shadow:0 24px 80px #00172d55;font:15px/1.4 system-ui}
+   #sharedAccessOverlay::backdrop{background:#071e35a8;backdrop-filter:blur(5px)}
+   #sharedAccessOverlay[open]{display:flex;flex-direction:column;max-height:94vh;max-height:94dvh}
+   #sharedAccessOverlay *{box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+   #sharedAccessOverlay :is(.paHead,.paBar,.paRow){display:flex;align-items:center;gap:10px;justify-content:space-between}
+   #sharedAccessOverlay :is(.paHead,.paBar){padding:14px 18px}
+   #sharedAccessOverlay .paBody{overflow:auto;overscroll-behavior:contain;background:var(--m-soft,#f4f8fa);padding:16px 18px;display:grid;gap:12px}
+   #sharedAccessOverlay :is(button,select,label){font:600 14px/1.35 system-ui!important;text-transform:none!important;margin:0!important;color:inherit!important;cursor:pointer;letter-spacing:normal!important}
+   #sharedAccessOverlay :is(button,select,.sharedAccessLine){background:var(--m-surface,#fff)!important;border:1px solid var(--m-line,#cadbe2)!important;border-radius:10px!important;padding:10px!important;min-height:44px;height:auto!important;box-shadow:none!important;width:auto!important}
+   #sharedAccessOverlay :is(button,select){flex-shrink:0;max-width:62%}
+   #sharedAccessOverlay :disabled{opacity:.55;cursor:default}
+   #sharedAccessOverlay .sharedAccessLine{display:flex!important;align-items:center;gap:9px;flex:1}
+   #sharedAccessOverlay input[type=checkbox]{appearance:auto!important;display:block!important;position:static!important;width:19px!important;height:19px!important;min-height:0!important;flex:none;margin:0!important;accent-color:#078175}
+   #sharedAccessOverlay .sharedAccessLine:has(:checked){background:var(--m-active,#def4ef)!important;color:var(--m-active-ink,#075661)!important;border-color:#29998f!important}
+   #sharedAccessOverlay #sharedManagerReports{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:7px}
+   #sharedAccessOverlay #sharedAccessSave{background:#076c64!important;color:white!important;border:0!important}
+   #sharedAccessOverlay :is(#sharedAccessRevoke,#sharedAccessDelete){color:var(--m-danger,#af271d)!important}
+   #sharedAccessOverlay small{display:block;font-size:13px;color:var(--m-muted,#506777)}
+   #sharedAccessOverlay details summary{cursor:pointer;font-weight:600;padding:6px 0}
+   #sharedAccessOverlay #sharedAccessFeedback{font-size:13px;font-weight:600}
+   @media(max-width:540px){
+    #sharedAccessOverlay #sharedManagerReports{grid-template-columns:1fr!important}
+    #sharedAccessOverlay :is(.paHead,.paBody,.paBar){padding:12px}
+    #sharedAccessOverlay .paRow{flex-wrap:wrap}
+    #sharedAccessOverlay .paRow select{width:100%!important;max-width:100%}
+   }
+   </style>
+   <div class="paHead"><div><b id="sharedAccessTitle">Phân quyền tài khoản</b><small id="sharedAccessEmail"></small></div><button type="button" id="sharedAccessClose">Đóng ×</button></div>
+   <div class="paBody">
+    <div class="paRow"><label for="sharedManagerRole">Vai trò / phòng nghiệp vụ</label><select id="sharedManagerRole"></select></div>
+    <div class="paRow"><b id="paCount"></b><button type="button" id="paToggle"></button></div>
+    <div id="sharedManagerReports" role="group" aria-label="Quyền từng báo cáo"></div>
+    <div class="paRow"><label class="sharedAccessLine"><input type="checkbox" id="sharedRnsCheck">Tra cứu văn bản (RNS)</label>
+    <select id="sharedRnsRole" aria-label="Vai trò RNS"><option value="viewer">Chỉ xem</option><option value="editor">Biên tập</option></select></div>
+    <div><label class="sharedAccessLine"><input type="checkbox" id="sharedRadioManage">Quản lý bộ đàm · Giám sát, xuất và cất kho</label><small id="sharedRadioManageHint"></small></div>
+    <details><summary>Thu hồi quyền hoặc xóa tài khoản</summary>
+    <div class="paRow"><button type="button" id="sharedAccessRevoke">Thu hồi Manager, RNS và bộ đàm</button>
+    <button type="button" id="sharedAccessDelete">Xóa tài khoản</button></div></details>
+   </div>
+   <div class="paBar"><div id="sharedAccessFeedback" role="status" aria-live="polite"></div><button type="button" id="sharedAccessSave">Lưu phân quyền</button></div>`;
    document.body.appendChild(wrapper);
+   for(const [key,name] of Object.entries(roles))if(key!=='ADMIN')$('sharedManagerRole').add(new Option(name,key));
+   wrapper.oncancel=e=>{e.preventDefault();closeSharedAccess()};
+   wrapper.onchange=updateAccessControls;
+   $('paToggle').onclick=()=>{
+     const checks=Array.from($('sharedManagerReports').querySelectorAll('input'));
+     const all=checks.every(c=>c.checked);
+     checks.forEach(c=>c.checked=!all);
+     updateAccessControls();
+   };
    $('sharedAccessClose').onclick=closeSharedAccess;
    $('sharedAccessSave').onclick=saveSharedAccess;
-   $('sharedAccessRevoke').onclick=()=>{if(!sharedTarget)return;renderReportChecks('sharedManagerReports',[],'sharedManagerRole');$('sharedRnsCheck').checked=false;$('sharedRadioManage').checked=false;saveSharedAccess();};
+   $('sharedAccessRevoke').onclick=()=>{if(!sharedTarget)return;renderReportChecks('sharedManagerReports',[],'sharedManagerRole');$('sharedRnsCheck').checked=false;$('sharedRadioManage').checked=false;updateAccessControls();};
    $('sharedAccessDelete').onclick=()=>{if(sharedTarget&&!sharedBusy&&!accountBusy)deleteSharedAccount(sharedTarget);};
    wrapper.onclick=e=>{if(e.target===wrapper&&!sharedBusy)closeSharedAccess();};
-   $('sharedRnsCheck').onchange=updateAccessControls;
+
  }
  function updateAccessControls(){
-   $('sharedManagerRole').disabled=selectedReports('sharedManagerReports').length===0;
+   const n=selectedReports('sharedManagerReports').length,total=permissionApi().entries.length;
+   $('paCount').textContent='Báo cáo · '+n+'/'+total;
+   $('paToggle').textContent=n===total?'Bỏ chọn tất cả':'Chọn tất cả';
+   $('sharedManagerRole').disabled=!n;
+   $('sharedAccessFeedback').textContent=n?'Đã chọn '+n+' báo cáo':'Không cấp quyền Manager';
    $('sharedRnsRole').disabled=!$('sharedRnsCheck').checked;
  }
  function closeSharedAccess(){
    if(sharedBusy||accountBusy)return;
    sharedTarget=null;
-   $('sharedAccessOverlay')?.classList.add('hidden');
+   $('sharedAccessOverlay')?.close();
  }
  function openSharedAccess(id){
    const x=accounts.find(a=>a.id===id);
    if(!x||x.radar_unit==='ADMIN'||x.rns_role==='admin')return;
    ensureSharedDialog();sharedTarget=id;
-   $('sharedAccessEmail').textContent=x.email;
+   $('sharedAccessEmail').textContent=[x.display_name,x.email].filter(Boolean).join(' · ');
    renderReportChecks('sharedManagerReports',effectiveReports(x),'sharedManagerRole');
    $('sharedManagerRole').value=x.radar_unit&&x.radar_unit!=='ADMIN'?x.radar_unit:'VIEWER';
    $('sharedRnsCheck').checked=x.rns_active===true;
@@ -292,7 +335,10 @@
    $('sharedRadioManage').disabled=!x.radio_manage_eligible||(!x.radar_active&&!x.radio_manage);
    $('sharedRadioManageHint').textContent=x.radio_manage_eligible?'Quyền độc lập với EREPORT. Tài khoản phải đang hoạt động để sử dụng.':'Tài khoản chưa có hồ sơ Manager; chưa thể cấp quyền này.';
    $('sharedAccessFeedback').textContent='';
-   updateAccessControls();$('sharedAccessOverlay').classList.remove('hidden');
+   updateAccessControls();const dialog=$('sharedAccessOverlay');
+   dialog.querySelector('details').open=false;
+   dialog.showModal();
+   dialog.querySelector('.paBody').scrollTop=0;
  }
  async function saveSharedAccess(){
    if(!sharedTarget||sharedBusy)return;
@@ -306,7 +352,7 @@
      '\\nRNS: '+(rnsActive?rnsRole.toUpperCase():'KHÔNG CHO PHÉP')+
      '\\nQUẢN LÝ BỘ ĐÀM: '+(radioManage?'CÓ':'KHÔNG');
    if(!confirm('XÁC NHẬN PHÂN QUYỀN\\n\\n'+x.email+'\\n\\n'+summary+'\\n\\nQuyền bộ đàm độc lập với quyền EREPORT. Không thay đổi mật khẩu hoặc tài khoản đăng nhập.'))return;
-   sharedBusy=true;$('sharedAccessSave').disabled=true;$('sharedAccessRevoke').disabled=true;$('sharedAccessDelete').disabled=true;
+   sharedBusy=true;$('sharedAccessOverlay').querySelector('.paBody').inert=true;$('sharedAccessSave').disabled=true;$('sharedAccessRevoke').disabled=true;$('sharedAccessDelete').disabled=true;
    $('sharedAccessFeedback').textContent='Đang ghi quyền trên Supabase...';
    let radioChanged=false;
    try{
@@ -327,10 +373,12 @@
        throw e;
      }
      await loadShared();
+     if(!loaded){$('sharedAccessFeedback').textContent='Đã ghi quyền. Hãy tải lại danh sách để kiểm tra.';return}
+     openSharedAccess(x.id);
      $('sharedAccessFeedback').textContent=result.message||'Đã cập nhật quyền Báo cáo, RNS và bộ đàm.';
      mark('rnsSharedStatus','ĐÃ LƯU: '+x.email+' · Báo cáo '+(managerActive?'ĐƯỢC PHÉP':'KHÓA')+' · RNS '+(rnsActive?'ĐƯỢC PHÉP':'KHÓA')+' · Quản lý bộ đàm '+(radioManage?'CÓ':'KHÔNG'));
    }catch(e){$('sharedAccessFeedback').textContent='Không lưu được: '+e.message;}
-   finally{sharedBusy=false;$('sharedAccessSave').disabled=false;$('sharedAccessRevoke').disabled=false;$('sharedAccessDelete').disabled=false;}
+   finally{sharedBusy=false;$('sharedAccessOverlay').querySelector('.paBody').inert=false;$('sharedAccessSave').disabled=false;$('sharedAccessRevoke').disabled=false;$('sharedAccessDelete').disabled=false;}
  }
  async function deleteSharedAccount(id){
    const x=accounts.find(a=>a.id===id);
@@ -350,7 +398,7 @@
      const result=await invoke('delete_account',{user_id:x.id,confirm:true,confirm_email:typed.trim().toLowerCase(),preserve_history:true});
      if(result.deleted!==true)throw Error('Máy chủ chưa xác nhận xóa.');
      accounts=accounts.filter(a=>a.id!==x.id);if(picked===x.id)deselect();filter();
-     if(modal){sharedTarget=null;$('sharedAccessOverlay')?.classList.add('hidden')}
+     if(modal){sharedTarget=null;$('sharedAccessOverlay')?.close()}
      await loadShared();
      if(typeof loadAssignedMembers==='function')await loadAssignedMembers();
      mark('rnsSharedStatus',result.message||'Đã xóa tài khoản '+x.email);
@@ -411,6 +459,10 @@
    const shared=$('rnsSharedPanel'),edit=$('rnsManagerEditPanel'),existing=$('rnsExistingPanel'),create=$('rnsCreatePanel'),invite=node.querySelector('.v324-admin-optional');
    [shared,edit].forEach(x=>{if(x)x.dataset.adminSection='accounts'});if(existing){existing.hidden=true;existing.style.display='none'}[create,invite].forEach(x=>{if(x)x.dataset.adminSection='create'});
    const filters=document.createElement('div');filters.className='manager-admin-filters';filters.innerHTML='<label>Trạng thái<select id="managerAdminScope"><option value="all">TẤT CẢ</option><option value="active">ĐANG CẤP QUYỀN</option><option value="pending">CHỜ CẤP QUYỀN</option><option value="verify">CHỜ XÁC MINH</option><option value="locked">ĐÃ THU HỒI</option></select></label><label>Phòng / vai trò Manager<select id="managerAdminDept"><option value="all">TẤT CẢ</option>'+Object.entries(roles).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')+'</select></label><button id="managerAdminExport" type="button">XUẤT DANH SÁCH CSV / EXCEL</button>';
+   const label=document.createElement('label');label.textContent='Quyền đã cấp';
+   const select=document.createElement('select');select.id='paFilter';
+   for(const [key,name] of [['','Tất cả quyền'],...permissionApi().entries,['rns','Tra cứu văn bản'],['radio','Quản lý bộ đàm']])select.add(new Option(name,key));
+   select.onchange=filter;label.append(select);filters.prepend(label);
    shared.querySelector('#rnsSharedStatus').before(filters);$('managerAdminScope').onchange=filter;$('managerAdminDept').onchange=filter;$('managerAdminExport').onclick=exportAccounts;
    const audit=document.createElement('section');audit.className='panel';audit.dataset.adminSection='audit';audit.innerHTML='<h2>NHẬT KÝ QUẢN TRỊ</h2><p class="small muted">Tối đa 200 sự kiện gần nhất đã được lưu. Không ghi mật khẩu; lịch sử trước khi có chức năng ghi nhật ký có thể không đầy đủ.</p><button type="button" id="managerAdminAuditReload">↻ LÀM MỚI</button><div id="managerAdminAuditList"></div>';node.append(audit);$('managerAdminAuditReload').onclick=loadAudit;
    const sys=document.createElement('section');sys.className='panel';sys.dataset.adminSection='system';sys.innerHTML='<h2>CẤU HÌNH & TRẠNG THÁI HỆ THỐNG</h2><p id="managerAdminHealth" role="status">API quản trị: chưa xác nhận</p><p>Phiên bản nội bộ: V4.6</p><button type="button" id="managerAdminCheck">KIỂM TRA KẾT NỐI</button> <button type="button" data-v300-route="norms">MỞ CẤU HÌNH ĐỊNH MỨC</button><h3>Quyền nghiệp vụ đang áp dụng</h3><div class="tablewrap"><table class="rnsSharedTable"><thead><tr><th>Nhóm</th><th>Quyền hiện tại</th></tr></thead><tbody><tr><td>ADMIN</td><td>Quản trị tài khoản, báo cáo.</td></tr><tr><td>ĐH</td><td>Báo cáo, Viber, báo cáo nhanh, EREPORT, xe giao ca.</td></tr><tr><td>Phòng ban / VIEWER</td><td>Quyền nghiệp vụ theo vai trò hiện hành.</td></tr><tr><td>Tra cứu văn bản</td><td>VIEWER / EDITOR / ADMIN</td></tr></tbody></table></div><p class="small muted">EREPORT lưu cục bộ. Không thể xem hoặc sao lưu dữ liệu EREPORT của máy khác từ ADMIN. Quyền từng báo cáo được cấp độc lập; vai trò phòng giữ quy tắc ghi dữ liệu. Kho JSON toàn bộ chỉ dành cho người có quyền riêng.</p>';node.append(sys);$('managerAdminCheck').onclick=loadShared;

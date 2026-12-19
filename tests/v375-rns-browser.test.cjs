@@ -19,5 +19,40 @@ assert.ok(calls.includes('/rest/v1/sags_docs_members'));assert.ok(!calls.some(x=
 role='admin';await p.reload();await panel.getByText('Quản lý nguồn văn bản · ADMIN',{exact:true}).waitFor();
 for(const width of [390,320]){await p.setViewportSize({width,height:844});assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+2));assert.ok(await p.evaluate(()=>[...document.querySelectorAll('.library-actions .btn')].every(x=>x.getBoundingClientRect().height>=43)));}
 active=false;await p.reload();await panel.getByText('Tài khoản chưa được ADMIN cấp quyền tra cứu văn bản.',{exact:true}).waitFor();assert.equal(await panel.locator('#query').count(),0);
+for(const width of [360,1280]){
+ const ui=await browser.newPage({viewport:{width,height:740}});
+ ui.setDefaultTimeout(4500);
+ await ui.setContent('<div id="rnsSharedList"></div><div id="rosterAccess"></div>');
+ await ui.evaluate(w=>{
+   document.documentElement.dataset.managerTheme=w===360?'dark':'light';
+   window.unit='ADMIN';window.confirm=()=>true;
+   const user={id:'u',display_name:'Nguyễn Văn An',email:'user@example.com',radar_unit:'KTS',radar_active:true};
+   window.sb={functions:{invoke:async(_,{body})=>{
+     if(body.action==='set_app_access'){
+       window.saved=body;user.report_permissions=body.report_permissions;user.rns_active=body.rns_active;
+     }
+     return {data:{success:true,users:[user]}};
+   }},rpc:async()=>({data:[{user_id:'u'}]})};
+ },width);
+ for(const file of ['rns-admin.css','manager-theme.css'])await ui.addStyleTag({path:path.join(root,file)});
+ for(const file of ['v406-report-permissions.js','cxr-roster.js'])await ui.addScriptTag({path:path.join(root,file)});
+ await ui.addScriptTag({content:fs.readFileSync(path.join(root,'rns-admin.js'),'utf8').replace('window.RnsRadarAdmin={','window.RnsRadarAdmin={openSharedAccess,')});
+ await ui.evaluate(async()=>{await RnsRadarAdmin.loadShared();RnsRadarAdmin.openSharedAccess('u')});
+ assert.match(await ui.innerText('#paCount'),/3\/7/);
+ await ui.click('#paToggle');
+ assert.match(await ui.innerText('#paCount'),/7\/7/);
+ assert.ok(await ui.locator('.paBody').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ await ui.click('#sharedRnsCheck');await ui.selectOption('#sharedRnsRole','editor');
+ await ui.click('#sharedAccessSave');
+ await ui.waitForFunction(()=>window.saved?.rns_role==='editor'&&window.saved.report_permissions.length===7);
+ await ui.keyboard.press('Escape');await ui.locator('dialog').waitFor({state:'hidden'});
+ await ui.evaluate(()=>CxrRoster.admin(document.querySelector('#rosterAccess'),{rpc:async(_,o)=>({data:[{uid:'1',name:'Đức',unit:'DH',enabled:!!o.payload.enabled}]})}));
+ await ui.click('#rosterAccess summary');await ui.fill('input[type=search]','duc');
+ await ui.evaluate(()=>{window.confirm=()=>false});await ui.click('.staffList button');
+ assert.equal(await ui.getAttribute('.staffList button','aria-pressed'),'false');
+ await ui.evaluate(()=>{window.confirm=()=>true});await ui.click('.staffList button');
+ await ui.locator('.staffList button[aria-pressed=true]').waitFor();
+ await ui.close();
+}
 console.log('PASS document-only search, filters, direct open, detail, mobile, admin and denied access');
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
