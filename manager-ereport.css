@@ -794,3 +794,5 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er583-compact.er560-layo
   contain:paint;isolation:isolate;box-shadow:none!important;
  }
 }
+
+/* V5.99.3: paper font fitting is shared by native preview and PDF; no scroll/zoom listener. */
