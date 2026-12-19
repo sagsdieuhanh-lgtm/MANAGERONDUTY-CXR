@@ -1,3 +1,8 @@
+## V2.2 – Roster và giao diện
+Thẻ chuyến hiển thị ETA có trong dữ liệu chuyến hoặc roster. Đổ lại roster để ẩn chuyến có giờ ChockOn hoặc ChockOff. Tìm số hiệu hoặc bấm Xem chuyến đã chèn / rút chèn để mở lại. Không điền các giờ chèn vào biểu mẫu.
+
+DAILY_ROSTER đọc VJ775. như VJ775 trên từng chặng. Dấu chấm giữa mã vẫn báo sai. Tra cứu văn bản dùng màu theo nền. Trên điện thoại mở Thêm và cuộn trong bảng công cụ để xem các mục còn lại.
+
 ## V2.1 – Quyền CBTT
 ADMIN vào Quản trị hệ thống → Tài khoản → Cấp CBTT hoặc Thu hồi CBTT. Cấp E-REPORT trước. Mẫu 54 và 94 yêu cầu cả hai quyền, kể cả ADMIN. Đăng nhập lại khi có mạng trên từng máy để cập nhật quyền. Máy offline dùng quyền đã lưu gần nhất. Thu hồi không xóa hồ sơ. Gói nhận có mẫu hạn chế cần quyền CBTT.
 

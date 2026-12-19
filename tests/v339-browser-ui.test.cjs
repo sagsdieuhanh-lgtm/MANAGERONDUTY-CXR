@@ -163,6 +163,22 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      assert.equal(await page.locator('.v407-module small, #v300Nav button small, #v300Subheading').count(),0,'Navigation shows action names without captions');
      assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
      assert.equal(await page.locator('#managerThemeToggle').count(),0);
+     await page.evaluate(async()=>{
+       const box=document.createElement('div');box.className='manager-rns';box.id='rnsProbe';document.querySelector('#v300Page').prepend(box);
+       const lib=await import('/rns/library.js');await lib.default({shell:()=>box,el:id=>box.querySelector('#'+id),esc:x=>String(x||''),normal:x=>String(x||'').toLowerCase(),fmt:String,safeUrl:String,admin:()=>false,note:String,rest:async t=>t==='sags_docs_documents'?[{title:'Quy trình phục vụ chuyến bay và an toàn sân đỗ CXR 2026',drive_file_id:'test',drive_url:'https://example.org',group_code:'CXR',folder_year:'2026',mime_type:'application/pdf'}]:[]});
+     });
+     for(const theme of ['light','dark']){
+      await page.evaluate(t=>document.documentElement.dataset.managerTheme=t,theme);await page.waitForTimeout(350);
+      await page.locator('#rnsProbe #query').fill('cxr');await page.locator('#rnsProbe #clear-filters').click();
+      const bad=await page.locator('#rnsProbe').evaluate(box=>{
+       const lum=c=>c.match(/[\d.]+/g).slice(0,3).reduce((a,v,i)=>{v/=255;return a+[.2126,.7152,.0722][i]*(v<=.04045?v/12.92:((v+.055)/1.055)**2.4)},0);
+       const results=[];for(const node of box.querySelectorAll('h2,label,.library-document-info strong,small,.library-actions .btn,input,select')){
+        if(!node.offsetWidth)continue;let bg=node;while(bg&&getComputedStyle(bg).backgroundColor==='rgba(0, 0, 0, 0)')bg=bg.parentElement;
+        const a=lum(getComputedStyle(node).webkitTextFillColor),b=lum(getComputedStyle(bg).backgroundColor);if((Math.max(a,b)+.05)/(Math.min(a,b)+.05)<4.5||node.getBoundingClientRect().right>innerWidth+1)results.push(node.outerHTML.slice(0,65))
+       }return results
+      });assert.deepEqual(bad,[],'RNS '+theme+' '+width+' '+JSON.stringify(bad));
+     }
+     await page.locator('#rnsProbe [data-document]').click();await page.locator('#rnsProbe #at-count').waitFor({state:'attached',timeout:3000});await page.evaluate(()=>{document.querySelector('#rnsProbe').remove();window.scrollTo(0,0)});console.log('PASS RNS contrast '+width);
      const glass=await page.locator('.v407-module').first().evaluate(button=>{
        const style=getComputedStyle(button);
        return {image:style.backgroundImage,fill:style.backgroundColor,blur:style.backdropFilter,shadow:style.boxShadow};

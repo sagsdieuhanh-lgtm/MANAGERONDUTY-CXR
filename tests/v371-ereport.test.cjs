@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5995/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5996/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -127,6 +127,8 @@ console.log('PASS V5.0 local transactional autosave, session recovery and bounde
  const h=['FlightNo','ArrFlightDate','DepFlightDate','Route','STA','STD','ACRegNo','ACType','ParkingBay','Grnd_Cor','Grnd_Ld','Grnd_Ls','ETA','ETD','ChockOn','ChockOff','ACDoorClose','PushBackTime','TotalPax','Booking','Baggage','Cargo','BookingCargo','LIRCargo','Gate','FlightType'];
  const rows=[['Date:','13-Dec-2026'],h,['VJ1616 782','Dec 13, 26','Dec 13, 26','SGN-CXR-HAN','0415','0845','VNA670','A321','52','TEST','','','0400','0840','0404','0844','0843','0845','0/216','0/0/220','0/0;156/2055','0/0;9/95','20','50','2','PAX'],['TW037 038','Dec 13, 26','Dec 14, 26','TAE-CXR-TAE','2335','0035+','HL8379','B737','32','','','','0030+','0040+','','','','','185/0','0/0/185','154/1771;0/0','0/0;0/0','','','','PAX']];
  const [f,g]=parseDailyRoster(rows,'2026-12-13').assignments;assert.equal(f.roster_plan.eta,'04:00');assert.equal(f.roster_plan.etd,'08:40');assert.equal(f.roster_plan.flight_type,'PAX');
+ assert.equal(f.chocked,true);assert.ok(!g.chocked);
+ for(const col of [14,15]){const row=rows[3].slice();row[col]='00:00';assert.equal(parseDailyRoster([rows[0],h,row],'2026-12-13').assignments[0].chocked,true)}
  assert.equal(Object.keys(f.roster_plan).sort().join(','),'arrival_date,booking,departure_date,eta,etd,flight_type');
  const p=rosterPrefill(f,'fsags423');assert.equal(p.sta,'04:15');assert.equal(p.std,'08:45');assert.equal(p.eta,'04:00');assert.equal(p.etd,'08:40');assert.equal(p.bookingF,'0');assert.equal(p.bookingC,'0');assert.equal(p.bookingY,'220');assert.equal(p.bayBefore,'52');assert.equal(p.bayAfter,'52');
  const z=rosterPrefill(g,'fsags421');assert.equal(z.f421_std,'00:35+');assert.equal(z.f421_eta,'00:30+');assert.equal(z.f421_etd,'00:40+');assert.equal(rosterPrefill(g,'fsags54').FSAGS54_flightDate,'TW038 / 2026-12-14');
@@ -251,5 +253,9 @@ const pcScrollCss=fs.readFileSync('manager-ereport.css','utf8');assert.match(pcS
 
 {const a=js.indexOf(' function rosterPlanSource('),b=js.indexOf(' async function rosterLibrary(',a);const {parseDailyRoster,rosterRegistration,rosterBlankPatch}=vm.runInNewContext(js.slice(a,b)+';({parseDailyRoster,rosterRegistration,rosterBlankPatch})');
  const rows=[['Date:','13-Dec-26'],['FlightNo','ArrFlightDate','DepFlightDate','Route','Grnd_Cor','Grnd_Ld','Grnd_Ls','STA','STD','AC REG','ACType','ParkingBay'],['VJ101 102','13-Dec-26','13-Dec-26','HAN-CXR-SGN','TEST','','','0415','0445','vn-a123','A321','52']];const f=parseDailyRoster(rows,'2026-12-13').assignments[0];assert.equal(f.aircraft_reg,'VN-A123');
+ const parseRow=(no,pair=true)=>parseDailyRoster([rows[0],rows[1],pair?[no,...rows[2].slice(1)]:[no,'13-Dec-26','','HAN-CXR','TEST','','','0415','','VN-A123','A321','52']],'2026-12-13').assignments[0];
+ assert.equal(parseRow('VJ775.',false).id,parseRow('VJ775',false).id);
+ assert.equal(parseRow('## VJ775. 776.').departure,'VJ776');assert.equal(parseRow('VJ775 VJ776.').arrival,'VJ775');
+ assert.throws(()=>parseRow('VJ7.75',false));assert.throws(()=>parseRow('VJ775..',false));console.log('PASS dotted roster');
  const map={fsags421:'f421_regn',fsags423:'regn',fsags551:'f551_regn',fsags54:'FSAGS54_acReg',fsags94:'clc94_acReg',tvj_gof_035:'acRegistration',bbbt:'bbbtRegn'};
  for(const [form,key] of Object.entries(map)){assert.equal(rosterRegistration(f,form)[key],'VN-A123');assert.equal(rosterBlankPatch({},f,form,[{key}])[key],'VN-A123');assert.equal(rosterBlankPatch({[key]:'VN-A999'},f,form,[{key}])[key],undefined);assert.equal(rosterRegistration({...f,aircraft_reg:'N/A'},form)[key],undefined)}console.log('PASS V2.0 AC REG header alias, seven mapped fields and no overwrite')}
