@@ -69,7 +69,7 @@ const missing=window.SagsReportV19.build({...base,staff:staff.filter(x=>x.role_c
 assert.equal(missing.pvsdSummary[1].morning,null);
 assert.equal(missing.pvsdSummary[0].morning,50,'Missing subgroup cannot alter PVSĐ total');
 const ui=fs.readFileSync('index.html','utf8');
-assert.ok(/APP_VERSION='V1\.9'/.test(ui));
+assert.ok(/APP_VERSION='V2\.0'/.test(ui));
 for(const x of ['v19-report.js?v=','v300-workspace.js?v=','v300-workspace.css?v='])
  assert.ok(ui.includes(x),'Version/cache missing '+x);
 console.log('PASS V3.22: prior PVSĐ staffing data and details retained; distinct morning/evening cells');
