@@ -141,7 +141,7 @@ assert.match(js,/function captureEditorView\(host\)/);assert.match(js,/top:edito
 
 {const a=js.indexOf(' function allowedFlightSource('),b=js.indexOf(' function usableRoster(',a);const allow=vm.runInNewContext(js.slice(a,b)+';allowedFlightSource');assert.equal(allow({id:'old'},'roster'),false);assert.equal(allow({id:'old'},'manual'),false);assert.equal(allow({id:'old'},'roster','old'),true);assert.equal(allow({id:'R',roster_only:true},'roster'),true);assert.equal(allow({id:'M',manual:true},'manual'),true);const load=js.slice(js.indexOf(' async function refreshRosterCache('),js.indexOf(' // Once per idle landing/login'));assert.match(load,/from\('ops_ereport_roster'\)/);assert.doesNotMatch(load,/from\('ops_flights'\)/);console.log('PASS EREPORT ROSTER/manual only; legacy selected record remains accessible')}
 
-assert.match(js,/if\(key==='manual'\)\{createManualFlight\(\);return\}/);
+assert.match(js,/button\('TẠO BIỂU MẪU THỦ CÔNG',createManualFlight,storageTools\)/);
 assert.doesNotMatch(js,/button\('＋ TẠO CHUYẾN THỦ CÔNG'/);
 
 assert.match(js,/\['manual','TẠO BIỂU MẪU THỦ CÔNG'\]/);assert.doesNotMatch(js,/\['manual','MANUAL'\]/);

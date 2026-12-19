@@ -1660,11 +1660,11 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   }return entries
  }
  function rosterCardTime(f){return [rosterPlannedMinutes(f.sta_min,true)||'—',rosterPlannedMinutes(f.std_min,true)||'—'].join(' – ')}
- function rosterSortRank(f,entries,d,now){
+ function rosterSortRank(f,entries,d,now,today){
   const own=ERP_FORM_ORDER.map(k=>entries.get(localKey(d,f.id,k))).filter(Boolean);if(own.some(e=>e.status==='draft'))return [0,0];
   const sta=f.sta_min??f.std_min??9999,std=f.std_min??f.sta_min??9999;
-  if(d===localDay()&&sta<=now&&std>=now)return [1,sta];
-  if(d>=localDay()&&(d!==localDay()||sta>=now))return [2,sta];
+  if(d===today&&sta<=now&&std>=now)return [1,sta];
+  if(d>=today&&(d!==today||sta>=now))return [2,sta];
   return [own.length?4:3,sta];
  }
  function openRosterBatch(f,d,existing){
@@ -1717,7 +1717,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
    scope.textContent=showAllRoster?'CHUYẾN CỦA TÔI':'TẤT CẢ CHUYẾN BAY';scope.setAttribute('aria-label',scope.textContent);scope.setAttribute('aria-pressed',String(showAllRoster));
    const rows=(showAll?all:mine()).filter(f=>!q||match(f,q));
    const nowParts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()),now=Number(nowParts.find(x=>x.type==='hour').value)*60+Number(nowParts.find(x=>x.type==='minute').value);
-   rows.sort((a,b)=>{const ar=rosterSortRank(a,entries,d,now),br=rosterSortRank(b,entries,d,now);return ar[0]-br[0]||ar[1]-br[1]||String(a.id).localeCompare(String(b.id))});
+   const today=localDay(),ranks=new Map(rows.map(f=>[f.id,rosterSortRank(f,entries,d,now,today)]));rows.sort((a,b)=>{const ar=ranks.get(a.id),br=ranks.get(b.id);return ar[0]-br[0]||ar[1]-br[1]||String(a.id).localeCompare(String(b.id))});
    state.textContent=q?rows.length+' kết quả · tìm trong tất cả chuyến':(showAll?'Tất cả ':prefix+' · MY FLIGHT · ')+rows.length+'/'+all.length+' chuyến'+(failed?' · chưa đọc được tiến độ':'');
    fsel.replaceChildren();for(const [id,label] of [['','Chọn chuyến'],...rows.map(f=>[f.id,labelFlight(f)])]){const option=el('option',label);option.value=id;fsel.append(option)}if(flightId&&!rows.some(f=>f.id===flightId)){const f=all.find(f=>f.id===flightId);if(f){const o=el('option',labelFlight(f));o.value=f.id;fsel.append(o)}}fsel.value=flightId;
    list.replaceChildren();if(!rows.length)list.append(el('p',!all.length?'Chưa có ROSTER cho ngày này. Làm mới hoặc tạo thủ công trong THÊM.':q?'Không tìm thấy chuyến phù hợp.':'Chưa có chuyến được phân công. Tìm chuyến khác hoặc xem tất cả.','er20-empty'));
