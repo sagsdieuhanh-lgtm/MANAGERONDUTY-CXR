@@ -1,3 +1,7 @@
+## V1.9 – ERP TỰ CO CHỮ TRONG Ô BIỂU MẪU
+
+- Chung cho 7 mẫu ERP: nội dung dài tự giảm cỡ chữ để vừa ô; ô ghi chú giữ xuống dòng, nội dung ngắn trở lại cỡ chữ gốc khi đủ chỗ. Dữ liệu lưu giữ nguyên, xuất PDF dùng cùng bố cục; không thêm xử lý khi cuộn hoặc zoom, dùng được offline. Nội dung quá dài có thể rất nhỏ: nên dùng phần ghi chú/phụ lục thích hợp để dễ đọc.
+
 ## V1.8 – THEO DÕI PHÉP F / FC
 
 - Trong Lịch làm việc, chọn THEO DÕI PHÉP; xem quỹ F năm hiện tại, FC năm trước, hành chính, lịch đến hôm nay, kế hoạch và số còn tạm tính; bấm chi tiết để xem từng tháng và ngày nghỉ. F và FC không trừ lẫn nhau. Chưa có quỹ/dữ liệu hiển thị —; không tự động hết hạn hoặc chuyển mã FC.
