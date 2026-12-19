@@ -112,7 +112,7 @@ assert.equal(r.topics[3].action,manual.controls[0].action);
 const editor=fs.readFileSync('v321-executive-editorial.js','utf8');
 assert.ok(editor.includes('const changeWord=')&&!editor.includes('const conflicting=deps'));
 const index=fs.readFileSync('index.html','utf8');
-assert.ok(/APP_VERSION='V1\.1'/.test(index));
+assert.ok(/APP_VERSION='V1\.2'/.test(index));
 assert.ok(index.indexOf('v321-executive-editorial.js?v=3.22')<index.indexOf('v19-report.js?v='));
 assert.ok(index.includes('v300-workspace.css?v='));
 console.log('PASS V3.22: 6 actual-date L1/L2 scenarios, concise executive presentation, no source footer, correct stand/cargo/ATC, overrides');
