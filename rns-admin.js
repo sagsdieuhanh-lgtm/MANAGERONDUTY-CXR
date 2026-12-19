@@ -35,7 +35,7 @@
    const query=fold($('rnsLookup')?.value.trim());
    const scope=$('managerAdminScope')?.value||'all',dept=$('managerAdminDept')?.value||'all';
    const grant=$('paFilter')?.value;
-   const visible=accounts.filter(x=>!grant||(grant==='radio'?x.radio_manage:grant==='rns'?x.rns_active:effectiveReports(x).includes(grant))).filter(x=>(!query||fold(x.email).includes(query)||fold(x.display_name).includes(query))&&(dept==='all'||x.radar_unit===dept)&&(scope==='all'||accountStatus(x)===scope));
+   const visible=accounts.filter(x=>!grant||(grant==='cbtt'?x.cbtt:grant==='radio'?x.radio_manage:grant==='rns'?x.rns_active:effectiveReports(x).includes(grant))).filter(x=>(!query||fold(x.email).includes(query)||fold(x.display_name).includes(query))&&(dept==='all'||x.radar_unit===dept)&&(scope==='all'||accountStatus(x)===scope));
    drawOverview();
    const rows=visible.map(x=>'<tr class="rnsAccountRow"><td data-label="Tài khoản / trạng thái"><strong>'+esc(x.email)+'</strong>'+
      '<small>'+esc(statusText(accountStatus(x)))+' · '+(x.email_confirmed?'Đã xác minh email':'Chờ xác minh email')+'</small><small>Đăng nhập gần nhất: '+esc(x.last_sign_in_at?new Date(x.last_sign_in_at).toLocaleString('vi-VN'):'Chưa có dữ liệu')+'</small></td>'+
@@ -47,10 +47,19 @@
      '<td data-label="Thao tác" class="rnsAccountActions">'+((x.radar_unit==='ADMIN'||x.rns_role==='admin')?'—':
        '<button type="button" class="rnsPick rnsAccessButton" data-shared-access="'+esc(x.id)+'">PHÂN QUYỀN</button>'+        '<button type="button" class="rnsPick rnsDeleteButton" data-shared-delete="'+esc(x.id)+'">XÓA TÀI KHOẢN</button>'+
        (x.id&&x.radar_unit?'<button type="button" class="rnsPick" data-rns-edit="'+esc(x.id)+'">SỬA HỒ SƠ</button>':'') )+
+       (x.cbtt===null?'<small>Chưa tải được quyền CBTT</small>':x.cbtt||x.radar_active&&(x.radar_unit==='ADMIN'||effectiveReports(x).includes('ereport'))?'<button type="button" class="rnsPick" data-cbtt="'+esc(x.id)+'">'+(x.cbtt?'Thu hồi CBTT':'Cấp CBTT')+'</button>':'')+
        (x.id?'<button type="button" class="rnsPick rnsResetQuick" data-rns-reset="'+esc(x.id)+'">RESET MK 123456</button>':'')+'</td></tr>').join('');
    div.innerHTML='<div class="rnsTableHead">'+(loaded?visible.length+' / '+accounts.length:'—')+' tài khoản</div>'+
      '<div class="tablewrap"><table class="rnsSharedTable rnsAccountTable"><thead><tr><th>TÀI KHOẢN / TRẠNG THÁI</th><th>HỌ TÊN</th><th>QUYỀN TRA CỨU</th><th>QUYỀN MANAGER</th><th>THAO TÁC</th></tr></thead><tbody>'+
      (rows||'<tr><td colspan="5">Không có tài khoản phù hợp.</td></tr>')+'</tbody></table></div>';
+   for(const btn of div.querySelectorAll('[data-cbtt]'))btn.onclick=async()=>{
+    const x=accounts.find(a=>a.id===btn.dataset.cbtt);if(!x||unit!=='ADMIN'||!confirm(btn.textContent+' · mẫu 54 và 94 · '+x.email+'?'))return;
+    btn.disabled=true;
+    try{const table=sb.from('manager_cbtt'),res=await (x.cbtt?table.delete().eq('user_id',x.id):table.insert({user_id:x.id})).select('user_id');
+     if(res.error||res.data?.[0]?.user_id!==x.id)throw Error(res.error?.message||'Không xác nhận được thay đổi.');
+     await loadShared();alert('Đã cập nhật CBTT. Đăng nhập lại trên từng máy để áp dụng.');
+    }catch(err){alert(err.message)}finally{btn.disabled=false}
+   };
  }
  async function loadShared(){
    if(typeof unit==='undefined'||unit!=='ADMIN')return;
@@ -60,8 +69,10 @@
      try{
        const [data,radio]=await Promise.all([invoke('list'),sb.rpc('manager_radio_permission_list')]);
        if(radio.error)throw Error('Không tải được quyền Quản lý bộ đàm: '+radio.error.message);
+       let grants=null;
+       try{const result=await sb.from('manager_cbtt').select('user_id');if(!result.error&&Array.isArray(result.data))grants=new Set(result.data.map(row=>row.user_id))}catch{}
        const radioMap=new Map((radio.data||[]).map(x=>[x.user_id,x]));
-       accounts=(data.users||[]).map(x=>{const p=radioMap.get(x.id);return {...x,radio_manage_eligible:!!p,radio_manage:p?.granted===true};});loaded=true;
+       accounts=(data.users||[]).map(x=>{const p=radioMap.get(x.id);return {...x,cbtt:grants?grants.has(x.id):null,radio_manage_eligible:!!p,radio_manage:p?.granted===true};});loaded=true;
        filter();
        mark('rnsSharedStatus','Đã tải danh sách.');
      }catch(e){loaded=false;drawOverview();mark('rnsSharedStatus','Chưa tải được tài khoản: '+e.message,true)}
@@ -461,7 +472,7 @@
    const filters=document.createElement('div');filters.className='manager-admin-filters';filters.innerHTML='<label>Trạng thái<select id="managerAdminScope"><option value="all">TẤT CẢ</option><option value="active">ĐANG CẤP QUYỀN</option><option value="pending">CHỜ CẤP QUYỀN</option><option value="verify">CHỜ XÁC MINH</option><option value="locked">ĐÃ THU HỒI</option></select></label><label>Phòng / vai trò Manager<select id="managerAdminDept"><option value="all">TẤT CẢ</option>'+Object.entries(roles).map(([k,v])=>'<option value="'+esc(k)+'">'+esc(v)+'</option>').join('')+'</select></label><button id="managerAdminExport" type="button">XUẤT DANH SÁCH CSV / EXCEL</button>';
    const label=document.createElement('label');label.textContent='Quyền đã cấp';
    const select=document.createElement('select');select.id='paFilter';
-   for(const [key,name] of [['','Tất cả quyền'],...permissionApi().entries,['rns','Tra cứu văn bản'],['radio','Quản lý bộ đàm']])select.add(new Option(name,key));
+   for(const [key,name] of [['','Tất cả quyền'],...permissionApi().entries,['rns','Tra cứu văn bản'],['cbtt','CBTT · 54 / 94'],['radio','Quản lý bộ đàm']])select.add(new Option(name,key));
    select.onchange=filter;label.append(select);filters.prepend(label);
    shared.querySelector('#rnsSharedStatus').before(filters);$('managerAdminScope').onchange=filter;$('managerAdminDept').onchange=filter;$('managerAdminExport').onclick=exportAccounts;
    const audit=document.createElement('section');audit.className='panel';audit.dataset.adminSection='audit';audit.innerHTML='<h2>NHẬT KÝ QUẢN TRỊ</h2><p class="small muted">Tối đa 200 sự kiện gần nhất đã được lưu. Không ghi mật khẩu; lịch sử trước khi có chức năng ghi nhật ký có thể không đầy đủ.</p><button type="button" id="managerAdminAuditReload">↻ LÀM MỚI</button><div id="managerAdminAuditList"></div>';node.append(audit);$('managerAdminAuditReload').onclick=loadAudit;

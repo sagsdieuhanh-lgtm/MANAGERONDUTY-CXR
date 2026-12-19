@@ -1,3 +1,6 @@
+## V2.1 – Quyền CBTT
+ADMIN vào Quản trị hệ thống → Tài khoản → Cấp CBTT hoặc Thu hồi CBTT. Cấp E-REPORT trước. Mẫu 54 và 94 yêu cầu cả hai quyền, kể cả ADMIN. Đăng nhập lại khi có mạng trên từng máy để cập nhật quyền. Máy offline dùng quyền đã lưu gần nhất. Thu hồi không xóa hồ sơ. Gói nhận có mẫu hạn chế cần quyền CBTT.
+
 ## V2.0 – ERP MY FLIGHT · MỞ MẪU TRỰC TIẾP
 
 - Hiện ROSTER trên máy trước, kiểm tra khi vào màn hình và chuẩn bị ngày mai lúc rảnh (gộp yêu cầu, cửa sổ 5 phút, không polling). Hôm nay/ngày mai/ngày khác cùng ngày khai thác Manager. ↻ làm mới, ADMIN có ĐỔ ROSTER ngay trên danh sách.
