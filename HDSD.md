@@ -1,3 +1,10 @@
+## V1.4 – ETA ADS-B theo số hiệu ROSTER
+
+- Bảng điều hành PC vẫn ưu tiên DAILY_ROSTER đúng ngày và không ghi đè ETA đã nhập. Khi thiếu ETA, tra cứu theo callsign ICAO (AK204 → AXM204) theo nhóm tối đa 50 số hiệu, không còn giới hạn bán kính 500 km quanh CXR.
+- Kiểm tra chuyến đến phù hợp trong cửa sổ giờ dự kiến, nguồn ADS-B mới, trạng thái trên không, hướng bay, đăng bạ nếu có và không trùng số hiệu. ETA có dấu ~ là ước tính theo khoảng cách đường chim bay và tốc độ mặt đất, không phải ETA chính thức của hãng hoặc Flightradar24.
+- Chỉ PC dùng nguồn vị trí chung theo từng khung 20 phút; khóa API lưu server, không đưa vào trình duyệt. Hiển thị rõ thiếu khóa API, mất kết nối hoặc chưa có tín hiệu. Không tự tạo ETA nếu thiếu dữ liệu. Dùng thông tin chính thức khi điều phối khai thác.
+- Nguồn FlyItalyADSB (CC BY-SA 4.0) cần cấu hình Edge Function Secret `FLYITALYADSB_API_KEY` hoặc Vault `cxr_flyitalyadsb_free`. Không cần nâng gói trả phí.
+
 ## V1.3 – E-REPORT PC / mobile, ngày khai thác đồng nhất
 
 - Một ngày khai thác hiển thị trong E-REPORT, đồng bộ với MANAGER, lấy đúng ngày đang chọn khi mở module; giữ bản nháp trên máy theo từng ngày. Hôm nay/ngày mai theo giờ Việt Nam.

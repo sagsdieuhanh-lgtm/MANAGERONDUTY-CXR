@@ -1,5 +1,5 @@
 import {strict as assert} from 'node:assert';
-import {estimate,callsign} from '../supabase/functions/cxr-eta/estimate.mjs';
+import {estimate,callsign,callsignBatches,eligible} from '../supabase/functions/cxr-eta/estimate.mjs';
 import release from '../manager-release.js';
 const now=Date.parse('2026-12-19T00:05:00+07:00');
 const leg={id:1,service_date:'2026-12-18',arrival:'##JG030',arrival_route:'HKG-CXR',sta_min:1455,aircraft_reg:'B-1234'};
@@ -13,6 +13,20 @@ for(const fields of [{alt_baro:'ground'},{r:'B1235'},{flight:'JDL300'},{lat:11},
 assert.equal(estimate(leg,[ping,ping],now),null);
 assert.equal(estimate({...leg,arrival_route:'CXR-HKG'},[ping],now),null);
 assert.equal(estimate(leg,[ping],now+86400000),null);
+// AK204 / AXM204: aircraft over eastern Malaysia, ~957 km out; not a live observation.
+const akNow=Date.parse('2026-12-19T09:49:00+07:00');
+const ak={id:'roster-ak204',service_date:'2026-12-19',arrival:'AK204',arrival_route:'KUL-CXR',sta_min:690,aircraft_reg:''};
+const airborne={flight:'AXM204',r:'9M-AHR',lat:5.7,lon:103.1,track:45,gs:390,alt_baro:31000,seen_pos:2};
+assert.equal(callsign(ak.arrival),'AXM204');
+const eta=estimate(ak,[airborne],akNow);
+assert.ok(eta && eta.eta>akNow+60*60000 && eta.eta<akNow+100*60000);
+assert.equal(estimate(ak,[{...airborne,alt_baro:'ground'}],akNow),null);
+assert.equal(estimate(ak,[{...airborne,track:225}],akNow),null);
+assert.equal(estimate({...ak,status:'CANCELLED'},[airborne],akNow),null);
+assert.equal(eligible({...ak,service_date:'2026-12-20'},akNow),false);
+assert.deepEqual(callsignBatches([ak,ak,{...ak,status:'CANCELLED'}],akNow),[['AXM204']]);
+const many=Array.from({length:51},(_,i)=>({...ak,arrival:'AK'+(300+i)}));
+assert.deepEqual(callsignBatches(many,akNow).map(a=>a.length),[50,1]);
 const sha='a'.repeat(40);
 const info={version:'V1.0',commit:sha,fdsVersion:'2.0.14',fdsZip:'SAGS-FDS-UPLOAD-V2.0.14.zip',fdsSha256:'b'.repeat(64),runId:'1',runNumber:'1',builtAt:new Date().toISOString()};
 assert.equal(release.compare('V5.98',sha,info),'update');

@@ -219,7 +219,7 @@ class CxrTraffic extends HTMLElement{
     clearTimeout(this.retry);
     this.retry=setTimeout(()=>{this.retryAt=0;if(this.isConnected&&!document.hidden)this.refresh()},15000);
    }
-  }catch{this.feed=null}
+  }catch{this.feed={state:'offline'}}
   if(this.isConnected&&this.scheduleClient()===client)this.showEta();
  }
  showEta(){
@@ -229,7 +229,7 @@ class CxrTraffic extends HTMLElement{
   applyEstimates(groups,this.day,feed);
   const n=groups[0].filter(x=>x.tracked!=null).length;
   this.find('#eta').textContent=!current&&!n?'Theo ngày khai thác':feed?.state==='ok'&&feed.until>Date.now()?
-    ('ADS-B '+clocks[0].format(new Date(feed.checked))+' · '+(n?n+' ETA ước tính':'Chưa khớp chuyến')):this.roster?'Giờ theo ROSTER':'ETA theo lịch MANAGER';
+    ('ADS-B '+clocks[0].format(new Date(feed.checked))+' · '+(n?n+' ETA ước tính':'Chưa nhận được tín hiệu phù hợp')):feed?.state==='inactive'?'ADS-B chưa cấu hình khóa API · Giữ giờ lịch':feed?.state==='offline'?'ADS-B mất kết nối · Giữ giờ lịch':feed?.state==='waiting'?'Đang chờ dữ liệu ADS-B dùng chung':this.roster?'Giờ theo ROSTER':'ETA theo lịch MANAGER';
   const signature=JSON.stringify(groups);
   if(signature!==this.signature){
    this.groups=groups;this.paint(groups.some(a=>a.length)?'':'Chưa có lịch bay cho ngày này');this.signature=signature;
