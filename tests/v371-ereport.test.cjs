@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5994/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5995/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -153,9 +153,10 @@ assert.match(js,/function decodeSignature\(src\)/);assert.match(js,/decodedSigna
 {
  const v=js.indexOf(' function handNormalize('),end=js.indexOf(' async function handImport(',v);
  assert.ok(v>0&&end>v);
- const normalize=vm.runInNewContext(js.slice(v,end)+';handNormalize',{HANDOVER_SCHEMA:'sags-ereport-handover-v1',BACKUP_SCHEMA:"sags-ereport-local-backup-v1",handUuid:x=>typeof x==='string'&&x.length===36,validDay:x=>x==='2026-12-14',FORMS:forms,validateLocalBackup:(d,u)=>{assert.equal(d.owner_uid,u);return d.records.map(([k,x])=>[JSON.stringify(k),x])}});
+ const normalize=vm.runInNewContext(js.slice(js.indexOf(' function permittedForm('),js.indexOf(' async function clearCbtt('))+js.slice(v,end)+';handNormalize',{ctx:()=>({userId:'B'}),formAllowed:()=>true,standalone:false,HANDOVER_SCHEMA:'sags-ereport-handover-v1',BACKUP_SCHEMA:"sags-ereport-local-backup-v1",handUuid:x=>typeof x==='string'&&x.length===36,validDay:x=>x==='2026-12-14',FORMS:forms,validateLocalBackup:(d,u)=>{assert.equal(d.owner_uid,u);return d.records.map(([k,x])=>[JSON.stringify(k),x])}});
  const id='00000000-0000-4000-8000-000000000001',day='2026-12-14',flight='F1',doc='00000000-0000-4000-8000-000000000002',form='fsags421',sender='A',receiver='B',row={document_id:doc,created_by:sender,revision:1,payload:{fields:{f421_route1:'HAN'}}};
  const packet={schema:'sags-ereport-handover-v1',id,owner_uid:sender,day,flight,form,document_id:doc,snapshot:{id:flight,service_date:day},records:[[['docs',sender,day,flight,form],[row]]]};
+ for(const form of ['fsags54','fsags94'])assert.throws(()=>normalize({...packet,form},sender,receiver,id),/CBTT/);
  const result=normalize(packet,sender,receiver,id);
  assert.equal(JSON.parse(result[0][0])[1],receiver);assert.equal(result[0][1][0].created_by,receiver);assert.equal(result[0][1][0].handover_original_created_by,sender);assert.equal(row.created_by,sender);
  assert.throws(()=>normalize({...packet,owner_uid:'C'},sender,receiver,id));assert.throws(()=>normalize({...packet,records:[[['docs',sender,day,'OTHER',form],[row]]]},sender,receiver,id));
