@@ -49,7 +49,7 @@ assert.ok(js.includes('stateDay!==date()'));
 
 assert.ok(index.includes('id="managerCompat" hidden inert aria-hidden="true"'));assert.ok(!index.includes('id="v220Hub"')&&!index.includes('src="./v220-friendly-ui.js'));assert.ok(index.lastIndexOf('function startManager()')>index.lastIndexOf('src="./v300-workspace.js'));assert.ok(!index.includes("document.querySelectorAll('[id^=\"tab-\"]').forEach"));assert.ok(js.includes("$('managerCompat')?.querySelector"));
 
-assert.ok(js.includes("const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','data-storage','read-sign','admin']"));
+assert.ok(js.includes("const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','work-roster','data-storage','read-sign','admin']"));
 assert.ok(js.includes("return ['home-dashboard',...MAIN_NAV.filter(canOpen)].map(k=>button(main[k])).join"));
 assert.ok(js.includes('function renderReportNav()')&&js.includes('2. Nhập liệu phòng')&&js.includes('getUnitPlan(k)?.status')&&js.includes('v409-unit-menu'));
 assert.ok(js.includes('BTGD_ROUTES.includes(view)')&&css.includes('.v370-report-nav[hidden]'));
