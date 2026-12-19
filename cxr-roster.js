@@ -123,24 +123,6 @@ async function admin(node,db){
  let rows=[],busy=false;
  const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/đ/g,'d');
 
- function leaveTable(g){
-   const fmt=v=>v==null?'—':v;
-   const cell=v=>'<td class="'+(v<0?'bad':'')+'">'+fmt(v)+'</td>';
-   const detail=p=>'<details class="leave-detail"><summary>Chi tiết đối chiếu tháng · '+(p.leave.f.discrepancy||p.leave.fc.discrepancy?'Cần kiểm tra':'Xem')+'</summary><table><thead><tr><th>Tháng</th><th>Loại</th><th>HC</th><th>Lịch đến nay</th><th>Dự kiến</th><th>Ngày nghỉ / kế hoạch</th><th>Đối chiếu</th></tr></thead><tbody>'+[p.leave.f,p.leave.fc].flatMap(b=>b.months.filter(m=>m.month<=now.slice(0,7)||m.actual||m.plan||m.official).map(m=>'<tr><td>'+m.month+'</td><td>'+b.code+'</td>'+cell(m.official)+cell(m.actual)+cell(m.plan)+'<td>'+esc([...m.dates,...m.planned.map(d=>d+' (KH)')].map(d=>d.slice(0,10).split('-').reverse().join('/')+(d.endsWith('(KH)')?' (KH)':'')).join(', ')||'—')+'</td><td>'+(!m.complete?'Thiếu lịch':m.official==null?'Chưa có HC':m.official===m.actual?'✓ Khớp':'Lệch '+(m.actual-m.official))+'</td></tr>')).join('')+'</tbody></table></details>';
-   return '<article class="'+(g.cb?'cb':'')+'"><section><b>'+ (g.cb?'Cán bộ':'Nhân viên')+' · '+year+'</b><span>HC '+(data.leaveSources?.[year]?.imported?new Date(data.leaveSources[year].imported).toLocaleDateString('vi-VN'):'chưa cập nhật')+'</span></section><div class="scroll"><table><thead><tr><th rowspan="2">Mã NV</th><th colspan="5">F · PHÉP NĂM</th><th colspan="5">FC · PHÉP CŨ</th><th rowspan="2">Đối chiếu</th></tr><tr>'+Array.from({length:2},()=>['Quỹ','HC','Lịch','KH','Còn'].map(x=>'<th>'+x+'</th>').join('')).join('')+'</tr></thead><tbody>'+g.items.filter(p=>p.name.includes(q)).map(p=>'<tr><td>'+esc(p.name)+'</td>'+[p.leave.f,p.leave.fc].map(x=>[x.quota,x.admin,x.used,x.planned,x.remaining].map(cell).join('')).join('')+'<td>'+(p.leave.carryProvisional?'FC tạm tính · ':'')+(!p.leave.source?'Thiếu HC · ':'')+detail(p)+'</td></tr>').join('')+'</tbody></table></div><section><small style="color:inherit">HC: hành chính; Lịch: mã F/FC đến hôm nay, chưa xác nhận chấm công; KH: lịch tương lai; Còn: tạm tính theo số lớn hơn giữa HC và lịch từng tháng (không cộng trùng). —: chưa xác định.</small></section></article>';
- }
- async function importLeave(file){
-  run(async()=>{
-   if(!file){const res=await db.functions.invoke('cxr-roster-drive',{body:{source:'leave'}});if(res.error||!res.data?.arrayBuffer)throw Error('Drive chưa cấp quyền đọc file phép. Dùng Nhập Excel phép hoặc cấp quyền cho tài khoản dịch vụ.');file=res.data}
-   if(!root.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('Không tải được SheetJS'));document.head.append(s)});
-   const sheet=root.XLSX.read(await file.arrayBuffer(),{type:'array'}).Sheets['PHÉP '+year];if(!sheet)throw Error('Thiếu trang PHÉP '+year);
-   const codes=data.groups.filter(Boolean).flatMap(g=>g.rows.map(r=>r[0]));
-   const parsed=parseLeave(root.XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true}),year,codes);
-   if(!parsed.matched.length)throw Error('Không có mã khớp');
-   if(!confirm('Đối chiếu '+parsed.matched.length+'/'+codes.length+' nhân sự:\n'+parsed.matched.join('\n')+'\nChưa ghép: '+(parsed.missing.join(', ')||'Không')+'\nCập nhật phép hành chính '+year+'?'))return;
-   return rpc(db,'leave-import',{rev:data.rev,year,people:parsed.entries});
-  });
- }
 
  function draw(){
   const query=fold(search.value.trim());
@@ -213,6 +195,25 @@ function mount(host,db){
   <tfoot><tr><td>Tổng S/C</td>${week.map(d=>'<td>'+['S','C'].map(c=>g.items.filter(p=>shift(p,d,c)).length).join('/')+'</td>').join('')}<td colspan="${9+extra.length}">Toàn nhóm</td></tr></tfoot></table></div></article>`;
  }
 
+
+ function leaveTable(g){
+   const fmt=v=>v==null?'—':v;
+   const cell=v=>'<td class="'+(v<0?'bad':'')+'">'+fmt(v)+'</td>';
+   const detail=p=>'<details class="leave-detail"><summary>Chi tiết đối chiếu tháng · '+(p.leave.f.discrepancy||p.leave.fc.discrepancy?'Cần kiểm tra':'Xem')+'</summary><table><thead><tr><th>Tháng</th><th>Loại</th><th>HC</th><th>Lịch đến nay</th><th>Dự kiến</th><th>Ngày nghỉ / kế hoạch</th><th>Đối chiếu</th></tr></thead><tbody>'+[p.leave.f,p.leave.fc].flatMap(b=>b.months.filter(m=>m.month<=now.slice(0,7)||m.actual||m.plan||m.official).map(m=>'<tr><td>'+m.month+'</td><td>'+b.code+'</td>'+cell(m.official)+cell(m.actual)+cell(m.plan)+'<td>'+esc([...m.dates,...m.planned.map(d=>d+' (KH)')].map(d=>d.slice(0,10).split('-').reverse().join('/')+(d.endsWith('(KH)')?' (KH)':'')).join(', ')||'—')+'</td><td>'+(!m.complete?'Thiếu lịch':m.official==null?'Chưa có HC':m.official===m.actual?'✓ Khớp':'Lệch '+(m.actual-m.official))+'</td></tr>')).join('')+'</tbody></table></details>';
+   return '<article class="'+(g.cb?'cb':'')+'"><section><b>'+ (g.cb?'Cán bộ':'Nhân viên')+' · '+year+'</b><span>HC '+(data.leaveSources?.[year]?.imported?new Date(data.leaveSources[year].imported).toLocaleDateString('vi-VN'):'chưa cập nhật')+'</span></section><div class="scroll"><table><thead><tr><th rowspan="2">Mã NV</th><th colspan="5">F · PHÉP NĂM</th><th colspan="5">FC · PHÉP CŨ</th><th rowspan="2">Đối chiếu</th></tr><tr>'+Array.from({length:2},()=>['Quỹ','HC','Lịch','KH','Còn'].map(x=>'<th>'+x+'</th>').join('')).join('')+'</tr></thead><tbody>'+g.items.filter(p=>p.name.includes(q)).map(p=>'<tr><td>'+esc(p.name)+'</td>'+[p.leave.f,p.leave.fc].map(x=>[x.quota,x.admin,x.used,x.planned,x.remaining].map(cell).join('')).join('')+'<td>'+(p.leave.carryProvisional?'FC tạm tính · ':'')+(!p.leave.source?'Thiếu HC · ':'')+detail(p)+'</td></tr>').join('')+'</tbody></table></div><section><small style="color:inherit">HC: hành chính; Lịch: mã F/FC đến hôm nay, chưa xác nhận chấm công; KH: lịch tương lai; Còn: tạm tính theo số lớn hơn giữa HC và lịch từng tháng (không cộng trùng). —: chưa xác định.</small></section></article>';
+ }
+ async function importLeave(file){
+  run(async()=>{
+   if(!file){const res=await db.functions.invoke('cxr-roster-drive',{body:{source:'leave'}});if(res.error||!res.data?.arrayBuffer)throw Error('Drive chưa cấp quyền đọc file phép. Dùng Nhập Excel phép hoặc cấp quyền cho tài khoản dịch vụ.');file=res.data}
+   if(!root.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('Không tải được SheetJS'));document.head.append(s)});
+   const sheet=root.XLSX.read(await file.arrayBuffer(),{type:'array'}).Sheets['PHÉP '+year];if(!sheet)throw Error('Thiếu trang PHÉP '+year);
+   const codes=data.groups.filter(Boolean).flatMap(g=>g.rows.map(r=>r[0]));
+   const parsed=parseLeave(root.XLSX.utils.sheet_to_json(sheet,{header:1,defval:'',raw:true}),year,codes);
+   if(!parsed.matched.length)throw Error('Không có mã khớp');
+   if(!confirm('Đối chiếu '+parsed.matched.length+'/'+codes.length+' nhân sự:\n'+parsed.matched.join('\n')+'\nChưa ghép: '+(parsed.missing.join(', ')||'Không')+'\nCập nhật phép hành chính '+year+'?'))return;
+   return rpc(db,'leave-import',{rev:data.rev,year,people:parsed.entries});
+  });
+ }
 
  function draw(){
   if(!data)return;
