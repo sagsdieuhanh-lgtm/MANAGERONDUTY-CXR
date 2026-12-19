@@ -733,7 +733,7 @@
  async function refresh(){
    if(!mounted||!user()||!canOpen(view))return false;
    if(view==='home-dashboard'||view==='no-access'){render();return true;}
-   if(view==='ereport'){render();return root.SagsEreportV371?.refresh?.()??false;}
+   if(view==='ereport'){return root.SagsEreportV371?.refresh?.()??false;}
    if(view==='data-storage'){status('Kho lưu trữ dùng ngày trong file JSON, không cần đồng bộ lịch bay.');return true;}
    if(view==='admin'){if(typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return false;return root.RnsRadarAdmin?.loadShared?.()??false;}
    if(view==='read-sign'){if(typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return false;$('managerRnsNative')?.remove();render();return true;}
@@ -1248,10 +1248,10 @@
    if(view==='read-sign'&&k!==view&&typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return status('Đang xử lý dữ liệu. Chưa chuyển màn hình.',true);
    if(saving)return status('Đang lưu dữ liệu phòng. Chưa chuyển màn hình.',true);
    const f=$('v368QuickFrame');if(view==='quick-shift-report'&&k!==view&&f?.contentWindow?.SagsQuickShiftCloud?.busy())return status('Đang lưu báo cáo ca trực. Chưa chuyển màn hình.',true);
-   const previous=view;view=k;try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}
+   const previous=view,erpEntryDay=date();view=k;try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}
    closeMobileMenu(false);
    if(k==='read-sign'||k==='quick-shift-report'||k==='data-storage'){if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}else if(['#quick-shift-report','#read-sign','#data-storage'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
-   render();if(k==='ereport'&&previous!==k)root.SagsEreportV371?.enter?.();
+   render();if(k==='ereport'&&previous!==k)root.SagsEreportV371?.enter?.(erpEntryDay);
    if(BTGD_ROUTES.includes(k)&&(!state||stateDay!==date()))void refresh();
    if(previous!==k)root.scrollTo?.({top:0,behavior:'instant'});
  }
@@ -1260,6 +1260,7 @@
  root.SagsWorkspaceV300.mountRnsOnly=mountRnsOnly;
  root.SagsWorkspaceV300.quickContext=quickContext;
  root.SagsWorkspaceV300.hasReport=hasReport;
+ root.SagsWorkspaceV300.setEreportDay=d=>{const node=$('day');if(view!=='ereport'||!node||!/^\d{4}-\d{2}-\d{2}$/.test(d)||node.value===d)return;node.value=d;managerRememberDate()};
  function managerAccountFullName(u){const member=typeof managerMemberIdentity!=='undefined'?managerMemberIdentity:null;const meta=u?.user_metadata||{};const aliases=[meta.employee_code,meta.username,String(u?.email||'').split('@')[0]].filter(Boolean).map(x=>String(x).trim().toLocaleUpperCase('vi-VN'));const valid=value=>{const n=String(value??'').normalize('NFC').trim().replace(/\s+/g,' ');return /^[\p{L}\p{M}]+(?:[-’'][\p{L}\p{M}]+)*(?: +[\p{L}\p{M}]+(?:[-’'][\p{L}\p{M}]+)*)+$/u.test(n)&&!aliases.includes(n.toLocaleUpperCase('vi-VN'))?n.slice(0,160):''};return valid(member?.userId===u?.id?member.fullName:'')||[meta.full_name,meta.fullname,meta.fullName,meta.display_name].map(valid).find(Boolean)||''}
  root.SagsWorkspaceV300.ereportContext=()=>(canOpen('ereport')||canOpen('data-storage'))&&db()?{db:db(),userId:user().id,accountCode:String(user().user_metadata?.employee_code||user().user_metadata?.username||String(user().email||'').split('@')[0]||''),accountFullName:managerAccountFullName(user()),personalProfile:{fullName:user().user_metadata?.signatureTemplateFullName||managerAccountFullName(user()),signature:user().user_metadata?.signatureTemplateData||user().user_metadata?.signature||user().user_metadata?.signature_data||user().user_metadata?.signatureDataUrl||''},role:role(),canEreport:canOpen('ereport'),canStorage:canOpen('data-storage'),selectedDay:date(),loadedFlights:stateDay===date()&&Array.isArray(state?.flights)?state.flights:null,beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;
  root.SagsWorkspaceV300.radioClient=frame=>{const f=$('managerRadioFrame'),u=user();return u&&f?.contentWindow===frame&&f.dataset.owner===u.id&&canOpen('radio-custody')?db():null};
