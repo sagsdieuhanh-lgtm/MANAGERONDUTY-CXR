@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5993/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5994/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -139,7 +139,7 @@ console.log('PASS V5.0 local transactional autosave, session recovery and bounde
 
 assert.match(js,/function captureEditorView\(host\)/);assert.match(js,/top:editor\.scrollTop/);assert.match(js,/editor\.scrollTop=v\.top/);assert.match(js,/renderForms\(panel,viewState\);restoreEditorView\(host,viewState\)/);assert.match(js,/if\(pdfRequested&&check\.returnToFlights\)await returnAfterPDF/);
 
-{const a=js.indexOf(' function allowedFlightSource('),b=js.indexOf(' function usableRoster(',a);const allow=vm.runInNewContext(js.slice(a,b)+';allowedFlightSource');assert.equal(allow({id:'old'},'roster'),false);assert.equal(allow({id:'old'},'manual'),false);assert.equal(allow({id:'old'},'roster','old'),true);assert.equal(allow({id:'R',roster_only:true},'roster'),true);assert.equal(allow({id:'M',manual:true},'manual'),true);const load=js.slice(js.indexOf(' async function loadFlights(){'),js.indexOf('\n',js.indexOf(' async function loadFlights(){')));assert.match(load,/from\('ops_ereport_roster'\)/);assert.doesNotMatch(load,/from\('ops_flights'\)/);console.log('PASS EREPORT ROSTER/manual only; legacy selected record remains accessible')}
+{const a=js.indexOf(' function allowedFlightSource('),b=js.indexOf(' function usableRoster(',a);const allow=vm.runInNewContext(js.slice(a,b)+';allowedFlightSource');assert.equal(allow({id:'old'},'roster'),false);assert.equal(allow({id:'old'},'manual'),false);assert.equal(allow({id:'old'},'roster','old'),true);assert.equal(allow({id:'R',roster_only:true},'roster'),true);assert.equal(allow({id:'M',manual:true},'manual'),true);const load=js.slice(js.indexOf(' async function refreshRosterCache('),js.indexOf(' // Once per idle landing/login'));assert.match(load,/from\('ops_ereport_roster'\)/);assert.doesNotMatch(load,/from\('ops_flights'\)/);console.log('PASS EREPORT ROSTER/manual only; legacy selected record remains accessible')}
 
 assert.match(js,/if\(key==='manual'\)\{createManualFlight\(\);return\}/);
 assert.doesNotMatch(js,/button\('＋ TẠO CHUYẾN THỦ CÔNG'/);
@@ -247,3 +247,8 @@ const ls=forms.find(x=>x.id==='fsags551'),q=ordered(ls);assert.deepEqual(q.slice
 assert.match(js,/if\(editable&&!desktopPaperMode\(\)\)queueMicrotask/);assert.match(js,/if\(stopped\|\|pending\|\|desktopPaperMode\(\)\)return/);assert.match(js,/finally\{if\(desktopPaperMode\(\)\)job.stop\(\)\}/);assert.match(js,/\['nil','NIL'\],\['na','N\/A'\]/);assert.match(js,/rosterWriteAllowed\(guard\(\),standalone\)&&\(!docId\|\|rosterPending\)/);
 
 const pcScrollCss=fs.readFileSync('manager-ereport.css','utf8');assert.match(pcScrollCss,/body:has\(#v300Page>\.er560-layout\)/);assert.match(pcScrollCss,/\.er560-pc-active \.er371-paper-wrap\{[\s\S]*?overflow:auto!important;[\s\S]*?contain:layout paint/);
+
+{const a=js.indexOf(' function rosterPlanSource('),b=js.indexOf(' async function rosterLibrary(',a);const {parseDailyRoster,rosterRegistration,rosterBlankPatch}=vm.runInNewContext(js.slice(a,b)+';({parseDailyRoster,rosterRegistration,rosterBlankPatch})');
+ const rows=[['Date:','13-Dec-26'],['FlightNo','ArrFlightDate','DepFlightDate','Route','Grnd_Cor','Grnd_Ld','Grnd_Ls','STA','STD','AC REG','ACType','ParkingBay'],['VJ101 102','13-Dec-26','13-Dec-26','HAN-CXR-SGN','TEST','','','0415','0445','vn-a123','A321','52']];const f=parseDailyRoster(rows,'2026-12-13').assignments[0];assert.equal(f.aircraft_reg,'VN-A123');
+ const map={fsags421:'f421_regn',fsags423:'regn',fsags551:'f551_regn',fsags54:'FSAGS54_acReg',fsags94:'clc94_acReg',tvj_gof_035:'acRegistration',bbbt:'bbbtRegn'};
+ for(const [form,key] of Object.entries(map)){assert.equal(rosterRegistration(f,form)[key],'VN-A123');assert.equal(rosterBlankPatch({},f,form,[{key}])[key],'VN-A123');assert.equal(rosterBlankPatch({[key]:'VN-A999'},f,form,[{key}])[key],undefined);assert.equal(rosterRegistration({...f,aircraft_reg:'N/A'},form)[key],undefined)}console.log('PASS V2.0 AC REG header alias, seven mapped fields and no overwrite')}

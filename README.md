@@ -1,3 +1,11 @@
+## V2.0 – ERP MY FLIGHT · MỞ MẪU TRỰC TIẾP
+
+- Hiện ROSTER trên máy trước, kiểm tra khi vào màn hình và chuẩn bị ngày mai lúc rảnh (gộp yêu cầu, cửa sổ 5 phút, không polling). Hôm nay/ngày mai/ngày khác cùng ngày khai thác Manager. ↻ làm mới, ADMIN có ĐỔ ROSTER ngay trên danh sách.
+- Mỗi thẻ chuyến có 7 nút theo trạng thái hồ sơ local; tìm trực tiếp số chuyến/đăng bạ trong tất cả ROSTER. Ưu tiên bản nháp, giờ kế hoạch; tiếp tục bản nháp gần nhất và hồ sơ hôm qua đúng ngày khai thác. Không suy diễn toàn chuyến hoàn tất.
+- AC REG / AC REG NO / A/C REG tự điền vào 7 mẫu; bổ sung ô trống bản nháp chưa ký, không ghi đè đăng bạ đã nhập hoặc hồ sơ hoàn tất, cảnh báo khác đăng bạ. Không sao chép giờ thực tế/chữ ký giữa các mẫu.
+- PDF GỘP: chọn mẫu đã có hồ sơ local của một chuyến và xuất PDF tham khảo, không FDS, không đổi trạng thái. Xuất riêng chính thức giữ kiểm tra hiện có.
+- THÊM chứa tạo thủ công, nhận dữ liệu, lưu trữ, dọn dữ liệu, quyền offline, SERI. Giữ dữ liệu local, QR, phân quyền, PDF, tự co chữ, tối ưu PC. Nhớ vị trí/zoom khi đổi mẫu trong phiên hiện tại.
+
 ## V1.9 – ERP TỰ CO CHỮ TRONG Ô BIỂU MẪU
 
 - Chung cho 7 mẫu ERP: nội dung dài tự giảm cỡ chữ để vừa ô; ô ghi chú giữ xuống dòng, nội dung ngắn trở lại cỡ chữ gốc khi đủ chỗ. Dữ liệu lưu giữ nguyên, xuất PDF dùng cùng bố cục; không thêm xử lý khi cuộn hoặc zoom, dùng được offline. Nội dung quá dài có thể rất nhỏ: nên dùng phần ghi chú/phụ lục thích hợp để dễ đọc.
