@@ -103,3 +103,26 @@
 
 /* V4.1 mobile library */
 @media screen and (max-width:767px){.manager-rns{font-size:14px;min-width:0}.manager-rns :is(.columns,.library-columns,.stack){grid-template-columns:minmax(0,1fr)!important;gap:10px!important}.manager-rns .card,.manager-rns .stat{padding:12px!important;border-radius:12px!important}.manager-rns .stats,.manager-rns .library-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:8px!important}.manager-rns .stat strong{font-size:22px}.manager-rns .library-filters{grid-template-columns:minmax(0,1fr)!important;gap:8px!important}.manager-rns .library-document{grid-template-columns:40px minmax(0,1fr)!important;gap:8px!important}.manager-rns .library-actions{grid-column:2;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;justify-content:stretch}.manager-rns .library-actions .btn,.manager-rns .btn{min-height:44px!important;min-width:0;font-size:13px!important;line-height:1.3;white-space:normal;overflow-wrap:normal;word-break:normal;padding:7px 6px!important}.manager-rns .form :is(input,select,textarea),.manager-rns .search{font-size:16px!important;min-height:44px!important}.manager-rns .library-document-info strong{word-break:normal}.manager-rns .inline{gap:6px}.manager-rns .library-counts{gap:8px}.manager-rns .card h2{font-size:17px!important}}
+
+@media screen{
+html:root[data-manager-theme] body :is(#v300Root #v300Page,.rns-only-main,main) .manager-rns{
+ --rns-ink:var(--m-ink);--rns-muted:var(--m-muted);--rns-line:var(--m-line);--rns-teal:var(--m-active-ink);
+ color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important;overflow-wrap:anywhere;
+ & :is(.card,.stat,.library-document,.item,.details,.library-admin,.tablebox,.table td,.empty,.doc,.review,.stafflist){background:var(--m-surface)!important}
+ & :is(.library-document.selected,.badge,.notice,.library-file-type,.table th,.library-counts span,.library-status){background:var(--m-soft)!important}
+ & :is(h1,h2,h3,h4,p,strong,b,em,span,div,section,label,article,small,summary,th,td,li,a,select,input,textarea,option,button,.btn){color:var(--m-ink)!important;-webkit-text-fill-color:currentColor!important;opacity:1}
+ & :is(small,.muted,.hint,.rns-description){color:var(--m-muted)!important}
+ & :is(.bad,.fail,.red){color:var(--m-danger)!important}
+ & :is(.btn,button,input,select,textarea,option){border:1px solid var(--m-line)!important;background:var(--m-soft)!important;max-width:100%;min-width:0}
+ & input::placeholder{color:var(--m-muted)!important;-webkit-text-fill-color:currentColor!important;opacity:1}
+ & :is(.btn.primary,button.on,.btn.green){background:#075765!important;color:#fff!important}
+ & :is(.btn.primary,button.on,.btn.green) *{color:#fff!important}
+ & :is(button,a,input,select,textarea):focus-visible{outline:3px solid var(--m-ink)!important;outline-offset:2px}
+ & :is(.columns,.library-document-info,.card,.library-filters label,.library-actions){min-width:0}
+ & .library-search-top{flex-wrap:wrap;gap:8px}
+}
+}
+@media screen and (max-width:1023px),screen and (pointer:coarse){
+ html body #v300Root #v300Page .manager-rns :is(.btn,button,input,select){min-height:44px!important;white-space:normal!important}
+ html body #v300Root #v300Page .manager-rns :is(input,select,textarea){font-size:16px!important}
+}
