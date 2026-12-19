@@ -1,3 +1,10 @@
+## V1.8 – THEO DÕI PHÉP F / FC
+
+- Trong Lịch làm việc, chọn THEO DÕI PHÉP; xem quỹ F năm hiện tại, FC năm trước, hành chính, lịch đến hôm nay, kế hoạch và số còn tạm tính; bấm chi tiết để xem từng tháng và ngày nghỉ. F và FC không trừ lẫn nhau. Chưa có quỹ/dữ liệu hiển thị —; không tự động hết hạn hoặc chuyển mã FC.
+- ADMIN cập nhật từ file Drive phép đã cấu hình riêng hoặc chọn Nhập Excel phép (tab PHÉP YYYY); đối chiếu mã nhân viên với họ tên theo quy tắc tên + chữ cái đầu, xác nhận trước khi lưu. Chỉ lưu số phép của danh sách lịch làm; mã không rõ để trống. HÙNG ADMIN chỉ xuất hiện ở lịch làm, không theo dõi phép theo xác nhận của chủ dự án. Nguồn hành chính ưu tiên quỹ F; nếu chưa có nguồn, dùng hạn mức trong Công & phép. FC đầu năm được cấp riêng hoặc tạm tính từ số dư năm trước.
+- Số dư tạm tính lấy số lớn hơn giữa hành chính và số mã lịch (đã qua + kế hoạch) ở từng tháng, không cộng hai nguồn. Chênh lệch/thiếu lịch được ghi rõ; lịch đến hôm nay không thay thế xác nhận chấm công. Các ngày FC năm sau được so sánh với cột chuyển năm của nguồn trước. Giữ nguyên phạm vi xem cán bộ/nhân viên và quyền chỉnh lịch; chỉ ADMIN nhập nguồn hành chính. Không ghi ngược file Drive. Nếu Drive service account thiếu quyền, dùng Excel.
+- Cần migration server/v18-roster-leave.sql và Edge Function cxr-roster-drive; ID file và dữ liệu phép lưu riêng tại Supabase, không đưa lên GitHub.
+
 ## V1.7 – ERP PC cuộn tự nhiên
 
 - Riêng ERP trên máy dùng chuột: bỏ nền gradient cố định toàn màn hình, blur, bóng đổ và chuyển động trang trí gây repaint; giữ màu sáng/tối, trạng thái nút và bố cục nghiệp vụ.
