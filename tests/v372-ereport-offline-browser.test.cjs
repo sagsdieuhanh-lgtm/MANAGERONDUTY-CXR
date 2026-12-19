@@ -44,7 +44,7 @@ const fitResults=await p.evaluate(async()=>{
   for(const f of SagsEreportFormsV371){
    const text=f.fields.find(d=>d.type==='text'&&d.w>.15)||f.fields.find(d=>d.type==='text');
    const memo=f.fields.find(d=>d.type==='textarea');
-   const samples=[[text,'NGUYỄN TRUNG KIÊN - ĐIỀU HÀNH KHAI THÁC CAM RANH'],...(memo?[[memo,'NỘI DUNG GHI CHÚ KIỂM TRA BIỂU MẪU.\n'+('KIỂM TRA VÀ XÁC NHẬN THÔNG TIN KHAI THÁC. ').repeat(4)]]:[])];
+   const samples=[[text,'NGUYỄN TRUNG KIÊN - ĐIỀU HÀNH KHAI THÁC CAM RANH'],...(memo?[[memo,'NỘI DUNG GHI CHÚ KIỂM TRA BIỂU MẪU.\n'+('KIỂM TRA VÀ XÁC NHẬN THÔNG TIN KHAI THÁC. ').repeat(80)]]:[])];
    const values=Object.fromEntries(samples.map(([d,v])=>[d.key,v]));
    const paper=SagsEreportV371.renderPaperPreview(f,values);host.append(paper);
    for(const [d,value] of samples){
