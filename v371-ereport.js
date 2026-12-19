@@ -1747,7 +1747,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
   if(!standalone)scheduleRosterWarm(c)
  }
  function renderForms(host,viewState){
- const listMode=!docId||rosterPending||rosterListOpen||!expanded;
+ const listMode=(!docId&&!handViewing())||rosterPending||rosterListOpen||!expanded;
  host.classList.add('er560-layout','er583-compact','er13-workspace','er20-workspace');host.classList.toggle('er13-selecting',listMode);host.classList.toggle('er20-landing',listMode);if(!standalone)root.SagsWorkspaceV300?.setEreportDay?.(day);
  const bar=row(host);bar.classList.add('er386-dates','er401-date-tools','er20-date-tools');
  const rosterHeading=el('div',null,'er20-date-heading');bar.append(rosterHeading);rosterHeading.append(el('strong','MY FLIGHT'));
