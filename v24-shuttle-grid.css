@@ -98,3 +98,25 @@
 
 /* V3.59: always show the reason for an additional departure. */
 .v24-table .v359-reason{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.35;font-size:12px;font-weight:600;color:#84521d;max-width:230px;margin:5px auto}.v24-table .v359-reason-missing{color:#b42318;font-weight:800}.v28-custom-reason{line-height:1.4}
+
+/* V2.3: reflow the original live controls only. Keep print and PNG independent. */
+@media screen and (max-width:600px){
+ html:root body #v300Root #v300Page #tab-shuttle-report .v24-wrap.v307-compact{
+  & :is(.v24-direction,.v24-table-scroll,.v24-table,.v24-table tbody,.v24-custom,.v307-extras,.v214-actions){
+   box-sizing:border-box!important;width:100%!important;max-width:100%!important;min-width:0!important;height:auto!important;max-height:none!important;
+  }
+  & :is(.v24-table-scroll,.v24-table,.v24-table tbody){display:block!important;overflow:visible!important;padding:0!important;border:0!important}
+  & .v24-table :is(colgroup,thead){display:none!important}
+  & .v24-table tr.v24-time-row{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;align-items:stretch;margin:0 0 10px!important;padding:8px!important;border:1px solid var(--m-line)!important;border-radius:12px!important;background:var(--m-surface)!important;box-sizing:border-box!important;height:auto!important;min-width:0!important}
+  & .v24-table tr.v24-time-row td{display:flex!important;position:static!important;min-width:0!important;width:auto!important;max-width:none!important;height:auto!important;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px;white-space:normal!important;box-sizing:border-box!important;background:var(--m-soft)!important;color:var(--m-ink)!important;border:0!important;border-radius:8px!important;padding:5px!important}
+  & .v24-table tr.v24-time-row .v24-time{grid-area:1/1;justify-content:flex-start!important;background:transparent!important}
+  & .v24-table tr.v24-time-row .v24-total{grid-area:1/2;justify-content:flex-end!important;background:transparent!important}
+  & .v24-total:before{content:"Tổng";font-weight:600;font-size:13px}
+  & td[data-dept]:before{content:attr(data-dept);font-size:13px;font-weight:700;color:var(--m-ink);width:100%;text-align:center}
+  & .v24-table td.v24-cell :is(label,input[data-v24-value]){margin:0!important;min-width:0!important;max-width:100%!important;width:100%!important;font-size:17px!important;min-height:44px!important;text-align:center!important}
+  & .v24-table td.v24-cell input:focus{outline:2px solid var(--m-active-ink)!important;outline-offset:1px}
+  & :is(.v307-extra-edit,.v24-custom[open]>div,.v214-actions){display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px!important}
+  & :is(.v307-extra-edit,.v24-custom,.v214-actions) :is(label,input:not([type=checkbox]),button){width:100%!important;min-width:0!important;box-sizing:border-box!important;white-space:normal!important}
+  & :is(input:not([type=checkbox]),button,summary){min-height:44px!important;scroll-margin-block:95px;font-size:16px!important}
+ }
+}

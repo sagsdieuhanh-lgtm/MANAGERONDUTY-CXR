@@ -232,6 +232,13 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          const menu=page.locator('.v348-mobile-menu');if(await menu.getAttribute('aria-expanded')!=='true')await menu.click();
          const link=page.locator('#v300Nav [data-v300-route="'+route+'"]');await link.click();
          await page.waitForFunction(r=>document.querySelector('.v300-main')?.dataset.v380View===r,route==='report'?'sources':route);
+         if(route==='shuttle'){
+           const grid=page.locator('#tab-shuttle-report .v24-wrap');
+           await grid.locator('input[data-v24-value]').first().waitFor({timeout:5000});
+           const fit=await grid.evaluate(g=>[...g.querySelectorAll('.v24-table-scroll,input[data-v24-value]')].filter(el=>{const r=el.getBoundingClientRect();return r.left<0||r.right>innerWidth+1||el.scrollWidth>el.clientWidth+2||el.matches('input')&&r.height<44}).map(el=>[el.className,el.clientWidth,el.scrollWidth,el.getBoundingClientRect().right]));
+           assert.deepEqual(fit,[],'Shuttle fit '+width+' '+JSON.stringify(fit));
+           const inputs=grid.locator('input[data-v24-value]');await inputs.first().fill('12');await inputs.first().press('Enter');assert.ok(await inputs.nth(1).evaluate(e=>e===document.activeElement));await inputs.first().fill('');console.log('PASS shuttle mobile input '+width);
+         }
          if(route==='report'){assert.equal(await page.locator('#v370ReportNav .v370-nav-buttons button').first().getAttribute('data-v300-route'),'sources');await page.locator('#exFile').waitFor();const styles=await page.locator('#exFile').evaluate(e=>[getComputedStyle(e,'::file-selector-button').color,getComputedStyle(e,'::file-selector-button').backgroundColor]);assert.notEqual(styles[0],styles[1],'File picker contrast');await page.locator('#v370ReportNav [data-v300-route="report"]').click();await page.waitForFunction(()=>document.querySelector('.v300-main')?.dataset.v380View==='report');}assert.equal(await page.locator('#v300Root .sags-premium-hero,#v300Root .v300-kicker').count(),0,'No promotional header in '+route); 
          if(route==='ereport'){
            await page.locator('.er20-date-heading').waitFor();await page.waitForFunction(()=>/ROSTER trên máy|Chưa có ROSTER|Không cập nhật được ROSTER/.test(document.getElementById('er371Msg')?.textContent||''));const erpMenu=page.locator('.er20-more');if(!await erpMenu.evaluate(e=>e.open))await erpMenu.locator('summary').click();await erpMenu.getByRole('button',{name:'TẠO BIỂU MẪU THỦ CÔNG',exact:true}).waitFor();await erpMenu.locator('summary').click();

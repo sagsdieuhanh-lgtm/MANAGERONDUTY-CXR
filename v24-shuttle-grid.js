@@ -134,11 +134,11 @@
      const cells=x.cells.map((v,j)=>{
        const u=V[j],edit=editable(who,u),hint=v?.rule_default?'<small class="v349-default">MĐ</small>':'';
        if(edit){
-         return '<td class="v24-cell v24-edit"><label><input aria-label="'+escape(headings[j])+' '+clock(x.departure_min)+(child?' bổ sung '+x.line_no:'')+
-           '" type="number" min="0" max="500" inputmode="numeric" placeholder="—" data-v24-value="'+u+'" value="'+(v?.quantity??'')+'"></label>'+
+         return '<td class="v24-cell v24-edit" data-dept="'+escape(headings[j])+'"><label><input aria-label="'+escape(headings[j])+' '+clock(x.departure_min)+(child?' bổ sung '+x.line_no:'')+
+           '" type="number" min="0" max="500" inputmode="numeric" enterkeyhint="next" placeholder="—" data-v24-value="'+u+'" value="'+(v?.quantity??'')+'"></label>'+
            hint+'</td>';
        }
-       return '<td class="v24-cell v24-read"><strong>'+(v?.quantity??'—')+'</strong>'+hint+'</td>';
+       return '<td class="v24-cell v24-read" data-dept="'+escape(headings[j])+'"><strong>'+(v?.quantity??'—')+'</strong>'+hint+'</td>';
      }).join('');
      return '<tr class="v24-time-row'+(child?' v24-child':'')+(custom?' v28-extra-slot':'')+'" data-v24-key="'+key+'">'+
        '<td class="v24-time"><b>'+clock(x.departure_min)+'</b>'+
@@ -166,7 +166,7 @@
    return '<section class="v24-direction" data-v24-direction="'+direction+'"><div class="v24-route-title"><div><b>'+route+'</b><small>'+what+'</small></div>'+
      '<div class="v24-route-number">'+directionRows.filter(x=>x.line_no===0).length+' giờ xe</div></div>'+
      '<p class="v222-scroll-hint">Nhập số người tại cột phòng mình, sau đó lưu một lần cho cả hai chiều xe.</p>'+
-     '<div class="v24-table-scroll" role="region" aria-label="Bảng xe '+route+'; vuốt ngang để xem đầy đủ 6 cột" tabindex="0"><table class="v24-table"><colgroup>'+
+     '<div class="v24-table-scroll" role="region" aria-label="Bảng xe '+route+' theo giờ và đơn vị" tabindex="0"><table class="v24-table"><colgroup>'+
        '<col class="v222-col-time"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-total">'+
        '</colgroup><thead><tr><th scope="col">GIỜ CHẠY</th>'+
        headings.map(t=>'<th scope="col">'+t+'</th>').join('')+'<th scope="col">TỔNG</th></tr></thead><tbody>'+body+'</tbody></table></div>'+
@@ -414,7 +414,7 @@
  function onKeydown(e){
    if(e.key==='Enter'&&e.target.matches('input[data-v24-value], input[data-v28-reason]')){
      e.preventDefault();
-     const inputs=[...e.currentTarget.querySelectorAll('input[data-v24-value], input[data-v28-reason]')];
+     const inputs=[...e.currentTarget.querySelectorAll('input[data-v24-value], input[data-v28-reason]')].filter(n=>!n.disabled&&n.getClientRects().length);
      const next=inputs[inputs.indexOf(e.target)+1];
      if(next)next.focus();else e.currentTarget.querySelector('[data-v24-save-all]')?.focus();
    }

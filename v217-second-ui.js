@@ -90,7 +90,7 @@
    if(blockers.length)return alert('Chưa đủ điều kiện lưu Lần 2:\n- '+blockers.slice(0,8).join('\n- '));
    if($('day')?.value!==parsed.meta.service_date)return alert('Ngày đang chọn khác ngày của file; vui lòng đọc lại Excel.');
    if(!confirm('Xác nhận lưu LẦN 2 cho '+parsed.meta.service_date+'? Bản Lần 1 được giữ nguyên; lịch hiện hành sẽ nhận dữ liệu mới đã đối chiếu.'))return;
-   const b=$('v217Approve'),state=$('v217State');busy=true;if(b)b.disabled=true;const endWrite=managerBeginWrite();
+   const b=$('v217Approve'),state=$('v217State');busy=true;select.disabled=true;if(b)b.disabled=true;const endWrite=managerBeginWrite();
    try{
      if(state)state.textContent='Đang lưu Lần 2…';
      const p=parsed.payload;
@@ -100,6 +100,7 @@
      });
      if(error){
        const errors={
+         HISTORICAL_FILE_NOT_CURRENT:'File này là bản cũ. Kiểm tra lại phiên bản lịch trước khi duyệt.',
          SECOND_FORECAST_NEEDS_STANDS:'Lần 2 chưa có vị trí đỗ; kiểm tra cột ParkingBay.',
          SECOND_FORECAST_NEEDS_FIRST_FORECAST:'Chưa có lịch bay Lần 1 được lưu cùng ngày.',
          INVALID_FLIGHT_ROW:'Có chuyến ghi sai giờ, số hiệu hoặc thứ tự STA/STD. Kiểm tra các chuyến đi qua ngày (+1).',
@@ -114,6 +115,7 @@
        .eq('service_date',parsed.meta.service_date).eq('revision',2).maybeSingle();
      if(saved.error||!saved.data?.payload?.flights?.length)throw Error(
        'Máy chủ chưa xác nhận đã có bản Lần 2 để xuất báo cáo. '+(saved.error?.message||'Vui lòng kiểm tra dữ liệu đã duyệt.'));
+     if(!window.managerScheduleMatches(saved.data.payload,p))throw Error('Nội dung Lần 2 đã thay đổi. Đồng bộ lại trước khi xuất.');
      managerRememberDate();
      if(state)state.textContent='ĐÃ LƯU LẦN 2 · '+String(data?.status||'IMPORTED')+
        '. Đã xác nhận bản Lần 2 trên máy chủ; có thể xuất báo cáo.';
@@ -125,21 +127,22 @@
      await window.SagsWorkspaceV300?.refresh?.();
      notice('Đã lưu và cập nhật báo cáo Lần 2 theo lịch mới; Lần 1 được giữ làm mốc đối chiếu.');
    }catch(e){if(state)state.textContent='CHƯA LƯU ĐƯỢC: '+e.message;alert('Không lưu được Lần 2: '+e.message);if(b)b.disabled=false;}
-   finally{busy=false;endWrite();}
+   finally{busy=false;select.disabled=false;endWrite();}
  }
  select.addEventListener('change',async ev=>{
+   if(ev.sagsGeneric)return;
    if(delegated){delegated=false;return;}
    ev.stopImmediatePropagation();
    const file=select.files?.[0];if(!file)return;
    if(busy)return;
    if(file.size>12*1024*1024){notice('File Excel vượt 12 MB.',true);return;}
-   busy=true;staged=null;
+   let forwarded=false;busy=true;staged=null;select.disabled=true;$('exDiff').replaceChildren();
    try{
      await library();
      const bytes=await file.arrayBuffer(),book=window.XLSX.read(bytes,{type:'array',cellDates:false});
      const both=core.detectWorkbook(book,window.XLSX);
      if(!both){
-       delegated=true;select.dispatchEvent(new Event('change',{bubbles:true}));return;
+       forwarded=true;select.disabled=false;delegated=true;select.dispatchEvent(new Event('change',{bubbles:true}));return;
      }
      const parsed=core.parseTables(both.ARRIVAL,both.DEPARTURE);
      const now=$('day');if(now)now.value=parsed.meta.service_date;
@@ -149,6 +152,6 @@
      staged={parsed,hash,filename:file.name,baseline:q.data||null};
      render(parsed,q.data,file.name);
    }catch(e){notice('Không phân tích được file Lần 2: '+e.message,true);}
-   finally{busy=false}
+   finally{busy=false;if(!forwarded){select.disabled=false;select.value=''}}
  },true);
 })();

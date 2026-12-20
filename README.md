@@ -1,3 +1,8 @@
+## V2.3 – Lịch cập nhật và xe giao ca
+Trên iPhone/iPad, chạm ô giờ 42.1 hoặc 42.3 để nhập 4 số bằng bàn phím trong biểu mẫu. Chạm đồng hồ để lấy giờ hiện tại. Tiếp chuyển sang ô kế.
+Chọn lại file LB cùng ngày kể cả khi trùng tên. Bản mới cập nhật Lần 1, giữ lịch sử nhập. Nếu đã duyệt Lần 2, xác nhận riêng để sửa mốc so sánh Lần 1. Để cập nhật lịch có bãi đang sử dụng, nhập ARRIVAL + DEPARTURE và duyệt lại Lần 2. File cũ trong lịch sử không tự ghi đè.
+Trên điện thoại, mỗi giờ xe có bốn ô đơn vị và tổng. Nhấn Tiếp để di chuyển giữa các ô được phép nhập. Lưu một lần cho cả hai chiều.
+
 ## V2.2 – Roster và giao diện
 Thẻ chuyến hiển thị ETA có trong dữ liệu chuyến hoặc roster. Đổ lại roster để ẩn chuyến có giờ ChockOn hoặc ChockOff. Tìm số hiệu hoặc bấm Xem chuyến đã chèn / rút chèn để mở lại. Không điền các giờ chèn vào biểu mẫu.
 

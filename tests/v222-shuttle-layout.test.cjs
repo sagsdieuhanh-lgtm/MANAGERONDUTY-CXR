@@ -16,7 +16,7 @@ assert.equal((html.match(/<th scope="col"/g)||[]).length,6,'exactly six headers'
 const rows=[...html.matchAll(/<tr class="v24-time-row[^>]*>[\s\S]*?<\/tr>/g)];
 assert.equal(rows.length,3,'three fixed departures on NHA_CXR including 19:30');
 for(const row of rows)assert.equal((row[0].match(/<td\b/g)||[]).length,6,'each run must have six cells');
-assert.ok(html.includes('<td class="v24-cell v24-edit">'),'editable cell remains in correct column');
+assert.ok(html.includes('<td class="v24-cell v24-edit" data-dept="PVHK">'),'editable cell remains in correct column');
 assert.ok(!html.includes('GỢI Ý XE'),'No coach proposals inside entry table');
 assert.ok(html.includes('74</b>'),'Actual headcount remains visible');
 assert.ok(html.includes('v222-scroll-hint'),'mobile horizontal-scroll instruction');
