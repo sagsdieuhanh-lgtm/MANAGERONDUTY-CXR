@@ -23,3 +23,15 @@ const parsed=parseLeave([header,[1,123,'Nguyễn Trung Kiên','','','',16,...Arr
 assert.deepEqual(Object.keys(parsed.entries),['KIENNT']);assert.deepEqual(parsed.missing,['HÙNG ADMIN']);assert.equal(parsed.entries.KIENNT.months.length,18);
 assert.throws(()=>parseLeave([header,[1,123,'Nguyễn Trung Kiên','','','',16,'bad']],'2026',['KIENNT']),/Sai số phép/);
 console.log('PASS F/FC separate balances, monthly overlap, carry and roster-only import');
+
+{
+ const {compareMonth,effective}=require('../cxr-roster.js');
+ const a=[['BẢNG CÔNG THỰC TẾ THÁNG 07'],['','HỌ VÀ TÊN',...Array.from({length:31},(_,i)=>i+1)],[1,'An Bình','FC',...Array(30).fill('X8')]];
+ const staff=[{name:'BINHA',map:{'2026-07-01':'F'}},{name:'HÙNG ADMIN'}];
+ const {people,diff}=compareMonth(a,'2026-07',staff);
+ assert.deepEqual(Object.keys(people),['BINHA']);assert.match(diff[0],/F → FC/);
+ assert.throws(()=>compareMonth(a,'2026-08',staff));
+ const p=effective({dates:['2026-07-01']},['BINHA',['F']],{'2026-07':people})('2026','2026-07',[14,2],'2026-12-01');
+ assert.deepEqual([p.work,p.fc,p.left,p.old],[30,1,14,1]);
+ a[2][2]='';assert.equal(compareMonth(a,'2026-07',staff).missing.length,1);
+}

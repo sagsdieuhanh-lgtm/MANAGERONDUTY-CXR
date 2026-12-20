@@ -58,7 +58,7 @@ const e=window.SagsOfficeExportV29;
  ]) .arrayBuffer()).toString('latin1');
  assert.ok(landscape.includes('/MediaBox [0 0 842 595]'),'Shuttle image PDFs still use landscape paper');
  const index=fs.readFileSync('index.html','utf8');
- assert.ok(/APP_VERSION='V2\.3'/.test(index));
+ assert.ok(/APP_VERSION='V2\.4'/.test(index));
  assert.ok(index.includes('office-export-v29.js?v='));
  assert.ok(index.includes('v300-workspace.js?v='));
  console.log('PASS V3.13: A4 portrait, compact text, full-content multiline table pagination, repeated headers, landscape shuttle retained');

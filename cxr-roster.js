@@ -58,11 +58,11 @@ function leaveStats(group,row,year,grant,sources,now){
  const bucket=(code,quota,official)=>{const months=byYear(y,code).map((m,i)=>({...m,official:official?.[i]??null}));
   const used=sum(months.map(m=>m.actual)),planned=sum(months.map(m=>m.plan)),admin=official?sum(official):null;
   // Monthly source and roster may overlap; never add them. Conservative provisional balance, flag every mismatch or missing calendar.
-  const reserved=sum(months.map(m=>Math.max(m.official??0,m.actual+m.plan)));
+  const reserved=sum(months.map(m=>group.closed?.[m.month]?.[name]?m.actual:Math.max(m.official??0,m.actual+m.plan)));
   const discrepancy=months.some(m=>m.official!=null&&(m.official!==m.actual||!m.complete)&&m.month<=now.slice(0,7));
   return {code,quota,used,planned,admin,remaining:quota==null?null:quota-reserved,months,discrepancy};
  };
- const prevConsumed=prev?sum(byYear(prior,'F').map((m,i)=>Math.max(prev.months[i]??0,m.actual+m.plan))):null;
+ const prevConsumed=prev?sum(byYear(prior,'F').map((m,i)=>group.closed?.[m.month]?.[name]?m.actual:Math.max(prev.months[i]??0,m.actual+m.plan))):null;
  const f=bucket('F',src?.quota??grant?.[0]??null,src?.months.slice(0,12));
  const fc=bucket('FC',grant?.[1]??(prev?Math.max(0,prev.quota-prevConsumed):null),prev?[...prev.months.slice(12,18),...Array(6).fill(0)]:null);
  return {f,fc,carryProvisional:!grant&&!!prev,source:!!src,overdue:now>y+'-06-30'&&fc.remaining>0};
@@ -95,19 +95,53 @@ function stats(group,row,year,month,grant,now,sources){
   }else if(last&&code==='NT'&&add(last,1)===d)last=d;
   else last='';
   if(!inPeriod||!code)continue;
-  const on=/^(S|C|SC|GÃY|CT|ĐT|HO|TC|HỌP|HỌC|VP|AUDIT|GB)(\/|$)/.test(code);
+  const on=/^(X|S|C|SC|GÃY|CT|ĐT|HO|TC|HỌP|HỌC|VP|AUDIT|GB)(\/|$)/.test(code);
   if(on){work++;if(group.days?.includes(d))workedHoliday++}
   else if(code==='NT')nt++;
   else if(code==='LE')le++;
   else if(code==='NB')nb++;
   else if(code==='ỐM')sick++;
   else if(code==='F')f++;else if(code==='FC')fc++;
-  else if(!['FĐB','–'].includes(code))issues.push(md(d)+' '+code);
+  else if(!['FĐB','–','KHÁC'].includes(code))issues.push(md(d)+' '+code);
  }
  const base=leave.f.quota,left=leave.f.remaining,ratio=base>0?100*count/base:null,expired=leave.overdue?leave.fc.remaining:0;
  return {name,map,work,nt,le,nb,sick,f,fc,count,times,expired,base,left,ratio,workedHoliday,issues,old:leave.fc.remaining,leave};
 }
-if(typeof module!=='undefined'){module.exports={parse,stats,normalize,leaveStats,parseLeave};return}
+
+function compareMonth(a,month,staff){
+ const fold=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/Đ/g,'D').trim();
+ const title=fold(a[0]?.[0]), n=new Date(Date.UTC(+month.slice(0,4),+month.slice(5),0)).getUTCDate();
+ if(!title.includes('CONG THUC TE')||+title.match(/THANG\s*(\d+)/)?.[1]!==+month.slice(5)||(title.match(/\b20\d\d\b/)||[month.slice(0,4)])[0]!==month.slice(0,4)||!fold(a[1]?.[1]).includes('HO VA TEN')||Array.from({length:n},(_,i)=>+a[1][i+2]!==i+1).some(Boolean))throw Error('Kiểm tra tháng và tiêu đề bảng công ĐH-HDCX.');
+ const key=v=>fold(v).replace(/\d+$/,'');
+ const rows=a.slice(2).filter(r=>r[1]&&+r[0]>0).map(r=>{
+  const parts=fold(r[1]).split(/\s+/);
+  return {id:parts.pop()+parts.map(v=>v[0]).join(''),name:r[1],codes:Array.from({length:n},(_,i)=>String(r[i+2]??'').trim().toUpperCase())};
+ });
+ const people={},missing=[],diff=[],matched=[];
+ for(const p of staff.filter(p=>tracksLeave(p.name))){
+  const found=rows.filter(r=>r.id===key(p.name));
+  const row=found[0];
+  if(found.length!==1||staff.filter(t=>key(t.name)===key(p.name)).length!==1||row.codes.some(v=>!v||!/^(X|X8|F|FC|NT|R2|NM|O|OM|ỐM|TS|ĐT|CT|LE|HO|NB)$/.test(v))){
+   missing.push(p.name);continue;
+  }
+  matched.push(p.name+' = '+row.name);
+  people[p.name]=row.codes.map((v,i)=>{
+   const day=month+'-'+String(i+1).padStart(2,'0'),old=p.map[day];
+   const work=/^X8?$/.test(v);
+   if(!(work&&/^[SC](\/COOR)?$/.test(old))&&normalize(v)!==old)diff.push(p.name+' · '+md(day)+' · '+(old||'—')+' → '+v);
+   return work||['CT','ĐT','HO'].includes(v)?'X':['NT','F','FC'].includes(v)?v:'KHÁC';
+  });
+ }
+ return {people,missing,diff,matched};
+}
+function effective(g,r,closed){
+ const map=Object.fromEntries(g.dates.map((d,i)=>[d,r[1][i]]));
+ for(const [month,people] of Object.entries(closed||{}))people[r[0]]?.forEach((code,i)=>{map[month+'-'+String(i+1).padStart(2,'0')]=code});
+ const dates=Object.keys(map).sort();
+ return (...args)=>({...stats({...g,dates,closed},[r[0],dates.map(d=>map[d])],...args),actualMap:map,map:Object.fromEntries(g.dates.map((d,i)=>[d,r[1][i]]))});
+}
+
+if(typeof module!=='undefined'){module.exports={compareMonth,effective,parse,stats,normalize,leaveStats,parseLeave};return}
 
 const rpc=async(db,op,payload={})=>{
  const {data,error}=await db.rpc('cxr_roster_api',{op,payload});
@@ -169,8 +203,12 @@ function daysFor(data,y){
 function mount(host,db){
  const el=host.attachShadow({mode:'open'}),now=today();
  let date=now,q='',sort=0,monthly=false,data,groups,year,days,editing=false,busy=false,view='schedule';
- el.innerHTML=`<style>${style}</style><main><header><div><small>SAGS CXR　/　ĐIỀU HÀNH</small><h2>Lịch làm việc</h2></div><small id="stamp"></small></header>
- <div class="tabs"><button id="schedule" class="active">LỊCH LÀM</button><button id="leave">THEO DÕI PHÉP</button><button id="refresh">↻ Làm mới</button></div><nav><button id="prev" aria-label="Tuần trước">❮</button><input type="date" id="date" aria-label="Ngày trong tuần"><button id="next" aria-label="Tuần sau">❯</button><button id="today">Tuần này</button><input type="search" id="search" placeholder="Tìm nhân viên"><button id="period"></button></nav>
+ el.innerHTML=`<style>${style}
+[hidden]{display:none!important}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin-top:12px}
+.person{text-align:left;padding:14px;border-radius:14px}.person small{float:right;color:inherit}.person>span{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;margin-top:14px}.person b{display:block;font-size:19px;margin-top:4px}
+#review article{padding:14px}#review article div{max-height:28vh;overflow:auto}#manage #actual,#review button{background:#125666;color:white;min-height:44px}#review #discard{background:#44556b}
+</style><main><header><div><small>SAGS CXR　/　ĐIỀU HÀNH</small><h2>Lịch làm việc</h2></div><small id="stamp"></small></header>
+ <div class="tabs"><button id="schedule" class="active">LỊCH LÀM</button><button id="leave">CÔNG & PHÉP</button><button id="refresh">↻ Làm mới</button></div><nav><button id="prev" aria-label="Tuần trước">❮</button><input type="month" id="month" aria-label="Tháng công" hidden><input type="date" id="date" aria-label="Ngày trong tuần"><button id="next" aria-label="Tuần sau">❯</button><button id="today">Tuần này</button><input type="search" id="search" placeholder="Tìm nhân viên"><button id="period"></button></nav>
  <div id="manage"></div><output id="msg" role="status">Đang tải lịch…</output><div id="tables"></div><dialog id="leaveDialog" class="leave-detail"></dialog>
  <small>S · Sáng　 C · Chiều　 NT · Nghỉ tuần　 F · Phép năm　 FC · Phép cũ　 LE · Lễ　 NB · Nghỉ bù　 ★ · Ngày lễ</small>
  <details><summary>Cách đọc bảng</summary>Chọn ngày để xem tuần từ thứ Hai. Bấm % phép để sắp xếp. Công và nghỉ tính theo lịch đến hôm nay trong kỳ chọn. Số dư, lượt và tỷ lệ luôn tính theo năm của ngày chọn. Dấu — là thiếu dữ liệu hoặc chưa cấp phép. F trừ phép năm, FC trừ phép cũ. Các mã khác không trừ phép. Lịch chưa chốt chỉ dùng để đối chiếu.</details></main>`;
@@ -197,14 +235,43 @@ function mount(host,db){
  }
 
 
- function leaveTable(g){
-   const fmt=v=>v==null?'—':v;
-   const cell=v=>'<td class="'+(v<0?'bad':'')+'">'+fmt(v)+'</td>';
-
-   return '<article class="'+(g.cb?'cb':'')+'"><section><b>'+ (g.cb?'Cán bộ':'Nhân viên')+' · '+year+'</b><span>HC '+(data.leaveSources?.[year]?.imported?new Date(data.leaveSources[year].imported).toLocaleDateString('vi-VN'):'chưa cập nhật')+'</span></section><div class="scroll"><table class="leave-table"><thead><tr><th rowspan="2">Mã NV</th><th colspan="5">F · PHÉP NĂM</th><th colspan="5">FC · PHÉP CŨ</th><th rowspan="2">Đối chiếu</th></tr><tr>'+Array.from({length:2},()=>['Quỹ','HC','Lịch','KH','Còn'].map(x=>'<th>'+x+'</th>').join('')).join('')+'</tr></thead><tbody>'+g.items.filter(p=>tracksLeave(p.name)&&p.name.includes(q)).map(p=>'<tr><td>'+esc(p.name)+'</td>'+[p.leave.f,p.leave.fc].map(x=>[x.quota,x.admin,x.used,x.planned,x.remaining].map(cell).join('')).join('')+'<td>'+(p.leave.carryProvisional?'FC tạm tính · ':'')+(!p.leave.source?'Thiếu HC · ':'')+ '<button class="leave-open" data-person="'+esc(p.name)+'">'+(p.leave.f.discrepancy||p.leave.fc.discrepancy?'⚠ Đối chiếu':'Chi tiết')+'</button>'+'</td></tr>').join('')+'</tbody></table></div><section><small style="color:inherit">HC: hành chính; Lịch: mã F/FC đến hôm nay, chưa xác nhận chấm công; KH: lịch tương lai; Còn: tạm tính theo số lớn hơn giữa HC và lịch từng tháng (không cộng trùng). —: chưa xác định.</small></section></article>';
+ function monthPanel(){
+  const month=date.slice(0,7),closed=data.closed?.[month],staff=groups.flatMap(g=>g.items).filter(p=>tracksLeave(p.name));
+  const moveMonth=n=>move(iso(new Date(Date.UTC(+year,+month.slice(5)-1+n,1))));
+  $('prev').onclick=()=>moveMonth(-1);$('next').onclick=()=>moveMonth(1);
+  $('month').value=month;
+  $('month').onchange=e=>{if(e.target.value)move(e.target.value+'-01')};
+  $('manage').innerHTML='<section><b>'+(closed?'Đã chốt '+Object.keys(closed).length+'/'+staff.length:'Theo lịch làm')+'</b>'+(data.leaveAdmin&&month<now.slice(0,7)?'<button id="actual">'+(closed?'Mở lại':'Đối chiếu Excel')+'</button><input hidden id="actualFile" type="file" accept=".xlsx">':'')+'</section><div id="review"></div>';
+  $('tables').innerHTML='<small>Công và nghỉ đến hôm nay · Số dư tạm tính đã trừ kế hoạch</small><div class="cards">'+staff.filter(p=>p.name.includes(q)).map(p=>{
+   const valid=Object.keys(p.actualMap).some(d=>d.startsWith(month)&&d<=now&&p.actualMap[d]&&p.actualMap[d]!=='–');
+   const plan=p.leave.f.months[+month.slice(5)-1].plan+p.leave.fc.months[+month.slice(5)-1].plan;
+   return '<button class="person" data-person="'+esc(p.name)+'"><strong>'+esc(p.name)+'</strong><small>'+(closed?.[p.name]?'Đã chốt':!valid?'Chưa có công':closed?'Chưa chốt':'Theo lịch')+(plan?' · Dự kiến nghỉ '+plan:'')+'</small><span>'+['Công','NT','Phép','F còn','FC còn'].map((t,i)=>'<span>'+t+'<b>'+((i<3&&!valid?null:[p.work,p.nt,p.f+p.fc,p.left,p.old][i])??'—')+'</b></span>').join('')+'</span></button>';
+  }).join('')+'</div>';
+  el.querySelectorAll('.person').forEach(b=>b.onclick=()=>openLeaveDetails(b.dataset.person));
+  if(!$('actual'))return;
+  $('actual').onclick=()=>{if(!closed)return $('actualFile').click();
+   if(confirm('Mở lại '+month+' và dùng lịch làm đến khi chốt lại?'))run(()=>rpc(db,'reopen-month',{rev:data.rev,month}));
+  };
+  $('actualFile').onchange=e=>{
+   const file=e.target.files[0],rev=data.rev,review=$('review');e.target.value='';
+   if(!file)return;
+   review.replaceChildren();
+   run(async()=>{
+       if(!root.XLSX)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';s.onload=ok;s.onerror=()=>no(Error('Không tải được SheetJS'));document.head.append(s)});
+    const wb=root.XLSX.read(await file.arrayBuffer(),{type:'array'});
+    const sheet=wb.Sheets['Đội ĐH-HDCX'];
+    if(!sheet)throw Error('Thiếu trang Đội ĐH-HDCX');
+    const {people,missing,diff,matched}=compareMonth(root.XLSX.utils.sheet_to_json(sheet,{header:1,defval:''}),month,staff);
+    if(!review.isConnected)return;
+    review.innerHTML='<article><b>'+month+' · '+matched.length+' người · '+diff.length+' ngày lệch</b><div>'+diff.map(esc).join('<br>')+'</div>'+(missing.length?'<p>Chưa chốt do thiếu công, mã lạ hoặc chưa ghép được tên · '+esc(missing.join(', '))+'</p>':'')+'<details><summary>Kiểm tra tên đã ghép</summary>'+matched.map(esc).join('<br>')+'</details>'+(matched.length?'<button id="accept">Chốt '+matched.length+' người theo Excel</button>':'')+'<button id="discard">Hủy</button></article>';
+    $('discard').onclick=()=>review.replaceChildren();
+    if($('accept'))$('accept').onclick=()=>run(()=>rpc(db,'close-month',{month,rev,people}));
+   });
+  };
  }
+
  function openLeaveDetails(name){const p=groups.flatMap(g=>g.items).find(p=>p.name===name);if(!p)return;const dialog=$('leaveDialog');const cell=v=>'<td class="'+(v<0?'bad':'')+'">'+(v??'—')+'</td>';
-   const detail=p=>'<header><b>'+esc(p.name)+' · Phép '+year+'</b><button id="closeLeaveDialog" type="button">Đóng</button></header><div class="scroll"><table><thead><tr><th>Tháng</th><th>Loại</th><th>HC</th><th>Lịch đến nay</th><th>Dự kiến</th><th>Ngày nghỉ / kế hoạch</th><th>Đối chiếu</th></tr></thead><tbody>'+[p.leave.f,p.leave.fc].flatMap(b=>b.months.filter(m=>m.month<=now.slice(0,7)||m.actual||m.plan||m.official).map(m=>'<tr><td>'+m.month+'</td><td>'+b.code+'</td>'+cell(m.official)+cell(m.actual)+cell(m.plan)+'<td>'+esc([...m.dates,...m.planned.map(d=>d+' (KH)')].map(d=>d.slice(0,10).split('-').reverse().join('/')+(d.endsWith('(KH)')?' (KH)':'')).join(', ')||'—')+'</td><td>'+(!m.complete?'Thiếu lịch':m.official==null?'Chưa có HC':m.official===m.actual?'✓ Khớp':'Lệch '+(m.actual-m.official))+'</td></tr>')).join('')+'</tbody></table></div>';
+   const detail=p=>'<header><b>'+esc(p.name)+' · Phép '+year+'</b><button id="closeLeaveDialog" type="button">Đóng</button></header><div class="scroll"><table><thead><tr><th>Tháng</th><th>Loại</th><th>HC</th><th>Đã nghỉ</th><th>Dự kiến</th><th>Ngày nghỉ / kế hoạch</th><th>Đối chiếu</th></tr></thead><tbody>'+[p.leave.f,p.leave.fc].flatMap(b=>b.months.filter(m=>m.month<=now.slice(0,7)||m.actual||m.plan||m.official).map(m=>'<tr><td>'+m.month+'</td><td>'+b.code+'</td>'+cell(m.official)+cell(m.actual)+cell(m.plan)+'<td>'+esc([...m.dates,...m.planned.map(d=>d+' (KH)')].map(d=>d.slice(0,10).split('-').reverse().join('/')+(d.endsWith('(KH)')?' (KH)':'')).join(', ')||'—')+'</td><td>'+(data.closed?.[m.month]?.[name]?'Đã chốt':!m.complete?'Thiếu lịch':m.official==null?'Chưa có HC':m.official===m.actual?'✓ Khớp':'Lệch '+(m.actual-m.official))+'</td></tr>')).join('')+'</tbody></table></div>';
  dialog.innerHTML=detail(p);$('closeLeaveDialog').onclick=()=>dialog.close();dialog.showModal();}
 
  async function importLeave(file){
@@ -226,14 +293,22 @@ function mount(host,db){
   $('date').value=date;
   $('period').textContent=(monthly?'Tháng '+date.slice(5,7)+'/':'Năm ')+year+' ⇄';
   $('stamp').textContent=data.synced?'Cập nhật '+new Date(data.synced).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có lịch';
-  groups=data.groups.map((g,i)=>g?.rows?{cb:i===0,items:g.rows.map(r=>stats({...g,days},r,year,monthly?date.slice(0,7):'',data.grants[year]?.[r[0]],now,data.leaveSources))}:null).filter(Boolean);
-  $('tables').innerHTML=groups.map(view==='leave'?leaveTable:table).join('')||'Chưa có lịch';$('schedule').classList.toggle('active',view==='schedule');$('leave').classList.toggle('active',view==='leave');el.querySelectorAll('.leave-open').forEach(b=>b.onclick=()=>openLeaveDetails(b.dataset.person));
+  groups=data.groups.map((g,i)=>g?.rows?{cb:i===0,items:g.rows.map(r=>effective({...g,days},r,data.closed)(year,monthly||view==='leave'?date.slice(0,7):'',data.grants[year]?.[r[0]],now,data.leaveSources))}:null).filter(Boolean);
+  const simple=view==='leave';
+  $('month').hidden=!simple;
+  for(const id of ['date','period'])$(id).hidden=simple;
+  $('today').textContent=simple?'Tháng này':'Tuần này';
+  for(const id of ['prev','next'])$(id).setAttribute('aria-label',(simple?'Tháng':'Tuần')+(id==='prev'?' trước':' sau'));
+  $('prev').onclick=()=>move(add(date,-7));$('next').onclick=()=>move(add(date,7));
+  $('manage').replaceChildren();
+  if(simple){$('schedule').classList.remove('active');$('leave').classList.add('active');return monthPanel()}
+  $('tables').innerHTML=groups.map(table).join('')||'Chưa có lịch';$('schedule').classList.toggle('active',view==='schedule');$('leave').classList.toggle('active',view==='leave');el.querySelectorAll('.leave-open').forEach(b=>b.onclick=()=>openLeaveDetails(b.dataset.person));
   el.querySelectorAll('.ratio').forEach(b=>b.onclick=()=>{const x=b.closest('.scroll').scrollLeft;sort=sort===-1?1:sort?0:-1;draw();el.querySelectorAll('.scroll').forEach(n=>n.scrollLeft=x)});
   if(!data.manager||editing)return;
   const people=groups.flatMap(g=>g.items).filter(p=>tracksLeave(p.name));
   const alerts=people.map(p=>[p.name,[p.times>4?'Vượt 4 lần':p.times===4?'Đã đủ 4 lần':p.times===3?'Còn 1 lần':'',p.left<0?'Vượt phép':'',p.expired?p.expired+' FC cần rà soát hạn':'',p.old<0?'Vượt FC':''].filter(Boolean).join(' · ')]).filter(r=>r[1]);
   const issues=people.filter(p=>p.issues.length);
-  $('manage').innerHTML=`<nav><button id="edit">Công & phép ${year}</button><button id="sync">Cập nhật từ Drive</button><button id="file">Nhập Excel lịch</button>${data.leaveAdmin?'<button id="leaveDrive">Cập nhật phép Drive</button><button id="leaveFile">Nhập Excel phép</button><input hidden type="file" id="leaveXlsx" accept=".xlsx">':''}<input hidden type="file" id="xlsx" accept=".xlsx"></nav>
+  $('manage').innerHTML=`<nav><button id="edit">Quỹ phép & ngày lễ ${year}</button><button id="sync">Cập nhật từ Drive</button><button id="file">Nhập Excel lịch</button>${data.leaveAdmin?'<button id="leaveDrive">Cập nhật phép Drive</button><button id="leaveFile">Nhập Excel phép</button><input hidden type="file" id="leaveXlsx" accept=".xlsx">':''}<input hidden type="file" id="xlsx" accept=".xlsx"></nav>
   <details><summary>${alerts.length} cảnh báo · ${people.filter(p=>p.base==null).length} chưa nhập phép · ${issues.length} người có mã cần đối chiếu</summary>
   ${alerts.map(a=>esc(a.join(' · '))).join('<br>')}<hr>${issues.map(p=>esc(p.name+' · '+p.issues.join(', '))).join('<br>')}</details>
   <small>FC theo nguồn năm trước; rà soát sau 30/06, không tự trừ hoặc đổi mã. ${days.length<12?'Kiểm tra lịch lễ, Tết áp dụng tại đơn vị.':''}</small>`;
