@@ -265,6 +265,7 @@ function mount(host,db){
     if(!review.isConnected)return;
     review.innerHTML='<article><b>'+month+' · '+matched.length+' người · '+diff.length+' ngày lệch</b><div>'+diff.map(esc).join('<br>')+'</div>'+(missing.length?'<p>Chưa chốt do thiếu công, mã lạ hoặc chưa ghép được tên · '+esc(missing.join(', '))+'</p>':'')+'<details><summary>Kiểm tra tên đã ghép</summary>'+matched.map(esc).join('<br>')+'</details>'+(matched.length?'<button id="accept">Chốt '+matched.length+' người theo Excel</button>':'')+'<button id="discard">Hủy</button></article>';
     $('discard').onclick=()=>review.replaceChildren();
+    if($('accept')&&!data.closed){$('accept').replaceWith('Chưa kích hoạt chốt công trên máy chủ.');return}
     if($('accept'))$('accept').onclick=()=>run(()=>rpc(db,'close-month',{month,rev,people}));
    });
   };
