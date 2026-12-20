@@ -887,3 +887,17 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) .er20-workspace :is(#er51
  html:root body #v300Page .er20-workspace #er518More .er548-sheet-head button{width:auto!important}
  html:root body dialog.er371-dialog[open]:not(#er518More){box-sizing:border-box;max-width:100vw!important;max-height:94dvh!important;overflow:auto;overscroll-behavior:contain}
 }
+
+@media screen{
+html:root body #v300Root #v300Page .er392-sheet .er23-pad[hidden],html:root body .er23-pad[hidden]{display:none!important}
+html:root body :is(#v300Root #v300Page,#v300Page,main) dialog.er392-sheet[open]:has(.er23-pad:not([hidden])){
+ height:94dvh!important;max-height:94dvh!important;display:flex!important;flex-direction:column!important;overflow:hidden!important;
+ & .er392-head p,& .er392-handle{display:none!important}
+ & .er392-scroll{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overscroll-behavior:contain}
+ & .er23-pad{flex:0 0 auto;display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:6px 10px;background:var(--m-surface,#fff)}
+ & .er23-pad button{font-size:18px!important;min-width:0!important;min-height:44px!important;height:44px!important;padding:0!important;background:var(--m-soft,#eaf1f8)!important;color:var(--m-ink,#14304b)!important;-webkit-text-fill-color:currentColor!important}
+ & .er23-pad button:active{outline:2px solid var(--m-active-ink,#075661)!important}
+ & .er392-foot{flex:0 0 auto!important;position:static!important}
+ @media(max-height:500px){& .er23-pad{grid-template-columns:repeat(6,minmax(0,1fr))}& .er392-head h2{display:none!important}}
+}
+}

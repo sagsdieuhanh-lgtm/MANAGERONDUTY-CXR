@@ -130,6 +130,7 @@
    finally{busy=false;select.disabled=false;endWrite();}
  }
  select.addEventListener('change',async ev=>{
+   if(ev.sagsGeneric)return;
    if(delegated){delegated=false;return;}
    ev.stopImmediatePropagation();
    const file=select.files?.[0];if(!file)return;

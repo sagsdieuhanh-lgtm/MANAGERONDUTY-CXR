@@ -124,7 +124,7 @@
     try{
       const handled=await oneClick(file);
       if(!handled){
-        delegated=true;input.dispatchEvent(new Event('change',{bubbles:true}));
+        delegated=true;input.dispatchEvent(Object.assign(new Event('change',{bubbles:true}),{sagsGeneric:true}));
         tell('Không phải mẫu sheet LB: chuyển sang chế độ ghép cột và so sánh trước khi lưu.');
       }
     }catch(e){
