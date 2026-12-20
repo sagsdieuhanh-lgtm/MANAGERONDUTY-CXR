@@ -1,3 +1,8 @@
+## V2.4 – Công & Phép
+- Vào Lịch làm việc → Công & Phép. Chọn tháng, tìm mã, bấm tên để xem phép cả năm. F là phép năm hiện tại, FC là phép cũ. NT không trừ phép. Số dư tạm tính bao gồm kế hoạch. HÙNG ADMIN không tính phép.
+- ADMIN chọn tháng đã kết thúc → Đối chiếu Excel → kiểm tra tên, năm đã chọn và các ngày lệch → Chốt theo Excel. Dùng trang Đội ĐH-HDCX, ngày từ cột C. X và X8 so với S/C và ca COOR theo ngày làm, không quy đổi giờ. CT, ĐT, HO theo quy tắc công hiện có.
+- Chỉ chốt người có đủ mã hợp lệ, tên khớp duy nhất. Người còn thiếu tiếp tục theo lịch. Muốn sửa, mở lại tháng và nhập lại bảng đầy đủ. Lịch gốc giữ nguyên.
+
 ## V2.3 – Lịch cập nhật và xe giao ca
 Trên iPhone/iPad, chạm ô giờ 42.1 hoặc 42.3 để nhập 4 số bằng bàn phím trong biểu mẫu. Chạm đồng hồ để lấy giờ hiện tại. Tiếp chuyển sang ô kế.
 Chọn lại file LB cùng ngày kể cả khi trùng tên. Bản mới cập nhật Lần 1, giữ lịch sử nhập. Nếu đã duyệt Lần 2, xác nhận riêng để sửa mốc so sánh Lần 1. Để cập nhật lịch có bãi đang sử dụng, nhập ARRIVAL + DEPARTURE và duyệt lại Lần 2. File cũ trong lịch sử không tự ghi đè.

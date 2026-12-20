@@ -21,6 +21,11 @@ module.exports=async(browser,dir)=>{
    await p.locator('#edit').click();await p.locator('#v0-0').fill('14');await p.locator('#cancel').click();
   }else assert.equal(await p.locator('#edit').count(),0);
   await p.locator('#search').fill('NV0');assert.equal(await p.locator('tbody tr').count(),1);
+  await p.locator('#leave').click();
+  assert.equal(await p.locator('.person').count(),1);
+  assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await p.locator('.person').click();await p.locator('#closeLeaveDialog').click();
+  await p.locator('#next').click();assert.equal(await p.locator('#month').inputValue(),'2027-01');
   await p.close();
  }
 };
