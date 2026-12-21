@@ -56,13 +56,15 @@ async function handle(m,sender){
   let raw='';for(const b of new Uint8Array(await png.arrayBuffer()))raw+=String.fromCharCode(b);
   const payload={base64:btoa(raw),filename:'SAGS-TEST.png',caption:'[GỬI THỬ] AUTO ZALO · '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})};
   await chrome.storage.local.set({lastSample:Date.now()});
-  return askZalo({op:'send',pair,payload});
+  const outcome=await askZalo({op:'send',pair,payload}).catch(e=>({ok:false,error:e.message}));
+  await chrome.storage.local.set({sampleOutcome:{group:pair.group,at:Date.now(),message:outcome?.verified?'Đã thấy ảnh thử trong nhóm':outcome?.error||'Chưa xác minh ảnh thử'}});
+  return outcome;
  });
  if(m.op==='diagnose'&&popup)return exclusive(()=>askZalo({op:'diagnose',group:m.group}));
  if(m.op==='pair'&&popup)return exclusive(async()=>{if(!validGroup(m.group))throw Error('Nhập tên nhóm chính xác');const group=norm(m.group),r=await askZalo({op:'pair',group});if(!r?.ok||r.pair?.group!==group)throw Error(r?.error||'Chưa xác minh đúng nhóm.');await chrome.storage.local.set({[PAIR]:r.pair});return {ok:true,group}});
  if(m.op==='unpair'&&popup)return exclusive(async()=>{await chrome.storage.local.remove([PAIR,DEVICE]);return {ok:true}});
  const pair=await get(PAIR),p=m.payload||{};
- if(m.op==='status')return {ok:true,paired:!!pair,group:pair?.group||'',background:await get(STATUS)||'Chưa cấp thiết bị chạy nền'};
+ if(m.op==='status')return {ok:true,sample:popup?await get('sampleOutcome'):undefined,paired:!!pair,group:pair?.group||'',background:await get(STATUS)||'Chưa cấp thiết bị chạy nền'};
  if(m.op==='preflight'&&manager)return exclusive(async()=>{if(!pair||pair.group!==norm(p.group))throw Error('Chưa ghim đúng nhóm đã cấu hình.');const r=await askZalo({op:'preflight',pair});if(!r?.ok)throw Error(r?.error||'Chưa xác minh nhóm.');return {ok:true,ready:true}});
  if(m.op==='provision'&&manager)return exclusive(async()=>{if(!pair||pair.group!==norm(p.group)||typeof p.token!=='string'||!/^[0-9a-f]{64}$/.test(p.token))throw Error('Thiết bị hoặc nhóm không hợp lệ');await chrome.storage.local.set({[DEVICE]:{token:p.token,group:pair.group}});await ensureAlarm();return {ok:true}});
  throw Error('Không cho gửi trực tiếp từ MANAGER; dùng AUTO ZALO chạy nền.');

@@ -107,6 +107,31 @@ await page.evaluate(()=>{
 const inlineResult=await call({op:'send',pair:modern.pair,payload:{...payload,caption:'Gửi thử nội tuyến'}});
 assert.ok(inlineResult.verified,inlineResult.error);
 assert.equal(await page.evaluate(()=>inlineSent),1);
+const sample=await page.evaluate(()=>{
+ const box=document.querySelector('#chatInput');
+ box.parentElement.querySelectorAll('button').forEach(n=>n.remove());
+ box.innerHTML='<div id="input_line_0"><br></div>';
+ const original=document.createElement('canvas');original.width=800;original.height=300;
+ const ctx=original.getContext('2d');ctx.fillStyle='navy';ctx.fillRect(0,0,800,300);ctx.fillStyle='white';ctx.fillText('TEST',210,150);
+ window.enterCount=0;
+ box.onpaste=()=>{
+  const label=document.createElement('div');label.textContent='1 ảnh Xoá tất cả';
+  const thumb=document.createElement('canvas');thumb.width=240;thumb.height=90;
+  thumb.getContext('2d').drawImage(original,0,0,240,90);box.after(label,thumb);
+  box.onkeydown=e=>{
+   if(e.key!=='Enter')return;
+   window.enterCount++;e.preventDefault();
+   const sent=document.createElement('article');sent.className='msg-item is-me';
+   const media=document.createElement('img');media.src=original.toDataURL();
+   sent.append(box.innerText,media);document.body.append(sent);thumb.remove();label.remove();
+  };
+ };
+ return original.toDataURL().split(',')[1];
+});
+const enterResult=await call({op:'send',pair:modern.pair,payload:{...payload,base64:sample,caption:'Thử gửi bằng Enter'}});
+assert.ok(enterResult.verified,enterResult.error);
+assert.equal(await page.evaluate(()=>enterCount),1);
+assert.equal(await page.evaluate(()=>inlineSent),1);
 await page.evaluate(()=>{const box=document.querySelector('#chatInput');box.innerHTML='<div id="input_line_0"><br></div>';const label=document.createElement('div');label.textContent='1 ảnh Xóa tất cả';box.after(label)});
 await page.evaluate(()=>document.querySelector('#chatInput').removeAttribute('contenteditable'));
 const pending=(await call({op:'diagnose',group:modern.pair.group})).diagnostic;
