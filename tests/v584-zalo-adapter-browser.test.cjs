@@ -67,6 +67,25 @@ await page.locator('#chatInput textarea').fill('Nháp');
 assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
 await page.locator('#chatInput textarea').evaluate(n=>n.remove());
 assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
+await page.evaluate(()=>{
+ const box=document.querySelector('#chatInput'),area=document.createElement('footer');
+ box.before(area);area.append(box);box.setAttribute('contenteditable','true');
+ box.onpaste=e=>{
+  const img=document.createElement('img'),btn=document.createElement('button');
+  img.src=URL.createObjectURL(e.clipboardData.files[0]);img.style.width='150px';
+  btn.setAttribute('aria-label','Gửi');btn.style.cssText='width:30px;height:30px';
+  area.append(img,btn);
+  btn.onclick=()=>{
+   window.inlineSent=(window.inlineSent||0)+1;
+   const n=document.createElement('article');n.className='msg-item is-me';
+   const media=document.createElement('img');media.src=document.createElement('canvas').toDataURL();
+   n.append(box.innerText,media);document.body.append(n);img.remove();btn.remove();
+  };
+ };
+});
+const inlineResult=await call({op:'send',pair:modern.pair,payload:{...payload,caption:'Gửi thử nội tuyến'}});
+assert.ok(inlineResult.verified,inlineResult.error);
+assert.equal(await page.evaluate(()=>inlineSent),1);
 await page.locator('.header-title').evaluate(n=>n.textContent='Nhóm sai');
 assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
 assert.equal(await page.evaluate(()=>sends),1);

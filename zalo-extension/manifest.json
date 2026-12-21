@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "SAGS AUTO ZALO · Xe giao ca",
-  "version": "1.2.5",
+  "version": "1.2.6",
   "description": "AUTO ZALO PNG chạy nền, xác nhận và khóa gửi trên Supabase.",
   "permissions": [
     "storage",
