@@ -1,3 +1,9 @@
+## V2.8 – Đồng bộ Báo cáo nhanh và giảm tải khi cuộn
+- Mở Báo cáo nhanh, chọn đúng ngày và ca. Nháp tự lưu sau khi dừng nhập. Chờ “Nháp đã đồng bộ” rồi mở cùng tài khoản trên máy khác. Khi đang mở, bấm Đồng bộ hoặc đợi 30 giây.
+- LƯU ONLINE lưu nháp riêng nếu còn thiếu dữ liệu. Khi đủ, nút này lưu vào lịch sử chung theo phiên bản. Xuất PNG và JSON vẫn hoạt động như trước.
+- Khi mất mạng, giữ nguyên dữ liệu trình duyệt, mở lại ca để thử đồng bộ. Khi có xung đột, xuất JSON trước khi chọn MỞ BẢN ONLINE. Báo cáo chung mới hơn được ưu tiên so với nháp cũ.
+- Nền cuộn cùng trang và giảm hiệu ứng mờ ở các màn hình nghiệp vụ. Không cần cài thêm tiện ích.
+
 ## V2.7 – Báo cáo đêm
 - Nhập bốn số thực tế QN đến, QN đi, QT đến, QT đi. Enter chuyển ô. Có phát sinh thì mở mục tương ứng và quay lại nhập nhanh.
 - Chỉ xác nhận phần còn lại khi đã kiểm tra thực tế. Hệ thống chỉ điền ô trống theo nội dung xác nhận, giữ nguyên số đã nhập. Kiểm tra ảnh ngày mai trước khi xuất Word.
