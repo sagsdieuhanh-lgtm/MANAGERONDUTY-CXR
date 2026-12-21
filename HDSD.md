@@ -1,3 +1,7 @@
+## V2.7 – Đồng bộ Lịch làm việc
+- Sau khi bật lịch chạy trên máy chủ, Drive được kiểm tra mỗi 5 phút kể cả khi đóng MANAGER. Khi có phiên bản mới, hệ thống đọc trang Lịch trực New. Nếu mất nhân sự hoặc ngày đang theo dõi, quản lý cần kiểm tra và xác nhận qua Cập nhật từ Drive.
+- Màn hình đang mở kiểm tra bản lưu mỗi phút, tạm dừng khi chỉnh quỹ phép hoặc đang đối chiếu. Các tháng đã chốt vẫn dùng số liệu đã xác nhận. Xem giờ kiểm tra Drive cạnh tiêu đề lịch.
+
 ## V2.6 – Quản lý AUTO ZALO
 - ADMIN vào Quản trị hệ thống → Quản lý AUTO ZALO · Xe giao ca ngay dưới Phân quyền Cán bộ. Mở mục này để kiểm tra nhóm và cấu hình máy gửi. Giữ tiện ích 1.2.3.
 

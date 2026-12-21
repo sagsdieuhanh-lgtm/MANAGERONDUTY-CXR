@@ -18,7 +18,7 @@ assert.ok(office.includes('renderPdfPages(blocks,{...options,density:1})'));
 assert.ok(office.includes('if(attempt.length<=2)break'),'A4 compact attempt should target two pages');
 assert.ok(office.includes("compact?'<w:pgSz w:w=\"11906\" w:h=\"16838\"/>'"),'Compact DOCX A4 portrait');
 assert.ok(office.includes("const compactReport=el.classList?.contains('v322-two-page')"));
-assert.ok(/APP_VERSION='V2\.6'/.test(index));
+assert.ok(/APP_VERSION='V2\.7'/.test(index));
 for(const x of ["v19-report.js?v=","office-export-v29.js?v=","v217-second-forecast.js?v=3.22","v300-workspace.css?v="])
  assert.ok(index.includes(x),'Uncached release asset missing '+x);
 // Approximate print pagination with deterministic canvas text measurement.

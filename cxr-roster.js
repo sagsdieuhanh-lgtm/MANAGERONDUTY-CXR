@@ -288,12 +288,19 @@ function mount(host,db){
   });
  }
 
+ function stamp(){
+  const fmt=t=>new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'});
+  const drive=data.drive;
+  $('stamp').textContent=(data.synced?'Lịch cập nhật '+fmt(data.synced):'Chưa có lịch')+
+   (drive?(drive.checked?' · Kiểm tra Drive '+fmt(drive.checked):' · Đang chờ Drive')+
+    (drive.error||Date.now()-Date.parse(drive.checked)>720000?' · ⚠ Chưa đồng bộ được, đang giữ lịch cũ':drive.warnings?' · Bỏ qua '+drive.warnings+' cột sai ngày':''):'');
+ }
  function draw(){
   if(!data)return;
   year=date.slice(0,4);days=daysFor(data,year);
   $('date').value=date;
   $('period').textContent=(monthly?'Tháng '+date.slice(5,7)+'/':'Năm ')+year+' ⇄';
-  $('stamp').textContent=data.synced?'Cập nhật '+new Date(data.synced).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có lịch';
+  stamp();
   groups=data.groups.map((g,i)=>g?.rows?{cb:i===0,items:g.rows.map(r=>effective({...g,days},r,data.closed)(year,monthly||view==='leave'?date.slice(0,7):'',data.grants[year]?.[r[0]],now,data.leaveSources))}:null).filter(Boolean);
   const simple=view==='leave';
   $('month').hidden=!simple;
@@ -376,6 +383,20 @@ function mount(host,db){
  $('date').onchange=e=>move(e.target.value);$('period').onclick=()=>{monthly=!monthly;draw()};
  $('search').oninput=e=>{q=e.target.value.trim().toUpperCase();draw()};
  run(()=>rpc(db,'read'));
+ const pause=()=>busy||editing||document.hidden||$('leaveDialog').open||$('review')?.childElementCount;
+ let polling=false;
+ const timer=setInterval(async()=>{
+  if(!host.isConnected){clearInterval(timer);return}
+  if(!data||polling||pause())return;
+  const old=data;polling=true;
+  try{
+   const next=await rpc(db,'read');
+   if(!host.isConnected||old!==data||pause())return;
+   data=next;
+   if(old.rev!==next.rev)draw();else stamp();
+  }catch{if(host.isConnected)$('stamp').textContent='Mất kết nối · Đang giữ lịch cũ'}
+  finally{polling=false}
+ },60000);
 }
 root.CxrRoster={mount,admin};
 })(globalThis);
