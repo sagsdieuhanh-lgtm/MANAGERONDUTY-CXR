@@ -68,24 +68,27 @@ assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
 await page.locator('#chatInput textarea').evaluate(n=>n.remove());
 assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
 await page.evaluate(()=>{
- const box=document.querySelector('#chatInput'),area=document.createElement('footer');
+ const box=document.querySelector('#chatInput'),area=document.createElement('section');
  box.before(area);area.append(box);box.setAttribute('contenteditable','true');
  box.onpaste=e=>{
-  const img=document.createElement('img'),btn=document.createElement('button');
-  img.src=URL.createObjectURL(e.clipboardData.files[0]);img.style.width='150px';
-  btn.setAttribute('aria-label','Gửi');btn.style.cssText='width:30px;height:30px';
+  const img=document.createElement('div'),btn=document.createElement('button');
+  img.style.cssText='width:70px;height:70px;background-image:url('+URL.createObjectURL(e.clipboardData.files[0])+')';
+  btn.innerHTML='<i class="fa-send" style="display:block;width:16px;height:16px"></i>';
+  const label=document.createElement('div');label.textContent='1 ảnh Xóa tất cả';area.append(label);btn.style.cssText='width:30px;height:30px';
   area.append(img,btn);
   btn.onclick=()=>{
    window.inlineSent=(window.inlineSent||0)+1;
    const n=document.createElement('article');n.className='msg-item is-me';
    const media=document.createElement('img');media.src=document.createElement('canvas').toDataURL();
-   n.append(box.innerText,media);document.body.append(n);img.remove();btn.remove();
+   n.append(box.innerText,media);document.body.append(n);img.remove();btn.remove();label.remove();
   };
  };
 });
 const inlineResult=await call({op:'send',pair:modern.pair,payload:{...payload,caption:'Gửi thử nội tuyến'}});
 assert.ok(inlineResult.verified,inlineResult.error);
 assert.equal(await page.evaluate(()=>inlineSent),1);
+await page.evaluate(()=>{const box=document.querySelector('#chatInput');box.innerHTML='<div id="input_line_0"><br></div>';const label=document.createElement('div');label.textContent='1 ảnh Xóa tất cả';box.after(label)});
+assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
 await page.locator('.header-title').evaluate(n=>n.textContent='Nhóm sai');
 assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
 assert.equal(await page.evaluate(()=>sends),1);
