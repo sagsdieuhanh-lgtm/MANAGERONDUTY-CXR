@@ -42,6 +42,17 @@ await page.locator('.msg-item').evaluate(n=>n.setAttribute('anim-data-id','u1234
 assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
 await page.locator('.msg-item').evaluate(n=>n.setAttribute('anim-data-id','g123456789'));
 assert.equal((await call({op:'preflight',pair:{...modern.pair,value:'g999'}})).ok,false);
+await page.evaluate(()=>{
+ const box=document.querySelector('#chatInput');
+ box.innerHTML='<div id="input_line_0"><br></div>';box.setAttribute('contenteditable','');
+ const row=document.querySelector('.conv-item');
+ row.setAttribute('anim-data-id','g123456789');row.querySelector('.conv-item-title__name').textContent='Nhóm thử AUTO ZALO';
+ document.querySelector('#conversationListId').replaceChildren(row);
+});
+assert.ok((await call({op:'preflight',pair:modern.pair})).ok);
+await page.locator('#input_line_0').evaluate(n=>n.textContent='Nháp');
+assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
+await page.locator('#input_line_0').evaluate(n=>n.innerHTML='<br>');
 await page.locator('.header-title').evaluate(n=>n.textContent='Nhóm sai');
 assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
 assert.equal(await page.evaluate(()=>sends),1);
