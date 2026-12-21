@@ -4,3 +4,17 @@ if(location.origin==='https://sagsdieuhanh-lgtm.github.io'&&location.pathname.st
  let response;try{response=await chrome.runtime.sendMessage({op:e.data.op,payload:e.data.payload})}catch(err){response={ok:false,error:err.message}}
  window.postMessage({channel:'SAGS-ZALO-WEB-RESPONSE',id:e.data.id,response},location.origin)
 });
+
+document.addEventListener('click',async e=>{
+ const btn=e.target.closest?.('#zaloTestImage');
+ if(!e.isTrusted||!btn||btn.disabled||window!==window.top)return;
+ const group=document.getElementById(location.protocol==='chrome-extension:'?'group':'shuttleZaloGroup')?.value.trim();
+ const output=document.getElementById('zaloTestResult');
+ if(!output||!group)return;
+ if(!confirm('Gửi thật 1 ảnh mẫu GỬI THỬ đến nhóm “'+group+'”?'))return;
+ btn.disabled=true;output.textContent='Đang kiểm tra nhóm và gửi ảnh mẫu…';
+ try{
+  const r=await chrome.runtime.sendMessage({op:'testImage',group});
+  output.textContent=r?.verified?'Đã xác minh ảnh thử trong nhóm '+group:(r?.error||'Chưa xác minh được. Kiểm tra nhóm trước khi thử lại.');
+ }catch{output.textContent='Kiểm tra Zalo Web và tải lại tiện ích.'}finally{btn.disabled=false}
+});

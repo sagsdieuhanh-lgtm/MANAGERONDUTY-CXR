@@ -38,6 +38,22 @@ void chrome.storage.local.setAccessLevel({accessLevel:'TRUSTED_CONTEXTS'});
 async function handle(m,sender){
  const popup=sender.url===chrome.runtime.getURL('popup.html'),manager=sender.url?.startsWith('https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/');
  if(!popup&&!manager)throw Error('Nguồn yêu cầu không được phép');
+ if(m.op==='testImage')return exclusive(async()=>{
+  const pair=await get(PAIR);
+  if(!pair||pair.group!==norm(m.group))throw Error('Ghim đúng nhóm đang chọn trước khi gửi thử.');
+  if(Date.now()-Number(await get('lastSample')||0)<60000)throw Error('Mỗi phút chỉ gửi thử một lần.');
+  const pre=await askZalo({op:'preflight',pair});
+  if(!pre?.ok)throw Error(pre?.error||'Chưa xác minh nhóm.');
+  const canvas=new OffscreenCanvas(800,300),ctx=canvas.getContext('2d');
+  ctx.fillStyle='#102848';ctx.fillRect(0,0,800,300);ctx.textAlign='center';
+  ctx.fillStyle='#65e1ca';ctx.font='bold 50px sans-serif';ctx.fillText('SAGS CXR · GỬI THỬ',400,125);
+  ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.fillText('Ảnh kiểm tra kết nối AUTO ZALO',400,195);
+  const png=await canvas.convertToBlob({type:'image/png'});
+  let raw='';for(const b of new Uint8Array(await png.arrayBuffer()))raw+=String.fromCharCode(b);
+  const payload={base64:btoa(raw),filename:'SAGS-TEST.png',caption:'[GỬI THỬ] AUTO ZALO · '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})};
+  await chrome.storage.local.set({lastSample:Date.now()});
+  return askZalo({op:'send',pair,payload});
+ });
  if(m.op==='diagnose'&&popup)return exclusive(()=>askZalo({op:'diagnose',group:m.group}));
  if(m.op==='pair'&&popup)return exclusive(async()=>{if(!validGroup(m.group))throw Error('Nhập tên nhóm chính xác');const group=norm(m.group),r=await askZalo({op:'pair',group});if(!r?.ok||r.pair?.group!==group)throw Error(r?.error||'Chưa xác minh đúng nhóm.');await chrome.storage.local.set({[PAIR]:r.pair});return {ok:true,group}});
  if(m.op==='unpair'&&popup)return exclusive(async()=>{await chrome.storage.local.remove([PAIR,DEVICE]);return {ok:true}});
