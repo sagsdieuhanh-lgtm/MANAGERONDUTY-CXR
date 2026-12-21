@@ -32,7 +32,7 @@ console.log('Quick shift report: source, controls, logo, route, publish staging 
  assert.ok(html.includes('id="exportFiles"'));assert.ok(!html.includes('id="pdfFile"'));assert.ok(!html.includes('data-tab="forecast"'));assert.ok(html.includes('a.textContent=\'Tải lại\''));
  const sandbox={document:{getElementById:()=>({})},TextEncoder,TextDecoder,Uint8Array,DataView,atob,Blob,console};
  const script=scripts[0][1].replace(/if\(typeof document!==['"]undefined['"]\)\{start\(\);[^\n]*\}/,'');
- vm.runInNewContext(script+'\n;globalThis.qa={blank,rows,conclusion,strict,ITEMS,C,writeCloud,latestCloud,canonical,REPORT_STYLE,reportGroups,reportStatusColor,ensureExportRevision,sameReport};',sandbox);
+ vm.runInNewContext(script+'\n;globalThis.qa={flushDraft,blank,rows,conclusion,strict,ITEMS,C,writeCloud,latestCloud,canonical,REPORT_STYLE,reportGroups,reportStatusColor,ensureExportRevision,sameReport};',sandbox);
  const {qa}=sandbox,r=qa.blank();r.date='2026-12-10';r.reporter='QA & <test>';r.items.forEach((x,i)=>x.status=qa.ITEMS[i][2][0]);r.criteria.forEach(x=>x.result='Phù hợp');r.criteria[0].result='Không phù hợp';r.criteria[0].remark='Kiểm tra & xử lý\nDòng thứ hai';
  assert.ok(!html.includes('id="word"')&&!html.includes('id="fastWord"')&&!html.includes('id="csv"'));assert.ok(!html.includes('function wordReport(')&&!html.includes('function exportWord('));assert.equal(qa.reportGroups(r,false)[0].rows.length,9);assert.equal(qa.reportGroups(r,true)[1].rows.length,10);assert.equal(qa.reportStatusColor('Không phù hợp'),qa.REPORT_STYLE.bad);assert.equal(qa.reportStatusColor('Phù hợp'),qa.REPORT_STYLE.good);assert.equal(qa.REPORT_STYLE.columns.reduce((a,b)=>a+b,0),qa.REPORT_STYLE.width-2*qa.REPORT_STYLE.margin);assert.ok(html.includes('const {canvas}=await reportPNG(r,full,true)'));
  // New reports never generate the retired heading or fallback; old saved JSON is readable.
@@ -56,6 +56,34 @@ console.log('Quick shift report: source, controls, logo, route, publish staging 
  const readB=await qa.latestCloud(machineB,r);assert.equal(readB.reporter,r.reporter);assert.equal(readB.revision,1);
  await assert.rejects(qa.writeCloud(machineB,r,0),/Có bản mới hơn/);
  const v2=await qa.ensureExportRevision(machineB,{...readB,reporter:'B'});assert.equal(v2.revision,2);assert.equal(shared.length,2);assert.equal(shared[0].report_data.reporter,r.reporter);assert.equal((await qa.ensureExportRevision(machineB,v2)).revision,2);assert.equal(shared.length,2);await assert.rejects(qa.ensureExportRevision(machineA,{...r,reporter:'conflicting'}),/Không ghi đè/);assert.equal(shared.length,2);
+ 
+ // Two clients, stale update, disconnected save and retry.
+ let remote=null,offline=false,serial=0;
+ const draftDb={from(table){
+   assert.equal(table,'ops_quick_personal_draft');
+   let fields,insert=false,where={};
+   return {insert(v){fields=v;insert=true;return this},update(v){fields=v;return this},
+    select(){return this},eq(k,v){where[k]=v;return this},
+    async maybeSingle(){
+     if(offline)throw Error('offline');
+     if(insert&&remote)return {error:{code:'23505'}};
+     if(!insert&&(!remote||Object.keys(where).some(k=>where[k]!==remote[k])))return {data:null};
+     if(fields)remote={...remote,...fields};
+     return {data:remote};
+    }};
+ }};
+ sandbox.window={parent:{SagsWorkspaceV300:{quickContext:()=>({userId:'u',db:draftDb})}}};
+ sandbox.crypto={randomUUID:()=>String(++serial)};
+ const draft=qa.blank(),a={owner:'u',date:draft.date,shift:draft.shift,pending:qa.canonical(draft)};
+ await qa.flushDraft(a);
+ assert.equal(a.pending,null);
+ const b={...a};
+ a.pending=qa.canonical({...draft,reporter:'PC'});
+ offline=true;await qa.flushDraft(a);assert.ok(a.pending);
+ offline=false;await qa.flushDraft(a);assert.equal(remote.report_data.reporter,'PC');
+ b.pending=qa.canonical({...draft,reporter:'Mobile'});
+ await qa.flushDraft(b);assert.ok(b.pending);assert.equal(remote.report_data.reporter,'PC');
+ delete sandbox.window;
  console.log('V1.4: PNG-only, 9 + 10 rows, shared cloud client simulation, revision protection passed');
 
 })().catch(e=>{console.error(e);process.exitCode=1});
