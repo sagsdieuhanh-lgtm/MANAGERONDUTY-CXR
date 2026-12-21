@@ -920,6 +920,11 @@
    $('v300Page').replaceChildren(node);
    node.classList.remove('hidden');
    node.classList.add('v300-embedded');
+   if(k==='admin'){
+     const setup=node.querySelector('#shuttleZaloSetup');
+     if(setup)setup.hidden=role()!=='ADMIN';
+     if(role()==='ADMIN')void root.SagsShuttleZaloWeb?.bind();
+   }
    if(k==='sources')root.SagsSecondUI?.refresh?.();
    if(k==='norms')root.SagsMinimumV231?.refresh('norms');
    if(k==='shuttle'){

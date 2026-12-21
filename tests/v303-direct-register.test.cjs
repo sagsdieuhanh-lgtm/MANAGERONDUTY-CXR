@@ -15,7 +15,7 @@ assert.ok(admin.includes('temporary_password'),'Temporary password must only com
 assert.ok(admin.includes("rnsCreateSecretPanel')?.classList.add('hidden')"),'One-time password must be erasable');
 assert.ok(!html.includes('<option value="ADMIN">'),'Shared account quick create must never grant manager ADMIN');
 assert.ok(html.includes('rns_must_change_password===true'),'New or reset accounts must change password before entering Manager');
-assert.match(html,/const APP_VERSION='V2\.5'/);
+assert.match(html,/const APP_VERSION='V2\.6'/);
 console.log('PASS: V3.10 admin-only shared RNS/Manager creation UI, immediate roles and first-login reset');
 
 assert.ok(html.includes('showManagerPasswordChange(me)'));

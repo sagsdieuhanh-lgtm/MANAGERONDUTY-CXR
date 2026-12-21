@@ -37,5 +37,5 @@
  async function tick(){await bind();if(!ctx()||busy)return;try{const r=await bridge('status',{});if(r.background)status(r.background)}catch(e){if(!lastStatus)status(e.message)}}
  function start(){if(timer)return;void tick();timer=setInterval(()=>void tick(),15000)}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start,{once:true});else start();
- root.SagsShuttleZaloWeb={check:tick};
+ root.SagsShuttleZaloWeb={check:tick,bind};
 })(typeof window!=='undefined'?window:globalThis);

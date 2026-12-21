@@ -332,6 +332,10 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          finally{sb.rpc=oldRpc;if(descriptor)Object.defineProperty(sb,'functions',descriptor);else delete sb.functions}
        });
        await page.waitForFunction(()=>document.querySelector('.v300-main')?.dataset.v380View==='admin');
+       assert.ok(await page.locator('#shuttleZaloSetup summary').isVisible(),'ADMIN sees AUTO ZALO immediately');
+       await page.locator('#shuttleZaloSetup summary').click();
+       assert.ok(await page.locator('#shuttleZaloCheck').isVisible());
+       await page.locator('#shuttleZaloSetup summary').click();
        await page.locator('#rnsSharedList .rnsAccountRow').waitFor();
        await page.locator('#rnsLookup').fill('nguyen van test');
        assert.equal(await page.locator('#rnsSharedList .rnsAccountRow').count(),1,'Accent-insensitive employee search');
