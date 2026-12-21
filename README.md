@@ -1,3 +1,7 @@
+## V2.5 – AUTO ZALO 1.2.3
+- Cập nhật tiện ích trên máy gửi, tải lại cả Zalo Web và MANAGER. Mở nhóm và giữ dòng nhóm hiển thị trong danh sách. Trong tiện ích chọn GHIM NHÓM ĐANG MỞ. ADMIN kiểm tra nhóm không gửi trước khi bật tự động.
+- Hỗ trợ ô soạn trực tiếp trên chatInput và danh sách có cấu trúc mới. Thiếu ID nhóm, sai tên, có bản nháp hoặc chưa xác minh được ô soạn sẽ dừng.
+
 ## V2.4 – Công & Phép
 - Vào Lịch làm việc → Công & Phép. Chọn tháng, tìm mã, bấm tên để xem phép cả năm. F là phép năm hiện tại, FC là phép cũ. NT không trừ phép. Số dư tạm tính bao gồm kế hoạch. HÙNG ADMIN không tính phép.
 - ADMIN chọn tháng đã kết thúc → Đối chiếu Excel → kiểm tra tên, năm đã chọn và các ngày lệch → Chốt theo Excel. Dùng trang Đội ĐH-HDCX, ngày từ cột C. X và X8 so với S/C và ca COOR theo ngày làm, không quy đổi giờ. CT, ĐT, HO theo quy tắc công hiện có.
