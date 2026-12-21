@@ -89,6 +89,8 @@ await page.evaluate(()=>{
   btn.innerHTML='<i class="fa-send" style="display:block;width:16px;height:16px"></i>';
   const label=document.createElement('div');label.textContent='1 ảnh Xóa tất cả';area.append(label);btn.style.cssText='width:30px;height:30px';
   area.append(img,btn);
+  box.removeAttribute('contenteditable');
+  box.querySelector('#input_line_0').onclick=()=>box.setAttribute('contenteditable','true');
   box.addEventListener('input',()=>{
    const replacement=btn.cloneNode(true);
    replacement.querySelector('i').className='fa-Sent';
@@ -106,6 +108,9 @@ const inlineResult=await call({op:'send',pair:modern.pair,payload:{...payload,ca
 assert.ok(inlineResult.verified,inlineResult.error);
 assert.equal(await page.evaluate(()=>inlineSent),1);
 await page.evaluate(()=>{const box=document.querySelector('#chatInput');box.innerHTML='<div id="input_line_0"><br></div>';const label=document.createElement('div');label.textContent='1 ảnh Xóa tất cả';box.after(label)});
+await page.evaluate(()=>document.querySelector('#chatInput').removeAttribute('contenteditable'));
+const pending=(await call({op:'diagnose',group:modern.pair.group})).diagnostic;
+assert.equal(pending.pendingTray,true);assert.equal(pending.composerFound,false);
 assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
 await page.locator('.header-title').evaluate(n=>n.textContent='Nhóm sai');
 assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
