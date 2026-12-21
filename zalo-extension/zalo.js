@@ -77,7 +77,7 @@ async function activate(pair){
  if(!composer()&&target(pair)&&blank(line)&&line.isConnected)line.click();
  for(let i=0;i<10&&!composer()&&target(pair);i++)await new Promise(resolve=>setTimeout(resolve,80));
 }
-function ensureEmpty(c=composer()){if(!blank(c)||tray(composeArea(c))||mediaIn(composeArea(c)).some(n=>!n.matches('img')||/^(blob:|data:image)/.test(n.src)||n.closest('[class*="preview"],[class*="attach"]')))throw Error('Ô soạn tin không trống hoặc không xác minh được.');if(all('dialog[open],[role="dialog"]').length)throw Error('Zalo đang mở hộp thoại.');return c}
+function ensureEmpty(c=composer()){if(!blank(c)||previews(composeArea(c)).length||tray(composeArea(c))||mediaIn(composeArea(c)).some(n=>!n.matches('img')||/^(blob:|data:image)/.test(n.src)||n.closest('[class*="preview"],[class*="attach"]')))throw Error('Ô soạn tin không trống hoặc không xác minh được.');if(all('dialog[open],[role="dialog"]').length)throw Error('Zalo đang mở hộp thoại.');return c}
 async function choose(pair){if(!pair||!norm(pair.group)||norm(pair.group).length>120||!['data-conversation-id','data-conv-id','id','anim-data-id'].includes(pair.attr)||!pair.value)throw Error('Chưa ghim nhóm hợp lệ.');GROUP=norm(pair.group);
  if(!target(pair)){
   // A background chat may have a read-only placeholder until focused.
@@ -100,7 +100,7 @@ async function choose(pair){if(!pair||!norm(pair.group)||norm(pair.group).length
 }
 function pair(group){GROUP=norm(group);if(!GROUP||GROUP.length>120)throw Error('Tên nhóm không hợp lệ.');const h=header(),r=rows().filter(selected);if(!groupHeader(h)||r.length!==1)throw Error('Hãy mở đúng nhóm đã cấu hình; cần xác minh tên, nhóm và dòng đang chọn.');const id=idOf(r[0]);if(!id)throw Error('Không xác minh được mã nhóm ổn định.');return {group:GROUP,...id}}
 function tray(area){
- const text=norm(area?.innerText);
+ const text=norm(area?.innerText).replace(/(ảnh)(?=x[oó])/giu,'$1 ');
  return /(?:^| )\d+ ảnh(?: |$)/iu.test(text)&&/xoá tất cả|xóa tất cả/iu.test(text);
 }
 function source(n){
@@ -120,12 +120,18 @@ function composeArea(c){
 }
 const mediaIn=area=>area?all('img,video,canvas,[data-file]',area).filter(n=>!n.closest('.avatar,.emoji-picker,.sticker-picker')):[];
 function sendControls(area){
- const icons=all('.fa-send,.fa-send-message,.icon-send,.send-icon,[data-icon="send"],[data-translate-title="STR_SEND"]',area);
- const iconButtons=icons.map(i=>i.closest('button,[role="button"],.btn-send,.send-btn,.z--btn')||i).filter(n=>area.contains(n)&&!n.closest('[aria-disabled="true"],[disabled]'));
+ const selectors='[class~="fa-send" i],[class~="fa-sent" i],[class~="fa-paper-plane" i],[class~="chat-input-btn-send" i],[class~="send-message-btn" i],[data-id="btn-send" i],[data-id="btnSendMsg" i],[data-id="btnSend" i],[data-id="btnSendMessage" i],[data-translate-title="STR_SEND_MESSAGE" i],[data-tooltip="Gửi" i],[aria-label="Gửi" i]';
+ const icons=all(selectors+',.fa-send,.fa-send-message,.icon-send,.send-icon,[data-icon="send"],[data-translate-title="STR_SEND"]',area);
+ const iconButtons=icons.map(i=>i.closest('button,[role="button"],.btn-send,.send-btn,.z--btn,.chat-input-btn-send')||i).filter(n=>area.contains(n)&&!n.closest('[aria-disabled="true"],[disabled]'));
  const candidates=all('button,[role="button"],[data-id="btnSend"],[data-id="btnSendMessage"],.send-btn,.btn-send,[title="Gửi"],[aria-label="Gửi"]',area);
  const named=candidates.filter(n=>[n.innerText,n.getAttribute('aria-label'),n.title].some(v=>/^(gửi|send)(?: \(enter\))?$/iu.test(norm(v)))||n.matches('[data-id="btnSend"],[data-id="btnSendMessage"]'))
  .filter(n=>!candidates.some(a=>a!==n&&a.contains(n)&&a.matches('button,[role="button"]')));
- return [...new Set([...named,...iconButtons])];
+ const hits=[...new Set([...named,...iconButtons])];
+ return hits.filter(n=>!hits.some(a=>a!==n&&a.contains(n))&&!n.closest('a,[aria-disabled="true"],[disabled]'));
+}
+function previews(area){
+ if(!area)return [];
+ return [...new Set([...mediaIn(area).filter(n=>n.matches('img')&&/^(blob:|data:image\/)/.test(n.src)),...all('[style*="background"],[class*="thumbnail" i],[class*="preview" i]',area).filter(n=>!n.matches('img')&&source(n))])];
 }
 function preview(c){
  const dialogs=all('dialog[open],[role="dialog"]');
@@ -134,8 +140,7 @@ function preview(c){
  if(!dlg||inline&&(!c.isConnected||!dlg.contains(c)))return null;
  const hasTray=inline&&tray(dlg);
  if(hasTray&&!/(?:^| )1 ảnh(?: |$)/iu.test(norm(dlg.innerText)))return null;
- const imgs=mediaIn(dlg).filter(n=>n.matches('img')&&/^(blob:|data:image\/)/.test(n.src));
- if(hasTray)imgs.push(...all('[style*="background"]',dlg).filter(n=>!n.matches('img')&&source(n)));
+ const imgs=previews(dlg);
  if(imgs.length!==1||mediaIn(dlg).some(n=>n!==imgs[0]&&!n.contains(imgs[0])&&(!n.matches('img')||n.closest('[class*="preview"],[class*="attach"]'))))return null;
  const inputs=inline?[c]:all('textarea,input[type="text"],'+editorSelector,dlg);
  const buttons=sendControls(dlg);
@@ -143,17 +148,35 @@ function preview(c){
 }
 function setCaption(el,t){el.focus();if(el.isContentEditable){const line=one('#input_line_0',el);(line||el).textContent=t;el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:t}))}else{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,t);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}if(norm(el.isContentEditable?el.innerText:el.value)!==t)throw Error('Không xác minh được caption.')}
 function outgoing(text){return all('.msg-item.is-me,.msg-item.me,[data-is-self="true"],[data-sender="self"]').filter(n=>norm(n.innerText).includes(text)&&[...n.querySelectorAll('img[src]')].some(i=>visible(i)&&i.naturalWidth>=100&&i.naturalHeight>=100&&!i.closest('.avatar,.msg-avatar,[data-avatar]'))&&!n.querySelector('[aria-busy="true"],.uploading,.sending'))}
-async function exactPreview(img,bytes){const url=new URL(source(img),location.href);if(url.protocol!=='data:'&&(url.protocol!=='blob:'||url.origin!==location.origin))return false;if(url.protocol==='data:'&&!url.href.startsWith('data:image/'))return false;const previewBytes=new Uint8Array(await (await fetch(url.href,{cache:'no-store'})).arrayBuffer());return previewBytes.length===bytes.length&&previewBytes.every((b,i)=>b===bytes[i])}
-function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.2.7',pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
+async function exactPreview(img,bytes){const url=new URL(source(img),location.href);if(url.protocol!=='data:'&&(url.protocol!=='blob:'||url.origin!==location.origin))return false;if(url.protocol==='data:'&&!url.href.startsWith('data:image/'))return false;const previewBytes=new Uint8Array(await (await fetch(url.href,{cache:'no-store'})).arrayBuffer());if(previewBytes.length===bytes.length&&previewBytes.every((b,i)=>b===bytes[i]))return true;
+ // PNG metadata and compression can change without changing pixels.
+ let original,shown;
+ try{
+  original=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
+  shown=await createImageBitmap(new Blob([previewBytes]));
+  if(original.width!==shown.width||original.height!==shown.height)return false;
+  const canvas=document.createElement('canvas');canvas.width=original.width;canvas.height=128;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.globalCompositeOperation='copy';
+  for(let y=0;y<original.height;y+=128){
+   const pixels=b=>{ctx.drawImage(b,0,-y);return ctx.getImageData(0,0,canvas.width,Math.min(128,original.height-y)).data};
+   const a=pixels(original),b=pixels(shown);if(!a.every((v,i)=>v===b[i]))return false;
+  }
+  return true;
+ }catch{return false}finally{original?.close();shown?.close()}
+}
+function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.2.8',previewImages:previews(composeArea(c)).length,pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
 async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(pair))throw Error('Nhóm đã thay đổi.');const old=new Set(outgoing(p.caption));if(old.size)throw Error('Nhóm đã có tin đi cùng nội dung ngày mai. Kiểm tra thủ công, không gửi trùng.');const raw=atob(p.base64),bytes=Uint8Array.from(raw,x=>x.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],p.filename,{type:'image/png'}));
  c.focus();if(!target(pair)||composer()!==c||!blank(c))throw Error('Nhóm hoặc ô nhập đã thay đổi.');
  c.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:dt}));
- const v=await wait(()=>preview(c),10000).catch(()=>{throw Error('Ảnh đang chờ. Chưa nhận diện được một ảnh và một nút Gửi. Kiểm tra ô soạn.')});const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Ảnh xem trước không khớp chính xác PNG nguồn. Không bấm gửi.');if(!target(pair))throw Error('Nhóm thay đổi sau khi dán ảnh; không bấm gửi.');
+ const v=await wait(()=>preview(composer()||c),10000).catch(()=>{
+  const area=one('dialog[open],[role="dialog"]')||composeArea(composer()||c);
+  throw Error('Dừng sau khi dán · ảnh nhận diện '+previews(area).length+' · nút Gửi '+(area?sendControls(area).length:0)+' · khay '+(tray(area)?'có':'không')+'. Chưa bấm Gửi.');
+ });const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Ảnh xem trước không khớp chính xác PNG nguồn. Không bấm gửi.');if(!target(pair))throw Error('Nhóm thay đổi sau khi dán ảnh; không bấm gửi.');
  if(norm(v.input.isContentEditable?v.input.innerText:v.input.value))throw Error('Caption đã có dữ liệu; không ghi đè.');
  setCaption(v.input,p.caption);
- await new Promise(r=>setTimeout(r,200));const current=preview(c);if(!target(pair)||!current||current.dlg!==v.dlg||source(v.img)!==src||current.img!==v.img||current.send!==v.send||current.input!==v.input||norm(v.input.isContentEditable?v.input.innerText:v.input.value)!==p.caption||v.send.disabled||v.send.getAttribute('aria-disabled')==='true')throw Error('Không xác minh đủ ảnh và nội dung trước khi gửi.');
- v.send.click();
- await wait(()=>target(pair)&&(v.inline?!visible(v.img):!v.dlg.isConnected)&&outgoing(p.caption).some(n=>!old.has(n)),12000);
+ await new Promise(r=>setTimeout(r,200));const current=preview(composer()||c);if(!target(pair)||!current||current.dlg!==v.dlg||source(v.img)!==src||current.img!==v.img||current.input!==v.input||norm(v.input.isContentEditable?v.input.innerText:v.input.value)!==p.caption||current.send.disabled||current.send.getAttribute('aria-disabled')==='true')throw Error('Không xác minh đủ ảnh và nội dung trước khi gửi.');
+ current.send.click();
+ await wait(()=>target(pair)&&(v.inline?!visible(v.img):!v.dlg.isConnected)&&outgoing(p.caption).some(n=>!old.has(n)),12000).catch(()=>{throw Error('Đã bấm Gửi nhưng chưa thấy tin đi. Kiểm tra nhóm trước khi thử lại.')});
  return {ok:true,verified:true,note:'Đã thấy tin đi kèm ảnh và caption trong đúng nhóm.'}
 }
 chrome.runtime.onMessage.addListener((m,s,reply)=>{(async()=>{if(s.id!==chrome.runtime.id)throw Error('Nguồn không hợp lệ');if(m.op==='diagnose'){GROUP=norm(m.group)||GROUP;if(groupHeader(header())&&rows().filter(selected).length===1)await activate(pair(GROUP));return {ok:true,diagnostic:diagnose()}}if(m.op==='pair')return {ok:true,pair:pair(m.group)};if(m.op==='preflight'){await choose(m.pair);if(m.caption&&outgoing(m.caption).length)throw Error('Nhóm đã có tin đi cùng caption ngày mai; kiểm tra trực tiếp, không gửi trùng.');return {ok:true}}if(m.op==='send')return send(m.pair,m.payload);throw Error('Thao tác không hợp lệ')})().then(reply,e=>reply({ok:false,error:e.message,verified:false}));return true});
