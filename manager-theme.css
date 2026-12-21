@@ -234,7 +234,7 @@ html[data-manager-theme] body :is(#v300Page,.er371-dialog,.er392-sheet) :is(butt
   }
 
   html[data-manager-theme] body #v300Root #v300Page :is(.v407-module,.v407-welcome) {
-    backdrop-filter:blur(14px) saturate(140%);
+    backdrop-filter:blur(2px);
   }
 
   html[data-manager-theme] body #v300Root #v300Page .v407-module:hover {
@@ -847,7 +847,7 @@ html[data-manager-theme] body #v300Root #v300Page .v52-viber-inputs{grid-templat
   background-image:none!important;background-color:transparent!important;
  }
  html:root[data-manager-theme] body.v300-ready > header,
- html:root[data-manager-theme] body.v300-ready #v300Root :is(.v300-sidebar,.v407-bottom-nav,.v407-module,.v407-welcome,.v300-card,.card,.panel,.nr-section,nav),
+ html:root[data-manager-theme] body.v300-ready #v300Root :is(.v300-sidebar,.v407-bottom-nav,.v407-welcome,.v300-card,.card,.panel,.nr-section,nav),
  html:root[data-manager-theme] body.manager-quick-shift :is(nav,.fast-confirm,.compact-dock),
  html:root[data-manager-theme].radio-embedded body .radio-nav {
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
