@@ -89,6 +89,11 @@ await page.evaluate(()=>{
   btn.innerHTML='<i class="fa-send" style="display:block;width:16px;height:16px"></i>';
   const label=document.createElement('div');label.textContent='1 ảnh Xóa tất cả';area.append(label);btn.style.cssText='width:30px;height:30px';
   area.append(img,btn);
+  box.addEventListener('input',()=>{
+   const replacement=btn.cloneNode(true);
+   replacement.querySelector('i').className='fa-Sent';
+   replacement.onclick=btn.onclick;btn.replaceWith(replacement);
+  },{once:true});
   btn.onclick=()=>{
    window.inlineSent=(window.inlineSent||0)+1;
    const n=document.createElement('article');n.className='msg-item is-me';
