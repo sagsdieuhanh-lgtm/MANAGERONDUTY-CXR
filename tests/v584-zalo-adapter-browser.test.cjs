@@ -25,6 +25,19 @@ await page.evaluate(()=>{
 });
 let modern=await call({op:'pair',group:'Nhóm thử AUTO ZALO'});
 assert.ok(modern.ok,modern.error);assert.equal(modern.pair.attr,'anim-data-id');assert.equal(modern.pair.value,'g123456789');
+await page.evaluate(()=>{
+ const item=document.querySelector('.conv-item'),title=document.querySelector('.header-title');
+ item.classList.remove('selected');title.textContent='Hội thoại khác';
+ const input=document.querySelector('#chatInput > div');
+ input.removeAttribute('contenteditable');input.firstChild.textContent='Nháp cần giữ';
+ item.onclick=()=>{window.switchCount=(window.switchCount||0)+1;item.classList.add('selected');title.textContent='Nhóm thử AUTO ZALO';input.contentEditable='true'};
+});
+assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
+assert.equal(await page.evaluate(()=>window.switchCount||0),0);
+await page.locator('#input_line_0').evaluate(n=>n.innerHTML='<br>');
+assert.ok((await call({op:'preflight',pair:modern.pair})).ok);
+assert.equal(await page.evaluate(()=>window.switchCount),1);
+await page.locator('.conv-item').evaluate(n=>n.onclick=null);
 let info=(await call({op:'diagnose',group:'Nhóm thử AUTO ZALO'})).diagnostic;
 assert.ok(info.groupEvidence&&info.composerFound&&info.composerEmpty&&info.stableIdentity);
 assert.equal(info.matchingRows,1);assert.equal(info.selectedRows,1);

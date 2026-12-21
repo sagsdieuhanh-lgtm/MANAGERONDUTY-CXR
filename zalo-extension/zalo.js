@@ -77,10 +77,26 @@ async function activate(pair){
  if(!composer()&&target(pair)&&blank(line)&&line.isConnected)line.click();
  for(let i=0;i<10&&!composer()&&target(pair);i++)await new Promise(resolve=>setTimeout(resolve,80));
 }
-function ensureEmpty(){const c=composer();if(!blank(c)||tray(composeArea(c))||mediaIn(composeArea(c)).some(n=>!n.matches('img')||/^(blob:|data:image)/.test(n.src)||n.closest('[class*="preview"],[class*="attach"]')))throw Error('Ô soạn tin không trống hoặc không xác minh được.');if(all('dialog[open],[role="dialog"]').length)throw Error('Zalo đang mở hộp thoại.');return c}
+function ensureEmpty(c=composer()){if(!blank(c)||tray(composeArea(c))||mediaIn(composeArea(c)).some(n=>!n.matches('img')||/^(blob:|data:image)/.test(n.src)||n.closest('[class*="preview"],[class*="attach"]')))throw Error('Ô soạn tin không trống hoặc không xác minh được.');if(all('dialog[open],[role="dialog"]').length)throw Error('Zalo đang mở hộp thoại.');return c}
 async function choose(pair){if(!pair||!norm(pair.group)||norm(pair.group).length>120||!['data-conversation-id','data-conv-id','id','anim-data-id'].includes(pair.attr)||!pair.value)throw Error('Chưa ghim nhóm hợp lệ.');GROUP=norm(pair.group);
- if(!target(pair)){if(composer())ensureEmpty();else if(header())throw Error('Không xác minh được ô soạn tin của hội thoại đang mở.');else if(all('dialog[open],[role="dialog"]').length)throw Error('Zalo đang mở hộp thoại.');const r=matches(pair);if(r.length!==1)throw Error('Không thấy đúng ID nhóm đã ghim trong danh sách Zalo; hãy mở lại nhóm.');const clickTarget=newRow(r[0])?conv(r[0]):r[0];if(!clickTarget)throw Error('Không xác minh được dòng nhóm để mở.');clickTarget.click();await wait(()=>target(pair))}
- await new Promise(r=>setTimeout(r,350));if(!target(pair))throw Error('Nhóm chưa ổn định.');await activate(pair);if(!target(pair))throw Error('Nhóm đã thay đổi.');ensureEmpty();return true
+ if(!target(pair)){
+  // A background chat may have a read-only placeholder until focused.
+  // Never activate or paste into another conversation.
+  if(header()&&!composer())await wait(()=>target(pair)||composer()||one('#chatInput #input_line_0'),1800).catch(()=>null);
+ }
+ if(!target(pair)){
+  if(all('dialog[open],[role="dialog"]').length)throw Error('Zalo đang mở hộp thoại.');
+  const current=composer(),box=one('#chatInput');
+  if(current)ensureEmpty(current);
+  else if(header()||box){
+   const line=box&&one('#input_line_0',box);
+   if(!line||editors(box).length||box.querySelector('input,textarea,[contenteditable="true"]')||line.isContentEditable)
+    throw Error('Zalo chưa tải xong ô soạn. Mở lại nhóm đã ghim và kiểm tra.');
+   ensureEmpty(line);
+  }
+  const r=matches(pair);if(r.length!==1)throw Error('Không thấy đúng ID nhóm đã ghim trong danh sách Zalo; hãy mở lại nhóm.');const clickTarget=newRow(r[0])?conv(r[0]):r[0];if(!clickTarget)throw Error('Không xác minh được dòng nhóm để mở.');clickTarget.click();await wait(()=>target(pair))}
+ await new Promise(r=>setTimeout(r,350));if(!target(pair))throw Error('Nhóm chưa ổn định.');if(!composer())await wait(()=>!target(pair)||composer()||one('#chatInput #input_line_0'),2200).catch(()=>null);
+ await activate(pair);if(!target(pair))throw Error('Nhóm đã thay đổi.');ensureEmpty();return true
 }
 function pair(group){GROUP=norm(group);if(!GROUP||GROUP.length>120)throw Error('Tên nhóm không hợp lệ.');const h=header(),r=rows().filter(selected);if(!groupHeader(h)||r.length!==1)throw Error('Hãy mở đúng nhóm đã cấu hình; cần xác minh tên, nhóm và dòng đang chọn.');const id=idOf(r[0]);if(!id)throw Error('Không xác minh được mã nhóm ổn định.');return {group:GROUP,...id}}
 function tray(area){
@@ -128,7 +144,7 @@ function preview(c){
 function setCaption(el,t){el.focus();if(el.isContentEditable){const line=one('#input_line_0',el);(line||el).textContent=t;el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:t}))}else{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,t);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}if(norm(el.isContentEditable?el.innerText:el.value)!==t)throw Error('Không xác minh được caption.')}
 function outgoing(text){return all('.msg-item.is-me,.msg-item.me,[data-is-self="true"],[data-sender="self"]').filter(n=>norm(n.innerText).includes(text)&&[...n.querySelectorAll('img[src]')].some(i=>visible(i)&&i.naturalWidth>=100&&i.naturalHeight>=100&&!i.closest('.avatar,.msg-avatar,[data-avatar]'))&&!n.querySelector('[aria-busy="true"],.uploading,.sending'))}
 async function exactPreview(img,bytes){const url=new URL(source(img),location.href);if(url.protocol!=='data:'&&(url.protocol!=='blob:'||url.origin!==location.origin))return false;if(url.protocol==='data:'&&!url.href.startsWith('data:image/'))return false;const previewBytes=new Uint8Array(await (await fetch(url.href,{cache:'no-store'})).arrayBuffer());return previewBytes.length===bytes.length&&previewBytes.every((b,i)=>b===bytes[i])}
-function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.2.6',pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
+function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.2.7',pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
 async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(pair))throw Error('Nhóm đã thay đổi.');const old=new Set(outgoing(p.caption));if(old.size)throw Error('Nhóm đã có tin đi cùng nội dung ngày mai. Kiểm tra thủ công, không gửi trùng.');const raw=atob(p.base64),bytes=Uint8Array.from(raw,x=>x.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],p.filename,{type:'image/png'}));
  c.focus();if(!target(pair)||composer()!==c||!blank(c))throw Error('Nhóm hoặc ô nhập đã thay đổi.');
  c.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:dt}));
