@@ -53,6 +53,20 @@ assert.ok((await call({op:'preflight',pair:modern.pair})).ok);
 await page.locator('#input_line_0').evaluate(n=>n.textContent='Nháp');
 assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
 await page.locator('#input_line_0').evaluate(n=>n.innerHTML='<br>');
+await page.evaluate(()=>{
+ const box=document.querySelector('#chatInput');box.removeAttribute('contenteditable');
+ box.querySelector('#input_line_0').onclick=()=>setTimeout(()=>box.setAttribute('contenteditable','true'),50);
+});
+assert.ok((await call({op:'preflight',pair:modern.pair})).ok);
+await page.evaluate(()=>{
+ const box=document.querySelector('#chatInput');box.removeAttribute('contenteditable');
+ box.innerHTML='<div id="input_line_0"><br></div><textarea></textarea>';
+});
+assert.ok((await call({op:'preflight',pair:modern.pair})).ok);
+await page.locator('#chatInput textarea').fill('Nháp');
+assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
+await page.locator('#chatInput textarea').evaluate(n=>n.remove());
+assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
 await page.locator('.header-title').evaluate(n=>n.textContent='Nhóm sai');
 assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);
 assert.equal(await page.evaluate(()=>sends),1);
