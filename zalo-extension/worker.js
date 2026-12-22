@@ -48,10 +48,14 @@ async function handle(m,sender){
   if(Date.now()-Number(await get('lastSample')||0)<60000)throw Error('Mỗi phút chỉ gửi thử một lần.');
   const pre=await askZalo({op:'preflight',pair});
   if(!pre?.ok)throw Error(pre?.error||'Chưa xác minh nhóm.');
-  const canvas=new OffscreenCanvas(800,300),ctx=canvas.getContext('2d');
-  ctx.fillStyle='#102848';ctx.fillRect(0,0,800,300);ctx.textAlign='center';
-  ctx.fillStyle='#65e1ca';ctx.font='bold 50px sans-serif';ctx.fillText('SAGS CXR · GỬI THỬ',400,125);
-  ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.fillText('Ảnh kiểm tra kết nối AUTO ZALO',400,195);
+  const canvas=new OffscreenCanvas(1300,1108),ctx=canvas.getContext('2d');
+  ctx.fillStyle='#102848';ctx.fillRect(0,0,1300,1108);ctx.textAlign='center';
+  ctx.fillStyle='#65e1ca';ctx.font='bold 50px sans-serif';ctx.fillText('SAGS CXR · GỬI THỬ',650,165);
+  ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.fillText('Ảnh kiểm tra kết nối AUTO ZALO',650,240);
+  for(let i=0;i<8;i++){
+   ctx.fillStyle=i%2?'#f0f6fb':'#fff';ctx.fillRect(40,310+i*92,1220,90);
+   ctx.fillStyle='#183952';ctx.fillText('THỬ NGHIỆM 0'+(i+1)+'  ·  KHÔNG PHẢI LỊCH XE',650,366+i*92);
+  }
   const png=await canvas.convertToBlob({type:'image/png'});
   let raw='';for(const b of new Uint8Array(await png.arrayBuffer()))raw+=String.fromCharCode(b);
   const payload={base64:btoa(raw),filename:'SAGS-TEST.png',caption:'[GỬI THỬ] AUTO ZALO · '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})};

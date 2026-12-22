@@ -198,6 +198,17 @@ async function exactPreview(img,bytes){
   if(scaled&&(Math.min(shown.width,shown.height)<64||shown.width>original.width||shown.height>original.height||Math.abs(original.width*shown.height-original.height*shown.width)>Math.max(original.width,original.height)))return false;
   // Reproduce a full-frame encoded thumbnail. Require exact bytes, never accept a crop or perceptual similarity.
   if(jpeg&&!scaled&&jpegFrameMatch(original,shown))return true;
+  // Zalo caps the long edge at 1024 before encoding the JPEG preview.
+  // Only compare a full proportional rendition, never a square crop.
+  if(jpeg&&scaled&&Math.max(w,h)===1024&&Math.min(w,h)>=256){
+   const frame=document.createElement('canvas');frame.width=w;frame.height=h;
+   const draw=frame.getContext('2d',{willReadFrequently:true});
+   for(const quality of ['low','high','medium']){
+    draw.clearRect(0,0,w,h);draw.imageSmoothingQuality=quality;
+    draw.drawImage(original,0,0,w,h);
+    if(jpegFrameMatch(frame,shown))return true;
+   }
+  }
   if((jpeg||webp)&&Math.min(w,h)>=64&&w*h<=1024*1024){
    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
    const ctx=canvas.getContext('2d'),mime=jpeg?'image/jpeg':'image/webp';
@@ -231,7 +242,7 @@ async function exactPreview(img,bytes){
   return true;
  }catch{return false}finally{original?.close();shown?.close()}
 }
-function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c)&&!tray(composeArea(c)),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.3.2',previewImages:previews(composeArea(c)).length,pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
+function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c)&&!tray(composeArea(c)),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.3.3',previewImages:previews(composeArea(c)).length,pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
 async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(pair))throw Error('Nhóm đã thay đổi.');const old=new Set(outgoing(p.caption));if(old.size)throw Error('Nhóm đã có tin đi cùng nội dung ngày mai. Kiểm tra thủ công, không gửi trùng.');const raw=atob(p.base64),bytes=Uint8Array.from(raw,x=>x.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],p.filename,{type:'image/png'}));
  c.focus();if(!target(pair)||composer()!==c||!blank(c))throw Error('Nhóm hoặc ô nhập đã thay đổi.');
  c.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:dt}));
