@@ -152,6 +152,35 @@ function preview(c){
 }
 function setCaption(el,t){el.focus();if(el.isContentEditable){const line=one('#input_line_0',el);(line||el).textContent=t;el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:t}))}else{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,t);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}if(norm(el.isContentEditable?el.innerText:el.value)!==t)throw Error('Không xác minh được caption.')}
 function outgoing(text){return all('.msg-item.is-me,.msg-item.me,[data-is-self="true"],[data-sender="self"]').filter(n=>norm(n.innerText).includes(text)&&[...n.querySelectorAll('img[src]')].some(i=>visible(i)&&i.naturalWidth>=100&&i.naturalHeight>=100&&!i.closest('.avatar,.msg-avatar,[data-avatar]'))&&!n.querySelector('[aria-busy="true"],.uploading,.sending'))}
+// Compare decoded, opaque, full-size JPEG only. Check local contrast as well as global error.
+function jpegFrameMatch(original,shown){
+ const w=original.width,h=original.height;
+ if(w!==shown.width||h!==shown.height||Math.min(w,h)<64||w*h>6000000)return false;
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=128;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.globalCompositeOperation='copy';
+ let total=0,min=255,max=0;
+ for(let y=0;y<h;y+=128){
+  const rows=Math.min(128,h-y);
+  const read=b=>{ctx.drawImage(b,0,-y);return ctx.getImageData(0,0,w,rows).data};
+  const a=read(original),b=read(shown);
+  for(let j=0;j<rows;j+=8)for(let i=0;i<w;i+=8){
+   let r=0,g=0,blue=0,luma=0,n=0,peaks=0;
+   for(let yy=j;yy<Math.min(j+8,rows);yy++)for(let xx=i;xx<Math.min(i+8,w);xx++){
+    const k=(yy*w+xx)*4;
+    if(a[k+3]!==255||b[k+3]!==255)return false;
+    const dr=a[k]-b[k],dg=a[k+1]-b[k+1],db=a[k+2]-b[k+2];
+    const light=(77*a[k]+150*a[k+1]+29*a[k+2])/256;
+    min=Math.min(min,light);max=Math.max(max,light);
+    const d=Math.abs((77*dr+150*dg+29*db)/256);
+    if(d>100||d>55&&++peaks>3)return false;
+    luma+=d;r+=dr;g+=dg;blue+=db;n++;
+    total+=Math.abs(dr)+Math.abs(dg)+Math.abs(db);
+   }
+   if(luma>n*16||Math.max(Math.abs(r),Math.abs(g),Math.abs(blue))>n*24)return false;
+  }
+ }
+ return max-min>40&&total<=w*h*3*8;
+}
 let previewInfo='';
 async function exactPreview(img,bytes){
  previewInfo='Không đọc được nguồn ảnh xem trước';
@@ -168,6 +197,7 @@ async function exactPreview(img,bytes){
   const scaled=original.width!==shown.width||original.height!==shown.height;
   if(scaled&&(Math.min(shown.width,shown.height)<64||shown.width>original.width||shown.height>original.height||Math.abs(original.width*shown.height-original.height*shown.width)>Math.max(original.width,original.height)))return false;
   // Reproduce a full-frame encoded thumbnail. Require exact bytes, never accept a crop or perceptual similarity.
+  if(jpeg&&!scaled&&jpegFrameMatch(original,shown))return true;
   if((jpeg||webp)&&Math.min(w,h)>=64&&w*h<=1024*1024){
    const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
    const ctx=canvas.getContext('2d'),mime=jpeg?'image/jpeg':'image/webp';
@@ -208,7 +238,7 @@ async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(
  let v=await wait(()=>preview(composer()||c),10000).catch(()=>{
   const area=one('dialog[open],[role="dialog"]')||composeArea(composer()||c);
   throw Error('Dừng sau khi dán · ảnh nhận diện '+previews(area).length+' · nút Gửi '+(area?sendControls(area).length:0)+' · khay '+(tray(area)?'có':'không')+'. Chưa bấm Gửi.');
- });const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Chưa xác minh ảnh · '+previewInfo+' · Không bấm gửi.');if(!target(pair))throw Error('Nhóm thay đổi sau khi dán ảnh; không bấm gửi.');
+ });const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Chưa xác minh ảnh · '+previewInfo+' · Không bấm gửi.');if(!target(pair)||source(v.img)!==src||preview(composer()||c)?.img!==v.img)throw Error('Nhóm hoặc ảnh thay đổi sau khi dán. Không gửi.');
  if(v.inline){
   // Zalo may replace the composer with an inert input line after paste.
   if(!composer())await activate(pair);

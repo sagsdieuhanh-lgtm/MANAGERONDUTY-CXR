@@ -119,6 +119,22 @@ const checks=await page.evaluate(async()=>{
 });
 assert.deepEqual(checks,[true,true,false,false]);
 console.log('PASS JPEG/WebP thumbnail, changed image and wrong aspect rejected');
+const jpegDiv=await page.evaluate(async()=>{
+ const a=document.createElement('canvas');a.width=800;a.height=300;
+ const ctx=a.getContext('2d');
+ function draw(day){
+  ctx.fillStyle='#102848';ctx.fillRect(0,0,800,300);ctx.fillStyle='#65e1ca';ctx.font='bold 50px sans-serif';ctx.fillText('SAGS CXR · GỬI THỬ',100,125);
+  ctx.fillStyle='white';ctx.font='30px sans-serif';ctx.fillText('Ảnh kiểm tra kết nối AUTO ZALO '+day,100,195);
+ }
+ draw('23');
+ const bytes=Uint8Array.from(atob(a.toDataURL().split(',')[1]),c=>c.charCodeAt(0));
+ const div=document.createElement('div');document.body.append(div);
+ const test=q=>{div.style.backgroundImage='url('+a.toDataURL('image/jpeg',q)+')';return window.checkThumb(div,bytes)};
+ const results=[await test(.83),await test(.67),await test(.95)];
+ draw('28');results.push(await test(.83));div.remove();return results;
+});
+assert.deepEqual(jpegDiv,[true,true,true,false]);
+console.log('PASS 800x300 JPEG DIV incl changed digit guard');
 const sample=await page.evaluate(()=>{
  const box=document.querySelector('#chatInput');
  box.parentElement.querySelectorAll('button').forEach(n=>n.remove());
