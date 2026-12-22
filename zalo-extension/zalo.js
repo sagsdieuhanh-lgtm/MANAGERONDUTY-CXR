@@ -152,14 +152,65 @@ function preview(c){
 }
 function setCaption(el,t){el.focus();if(el.isContentEditable){const line=one('#input_line_0',el);(line||el).textContent=t;el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:t}))}else{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,t);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}if(norm(el.isContentEditable?el.innerText:el.value)!==t)throw Error('Không xác minh được caption.')}
 function outgoing(text){return all('.msg-item.is-me,.msg-item.me,[data-is-self="true"],[data-sender="self"]').filter(n=>norm(n.innerText).includes(text)&&[...n.querySelectorAll('img[src]')].some(i=>visible(i)&&i.naturalWidth>=100&&i.naturalHeight>=100&&!i.closest('.avatar,.msg-avatar,[data-avatar]'))&&!n.querySelector('[aria-busy="true"],.uploading,.sending'))}
-async function exactPreview(img,bytes){const url=new URL(source(img),location.href);if(url.protocol!=='data:'&&(url.protocol!=='blob:'||url.origin!==location.origin))return false;if(url.protocol==='data:'&&!url.href.startsWith('data:image/'))return false;const previewBytes=new Uint8Array(await (await fetch(url.href,{cache:'no-store'})).arrayBuffer());if(previewBytes.length===bytes.length&&previewBytes.every((b,i)=>b===bytes[i]))return true;
+// Compare decoded, opaque, full-size JPEG only. Check local contrast as well as global error.
+function jpegFrameMatch(original,shown){
+ const w=original.width,h=original.height;
+ if(w!==shown.width||h!==shown.height||Math.min(w,h)<64||w*h>6000000)return false;
+ const canvas=document.createElement('canvas');canvas.width=w;canvas.height=128;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.globalCompositeOperation='copy';
+ let total=0,min=255,max=0;
+ for(let y=0;y<h;y+=128){
+  const rows=Math.min(128,h-y);
+  const read=b=>{ctx.drawImage(b,0,-y);return ctx.getImageData(0,0,w,rows).data};
+  const a=read(original),b=read(shown);
+  for(let j=0;j<rows;j+=8)for(let i=0;i<w;i+=8){
+   let r=0,g=0,blue=0,luma=0,n=0,peaks=0;
+   for(let yy=j;yy<Math.min(j+8,rows);yy++)for(let xx=i;xx<Math.min(i+8,w);xx++){
+    const k=(yy*w+xx)*4;
+    if(a[k+3]!==255||b[k+3]!==255)return false;
+    const dr=a[k]-b[k],dg=a[k+1]-b[k+1],db=a[k+2]-b[k+2];
+    const light=(77*a[k]+150*a[k+1]+29*a[k+2])/256;
+    min=Math.min(min,light);max=Math.max(max,light);
+    const d=Math.abs((77*dr+150*dg+29*db)/256);
+    if(d>100||d>55&&++peaks>3)return false;
+    luma+=d;r+=dr;g+=dg;blue+=db;n++;
+    total+=Math.abs(dr)+Math.abs(dg)+Math.abs(db);
+   }
+   if(luma>n*16||Math.max(Math.abs(r),Math.abs(g),Math.abs(blue))>n*24)return false;
+  }
+ }
+ return max-min>40&&total<=w*h*3*8;
+}
+let previewInfo='';
+async function exactPreview(img,bytes){
+ previewInfo='Không đọc được nguồn ảnh xem trước';
+ const url=new URL(source(img),location.href);if(url.protocol!=='data:'&&(url.protocol!=='blob:'||url.origin!==location.origin))return false;if(url.protocol==='data:'&&!url.href.startsWith('data:image/'))return false;const previewBytes=new Uint8Array(await (await fetch(url.href,{cache:'no-store'})).arrayBuffer());if(previewBytes.length===bytes.length&&previewBytes.every((b,i)=>b===bytes[i]))return true;
  // PNG metadata and compression can change without changing pixels.
  let original,shown;
  try{
   original=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
   shown=await createImageBitmap(new Blob([previewBytes]));
+  const w=shown.width,h=shown.height;
+  const jpeg=previewBytes[0]===255&&previewBytes[1]===216;
+  const webp=String.fromCharCode(...previewBytes.slice(8,12))==='WEBP';
+  previewInfo=[original.width+'×'+original.height,'→',w+'×'+h,jpeg?'JPEG':webp?'WebP':previewBytes[0]===137?'PNG':'khác',img.tagName].join(' ');
   const scaled=original.width!==shown.width||original.height!==shown.height;
   if(scaled&&(Math.min(shown.width,shown.height)<64||shown.width>original.width||shown.height>original.height||Math.abs(original.width*shown.height-original.height*shown.width)>Math.max(original.width,original.height)))return false;
+  // Reproduce a full-frame encoded thumbnail. Require exact bytes, never accept a crop or perceptual similarity.
+  if(jpeg&&!scaled&&jpegFrameMatch(original,shown))return true;
+  if((jpeg||webp)&&Math.min(w,h)>=64&&w*h<=1024*1024){
+   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext('2d'),mime=jpeg?'image/jpeg':'image/webp';
+   for(const quality of ['low','high','medium']){
+    ctx.clearRect(0,0,w,h);ctx.imageSmoothingQuality=quality;ctx.drawImage(original,0,0,w,h);
+    for(const q of [.8,.9,.92,.75,.85,.7,.6,1]){
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q));
+     if(blob?.size!==previewBytes.length)continue;
+     const candidate=new Uint8Array(await blob.arrayBuffer());
+     if(candidate.every((v,i)=>v===previewBytes[i]))return true;
+    }
+   }
+  }
   if(scaled){
    // Accept only a pixel-exact, proportional browser resize, never a fuzzy match.
    const thumb=document.createElement('canvas');thumb.width=shown.width;thumb.height=shown.height;
@@ -180,14 +231,14 @@ async function exactPreview(img,bytes){const url=new URL(source(img),location.hr
   return true;
  }catch{return false}finally{original?.close();shown?.close()}
 }
-function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c)&&!tray(composeArea(c)),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.3.0',previewImages:previews(composeArea(c)).length,pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
+function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c)&&!tray(composeArea(c)),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.3.2',previewImages:previews(composeArea(c)).length,pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
 async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(pair))throw Error('Nhóm đã thay đổi.');const old=new Set(outgoing(p.caption));if(old.size)throw Error('Nhóm đã có tin đi cùng nội dung ngày mai. Kiểm tra thủ công, không gửi trùng.');const raw=atob(p.base64),bytes=Uint8Array.from(raw,x=>x.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],p.filename,{type:'image/png'}));
  c.focus();if(!target(pair)||composer()!==c||!blank(c))throw Error('Nhóm hoặc ô nhập đã thay đổi.');
  c.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:dt}));
  let v=await wait(()=>preview(composer()||c),10000).catch(()=>{
   const area=one('dialog[open],[role="dialog"]')||composeArea(composer()||c);
   throw Error('Dừng sau khi dán · ảnh nhận diện '+previews(area).length+' · nút Gửi '+(area?sendControls(area).length:0)+' · khay '+(tray(area)?'có':'không')+'. Chưa bấm Gửi.');
- });const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Ảnh xem trước không khớp chính xác PNG nguồn. Không bấm gửi.');if(!target(pair))throw Error('Nhóm thay đổi sau khi dán ảnh; không bấm gửi.');
+ });const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Chưa xác minh ảnh · '+previewInfo+' · Không bấm gửi.');if(!target(pair)||source(v.img)!==src||preview(composer()||c)?.img!==v.img)throw Error('Nhóm hoặc ảnh thay đổi sau khi dán. Không gửi.');
  if(v.inline){
   // Zalo may replace the composer with an inert input line after paste.
   if(!composer())await activate(pair);
