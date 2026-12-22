@@ -119,6 +119,52 @@ const checks=await page.evaluate(async()=>{
 });
 assert.deepEqual(checks,[true,true,false,false]);
 console.log('PASS JPEG/WebP thumbnail, changed image and wrong aspect rejected');
+for(const file of ['v21-shuttle-model.js','v21-shuttle-export.js'])await page.addScriptTag({content:fs.readFileSync(file,'utf8')});
+const shuttle=await page.evaluate(async()=>{
+ const api=window.SagsShuttleExport._test,date='2026-12-23',rows=api.normalize([],[],date);
+ rows.filter(r=>r.direction==='CXR_NHA')[0].is_custom=true;
+ const original=api.drawHoliday({rows,date},null,'christmas',null);
+ const png=original.toDataURL().split(',')[1],bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0));
+ const b=document.createElement('canvas');b.width=1024;b.height=873;
+ const t=b.getContext('2d'),div=document.createElement('div');document.body.append(div);
+ const checks=[];
+ for(const quality of ['low','high']){
+  t.imageSmoothingQuality=quality;t.drawImage(original,0,0,1024,873);
+  for(const q of [.83,.73]){
+   div.style.backgroundImage='url('+b.toDataURL('image/jpeg',q)+')';
+   checks.push(await window.checkThumb(div,bytes));
+  }
+ }
+ window.shuttlePreview=b.toDataURL('image/jpeg',.83);
+ t.fillStyle='black';t.font='bold 23px Arial';t.fillText('9',230,455);
+ div.style.backgroundImage='url('+b.toDataURL('image/jpeg',.83)+')';
+ checks.push(await window.checkThumb(div,bytes));div.remove();
+ return {w:original.width,h:original.height,checks,png};
+});
+assert.deepEqual([shuttle.w,shuttle.h,...shuttle.checks],[1300,1108,true,true,true,true,false]);
+await page.evaluate(()=>{
+ const box=document.querySelector('#chatInput');
+ box.innerHTML='<div id="input_line_0"><br></div>';box.setAttribute('contenteditable','true');
+ box.parentElement.querySelectorAll('button').forEach(n=>n.remove());
+ window.shuttleClicks=0;
+ box.onpaste=()=>{
+  const label=document.createElement('div'),img=document.createElement('div'),btn=document.createElement('button');
+  img.style.cssText='width:70px;height:70px;background-image:url('+window.shuttlePreview+')';
+  label.textContent='1 ảnh Xóa tất cả';btn.style.cssText='width:30px;height:30px';
+  btn.innerHTML='<i class="fa-send" style="display:block;width:16px;height:16px"></i>';
+  box.after(label,img,btn);
+  btn.onclick=()=>{
+   window.shuttleClicks++;
+   const n=document.createElement('article');n.className='msg-item is-me';
+   const media=document.createElement('img');media.src=window.shuttlePreview;
+   n.append(box.innerText,media);document.body.append(n);img.remove();btn.remove();label.remove();
+  };
+ };
+});
+const dispatch=await call({op:'send',pair:modern.pair,payload:{...payload,base64:shuttle.png,caption:'TBĐH gửi lịch xe chạy ngày mai (23/12/2026)'}});
+assert.ok(dispatch.verified,dispatch.error);
+assert.equal(await page.evaluate(()=>shuttleClicks),1);
+console.log('PASS shuttle 1300x1108 to 1024x873 JPEG DIV, wrong digit blocked, exactly one simulated click and receipt');
 const jpegDiv=await page.evaluate(async()=>{
  const a=document.createElement('canvas');a.width=800;a.height=300;
  const ctx=a.getContext('2d');
