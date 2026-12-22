@@ -1,3 +1,6 @@
+## V2.12 – Hiển thị theo chiều rộng
+Trong Hồ sơ & báo cáo, bộ lọc và nút xuất tự xuống hàng khi thiếu chỗ. Trên điện thoại, chọn khoảng ngày trực tiếp trong bộ lọc bộ đàm. Dùng Làm mới trong bộ đàm. Thanh công cụ Báo cáo nhanh, Xe giao ca và Phân quyền tự sắp xếp theo chiều rộng.
+
 ## V2.11 – Sổ bộ đàm độc lập
 Chọn máy và ca sáng hoặc tối, chụp ảnh và xác nhận. Người giữ và ca lấy từ giao dịch. Không dùng lịch làm. Mở Hồ sơ để xem mọi ngày hoặc chọn khoảng ngày trong Hồ sơ & báo cáo. Báo mất ghi thông tin phát hiện và giờ báo. Quản lý xác nhận Đã tìm thấy, sau đó ký trả riêng. Quá ca không tự báo mất.
 

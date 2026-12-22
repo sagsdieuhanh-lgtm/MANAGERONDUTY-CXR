@@ -259,7 +259,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        }
        console.log('PASS mobile actual routes at '+width+'px: EREPORT, Viber, quick shift, shuttle, RNS, admin, BTGD');
      }
-     if(label==='phone'){
+     {
        // Exercise the production radio script in its iframe against a deterministic
        // synthetic SDK. No real radio account, proof or operational database.
        const radioFixture=()=>{
@@ -309,6 +309,16 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await radio.locator('#traceTab').click();
        await radio.locator('#reportCode').selectOption('DH01');
        await radio.locator('#ledger .entry29').first().waitFor();
+       const metrics=await radio.locator('#ledger > .actions').evaluate(bar=>{
+        const box=bar.getBoundingClientRect();
+        return Array.from(bar.querySelectorAll('button'),b=>{
+         const r=b.getBoundingClientRect(),s=getComputedStyle(b);
+         return {label:b.innerText,width:r.width,height:r.height,overflow:b.scrollWidth>b.clientWidth+1||r.right>box.right+1||r.left<box.left-1,wrap:s.overflowWrap};
+        });
+       });
+       assert.equal(metrics.length,5);
+       assert.ok(metrics.every(m=>m.width>=70&&m.height>=44&&m.height<=85&&!m.overflow&&m.wrap==='normal'),JSON.stringify(metrics));
+       console.log('Radio controls '+width,JSON.stringify(metrics));
        assert.match(await radio.locator('#ledger .entry29').first().innerText(),/Không ký trả/);
        await radio.locator('#reportRows .report-event').waitFor();
        await radio.locator('.trace-filters summary').click();
@@ -330,6 +340,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await page.evaluate(()=>{sb=window.__radioOldClient;delete window.__radioOldClient;});
        await context.unroute('**/vendor/supabase.js?**');
        await context.unroute('**/radio/sign-only.js?**');
+     }
+     if(label==='phone'){
        // Exercise the actual account renderer with a synthetic API response.
        // With network blocked, the empty list has no height before data arrives.
        await page.evaluate(async()=>{
