@@ -1,3 +1,6 @@
+## V2.10 – Xác nhận ảnh bộ đàm trên điện thoại
+Khi ký nhận, trả, trả thay hoặc đổi máy, thanh điều hướng tạm ẩn. Cuộn ảnh và ghi chú trong biểu mẫu. Nút Xác nhận ở cuối màn hình. Đóng hộp thoại để quay về điều hướng MANAGER.
+
 ## V2.9 – Sổ bộ đàm
 - Ký nhận bộ đàm → chọn máy, chọn ca và chụp ảnh rõ mã máy. Trả cũng cần ảnh trực tiếp. Khi chưa ký trả vẫn có thể nhận máy khác. Nếu đang cầm máy còn lượt cũ, mở Nhận tiếp máy chưa ký trả, xác nhận và chụp ảnh mới. Không tự tạo giờ trả cũ.
 - Quản lý → Hồ sơ máy để xem toàn bộ lịch sử và ảnh từng lượt. Hồ sơ & báo cáo → chọn ngày trong Bộ lọc rồi bấm Tuần (thứ hai đến chủ nhật) hoặc Tháng. Hôm nay đặt lại bộ lọc. Kỳ tính theo ngày ca nhận, giữ cả giờ trả sau kỳ. Máy đang giữ từ kỳ trước vẫn nằm ở Quản lý.

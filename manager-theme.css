@@ -860,3 +860,13 @@ html[data-manager-theme] body #v300Root #v300Page .v52-viber-inputs{grid-templat
   background-color:var(--m-surface)!important;
  }
 }
+
+@media screen and (max-width:1024px),screen and (max-height:600px){
+ html:root:has(#managerRadioFrame[data-radio-modal]),
+ html:root body:has(#managerRadioFrame[data-radio-modal]){overflow:hidden!important}
+ html:root[data-manager-theme] body.v300-ready:has(#managerRadioFrame[data-radio-modal]) #v300Root .v407-bottom-nav,
+ body:has(#managerRadioFrame[data-radio-modal]) > header{display:none!important}
+ html:root body #v300Root #v300Page #managerRadioFrame[data-radio-modal]{
+  position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;z-index:2147483646!important;border-radius:0!important;margin:0!important;
+ }
+}
