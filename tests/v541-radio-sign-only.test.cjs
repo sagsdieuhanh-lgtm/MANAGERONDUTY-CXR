@@ -67,3 +67,18 @@ assert.match(proxy,/device.held_at is distinct from p_held_at/);
 assert.match(proxy,/Trả thay vì người nhận quên trả/);
 assert.match(js,/manager_radio_return_on_behalf/);
 assert.match(html,/id="traceToday"/);
+
+const ledgerSQL=read('radio/ledger-v29.sql');
+assert.match(ledgerSQL,/security_invoker=true/);
+assert.match(ledgerSQL,/is distinct from d.held_at/);
+assert.match(ledgerSQL,/lead\(received\)/);
+assert.match(js,/manager_radio_pending_devices/);
+assert.match(js,/Nhận tiếp/);
+const helpers=new Function('addDay',js.slice(js.indexOf('function period29'),js.indexOf("for(const id of ['week29'"))+js.slice(js.indexOf('function classify29'),js.indexOf('async function loadLedger'))+';return {period29,classify29,summary29}')((d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10));
+assert.deepEqual(helpers.period29('2027-01-01',false),['2026-12-28','2027-01-03']);
+assert.deepEqual(helpers.period29('2028-02-03',true),['2028-02-01','2028-02-29']);
+const due_at='2026-12-22T08:30:00+07:00';
+assert.equal(helpers.classify29({state:'OPEN',due_at},Date.parse(due_at)),'Quá hạn chưa trả');
+assert.equal(helpers.classify29({state:'MISSING',due_at},0),'Không ký trả');
+assert.deepEqual(helpers.summary29(['PROXY','RETURNED','OPEN','MISSING'].map(state=>({actor_name:'A',actor_id:'1',state}))),[['A',4,1,1,1,1,0,0]]);
+console.log('PASS radio ledger: period boundaries, missing signatures and proxy returns');
