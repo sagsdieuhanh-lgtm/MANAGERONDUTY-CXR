@@ -71,3 +71,26 @@
 .entry29{display:grid;gap:6px}
 .warn29{color:#982219!important;background:#ffe6df;padding:6px;border-radius:5px;-webkit-text-fill-color:#982219!important}
 #pendingBox{margin:14px 0}
+
+/* Keep the camera and confirmation controls outside the scrolling form. */
+@media screen {
+ #sign[open],#camera[open]{box-sizing:border-box;max-height:calc(100dvh - 20px);overflow:hidden;padding:12px}
+ #signForm,#camera[open]{display:flex;flex-direction:column;gap:10px}
+ #signForm{max-height:calc(100dvh - 48px);margin:0}
+ .sign-scroll{min-height:0;overflow:auto;overscroll-behavior:contain;padding:2px 4px}
+ #sign .dialog-head,#camera .dialog-head,#submit,#snap{flex:none;margin:0}
+ #signStatus:not(:empty){margin:0;max-height:14dvh;overflow:auto}
+ #sign .photo{margin:8px 0;padding:10px}
+ #sign .photo img{max-height:min(220px,29dvh)}
+ #sign .photo-time:not(:empty){margin:4px 0 10px}
+ #submit,#snap{min-height:48px;width:100%}
+ #camera video{min-height:0;flex:1 1 auto;object-fit:contain;margin:0}
+}
+@media screen and (max-width:900px),screen and (max-height:600px){
+ #sign[open],#camera[open]{width:100%;height:100dvh;max-width:none;max-height:100dvh;inset:0;margin:0;border:0;border-radius:0;padding:max(10px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));background-color:var(--radio-surface,#fff)!important}
+ #signForm{height:100%;max-height:none}
+ .sign-scroll{flex:1}
+ #sign .dialog-head h2,#camera .dialog-head h2{font-size:18px}
+ #sign textarea{font-size:16px}
+}
+@media screen and (max-height:420px){#cameraStatus{display:none}.photo-confirm-note{display:none}}

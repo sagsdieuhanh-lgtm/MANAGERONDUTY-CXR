@@ -298,7 +298,14 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await radio.locator('#snap').click();await radio.locator('#photo-old').waitFor();
        assert.match(await radio.locator('#photo-time-old').innerText(),/\d{2}\/\d{2}\/\d{4} \d{2}:\d{2}:\d{2} \(GMT\+7\)/);
        await cameraFrame.waitForFunction(()=>{const im=document.getElementById('photo-old');return im.naturalHeight>480&&im.src.startsWith('data:image/jpeg')&&window.__qaCameraStream.getTracks().every(t=>t.readyState==='ended')});
+       if(width<=767){
+         const rect=await radio.locator('#submit').boundingBox();
+         const size=page.viewportSize();
+         assert.ok(rect && rect.y>=0 && rect.y+rect.height<=size.height && rect.height>=44,'Mobile confirmation in viewport '+JSON.stringify(rect));
+         assert.ok(await page.evaluate(()=>{const el=document.querySelector('#managerRadioFrame'),r=el.getBoundingClientRect();return document.elementFromPoint(innerWidth/2,r.bottom-35)===el && !document.querySelector('.v407-bottom-nav')?.getClientRects().length}),'Radio dialog above navigation');
+       }
        assert.equal(await radio.locator('#signature').count(),0);await radio.locator('#shift').selectOption('AM');await radio.locator('#submit').click();await radio.locator('#done[open]').waitFor();const submitted=await page.evaluate(()=>window.__radioQARequest);assert.equal(submitted.p_signature,null);assert.ok(submitted.p_photo.startsWith('data:image/jpeg;base64,'));assert.equal(submitted.p_code,'DH01');await radio.locator('#ack').click();
+       if(width<=767)await page.locator('#managerRadioFrame:not([data-radio-modal])').waitFor();
        await radio.locator('#traceTab').click();
        await radio.locator('#reportCode').selectOption('DH01');
        await radio.locator('#ledger .entry29').first().waitFor();
