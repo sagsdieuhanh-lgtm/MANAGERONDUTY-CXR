@@ -45,6 +45,7 @@ const app=http.createServer((req,res)=>{const filename=new URL(req.url,'http://l
  assert.equal(await page.locator('#submit').isDisabled(),true);
  assert.equal(await page.locator('#receiveWarning').getAttribute('data-same-duty'),'false');
  await page.locator('#shift').selectOption('PM');await page.locator('#receiveAck').check();
+ await page.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const g=c.getContext('2d');g.fillStyle='#27ae60';g.fillRect(0,0,640,480);const stream=c.captureStream(10);Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>stream});});
  await page.getByRole('button',{name:'Chụp ảnh trực tiếp'}).click();
  await page.locator('#camera[open]').waitFor();await page.waitForFunction(()=>document.querySelector('#video').videoWidth>0&&document.querySelector('#video').readyState>=2);
  await page.locator('#snap').click();await page.locator('#photo-old').waitFor({state:'visible'});
@@ -57,7 +58,7 @@ const app=http.createServer((req,res)=>{const filename=new URL(req.url,'http://l
  await page.locator('#receiveAck').check();await page.locator('#submit').click();await page.locator('#done').waitFor({state:'visible'});
  const calls=await page.evaluate(()=>window.__qaCalls);
  assert.equal(calls.length,1);assert.equal(calls[0].p_code,'DH03');assert.equal(calls[0].p_shift,'PM');assert.match(calls[0].p_note,/^@R29\|.*\|Đã xác nhận nhận bàn giao trực tiếp\. Nhận tiếp cùng ca\./);
- await page.locator('#ack').click();
+ await page.locator('#ack').click();await page.waitForFunction(()=>!document.querySelector('#refresh').disabled);
  await openReceive('ĐH04');await page.locator('#shift').selectOption('PM');assert.equal(await page.locator('#receiveWarning').getAttribute('data-same-duty'),'false');assert.equal(await page.locator('#submit').isDisabled(),true);await page.locator('#cancel').click();
  await page.locator('#devices .device').filter({hasText:'ĐH01'}).getByRole('button',{name:'Ký nhận'}).click();assert.equal(await page.locator('#receiveWarning').isVisible(),false);assert.equal(await page.locator('#receiveAckWrap').isVisible(),false);await page.locator('#cancel').click();
  await page.locator('#devices .device').filter({hasText:'ĐH02'}).getByRole('button',{name:'Ký trả'}).click();assert.equal(await page.locator('#receiveAckWrap').isVisible(),false);await page.locator('#cancel').click();

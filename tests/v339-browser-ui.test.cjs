@@ -287,7 +287,9 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        const radio=page.frameLocator('#managerRadioFrame');
        await radio.locator('#signTab').click();
        await radio.locator('#devices button').first().waitFor();
-       await radio.locator('#pendingBox[open] > summary').waitFor();
+       await radio.locator('#pendingBox > summary').waitFor();
+       assert.equal(await radio.locator('#pendingBox').getAttribute('open'),null,'Pending devices are collapsed until explicitly opened');
+       await radio.locator('#pendingBox > summary').click();await radio.locator('#pendingBox[open] > summary').waitFor();
        assert.match(await radio.locator('#pendingList').innerText(),/Nhận tiếp/);assert.match(await radio.locator('#pendingList').innerText(),/QA Holder/);
        const cameraFrame=page.frames().find(f=>f.url().includes('/radio/index.html'));
        await cameraFrame.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const g=c.getContext('2d');g.fillStyle='#27ae60';g.fillRect(0,0,640,480);const stream=c.captureStream(10);window.__qaCameraStream=stream;Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>stream});});
