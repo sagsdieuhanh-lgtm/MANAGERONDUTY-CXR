@@ -3,7 +3,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs'),{chromium}=requ
 const executablePath=process.env.CHROME_BIN||['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/usr/bin/chromium','/opt/google/chrome/chrome'].find(fs.existsSync);
 (async()=>{const browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox']});try{const page=await browser.newPage();await page.route('https://chat.zalo.me/**',route=>route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><meta charset=utf-8><div id="list"><div class="conv-item active" data-conversation-id="group123"><span>Nhóm thử AUTO ZALO</span></div></div><div id="chat-box-header"><span id="name">Nhóm thử AUTO ZALO</span><span>12 thành viên</span></div><div id="chat-input-contenteditable" contenteditable="true" style="width:300px;height:30px;border:1px solid"></div><div id="messages"></div>'}));await page.goto('https://chat.zalo.me/');
 await page.evaluate(()=>{window.chrome={runtime:{id:'fixture-ext',onMessage:{addListener(f){window.listener=f}}}};window.call=m=>new Promise(resolve=>window.listener(m,{id:'fixture-ext'},resolve));window.sends=0;const c=document.getElementById('chat-input-contenteditable');c.addEventListener('paste',e=>{const f=e.clipboardData.files[0],d=document.createElement('dialog'),img=document.createElement('img'),t=document.createElement('textarea'),b=document.createElement('button');img.src=URL.createObjectURL(f);img.style.width='180px';b.textContent='Gửi';d.append(img,t,b);document.body.append(d);d.showModal();b.onclick=()=>{window.sends++;const n=document.createElement('article');n.className='msg-item is-me';n.append(document.createTextNode(t.value));const media=document.createElement('img');const canvas=document.createElement('canvas');canvas.width=180;canvas.height=180;media.src=canvas.toDataURL();n.append(media);document.getElementById('messages').append(n);d.remove()}})});
-await page.addScriptTag({content:fs.readFileSync('zalo-extension/zalo.js','utf8')});
+await page.addScriptTag({content:fs.readFileSync('zalo-extension/zalo.js','utf8').replace('async function exactPreview(', 'window.checkThumb=exactPreview;async function exactPreview(')});
 const call=m=>page.evaluate(m=>window.call(m),m);
 let p=await call({op:'pair',group:'Nhóm thử AUTO ZALO'});assert.ok(p.ok,p.error);const pair=p.pair;assert.equal(pair.group,'Nhóm thử AUTO ZALO');
 assert.ok((await call({op:'diagnose',group:'Nhóm thử AUTO ZALO'})).diagnostic.groupEvidence);
@@ -107,6 +107,18 @@ await page.evaluate(()=>{
 const inlineResult=await call({op:'send',pair:modern.pair,payload:{...payload,caption:'Gửi thử nội tuyến'}});
 assert.ok(inlineResult.verified,inlineResult.error);
 assert.equal(await page.evaluate(()=>inlineSent),1);
+const checks=await page.evaluate(async()=>{
+ const a=document.createElement('canvas');a.width=800;a.height=300;
+ const ctx=a.getContext('2d');ctx.fillStyle='navy';ctx.fillRect(0,0,800,300);ctx.fillStyle='white';ctx.font='36px Arial';ctx.fillText('Lịch xe 23/12',80,125);
+ const bytes=Uint8Array.from(atob(a.toDataURL().split(',')[1]),c=>c.charCodeAt(0));
+ const b=document.createElement('canvas');b.width=240;b.height=90;const t=b.getContext('2d');t.drawImage(a,0,0,240,90);
+ const test=async mime=>{const img=new Image();img.src=b.toDataURL(mime,.8);return window.checkThumb(img,bytes)};
+ const results=[await test('image/jpeg'),await test('image/webp')];
+ t.fillStyle='red';t.fillRect(20,20,20,20);results.push(await test('image/jpeg'));
+ b.width=90;t.drawImage(a,0,0,90,90);results.push(await test('image/jpeg'));return results;
+});
+assert.deepEqual(checks,[true,true,false,false]);
+console.log('PASS JPEG/WebP thumbnail, changed image and wrong aspect rejected');
 const sample=await page.evaluate(()=>{
  const box=document.querySelector('#chatInput');
  box.parentElement.querySelectorAll('button').forEach(n=>n.remove());

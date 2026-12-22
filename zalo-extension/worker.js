@@ -64,9 +64,11 @@ async function handle(m,sender){
  if(m.op==='pair'&&popup)return exclusive(async()=>{if(!validGroup(m.group))throw Error('Nhập tên nhóm chính xác');const group=norm(m.group),r=await askZalo({op:'pair',group});if(!r?.ok||r.pair?.group!==group)throw Error(r?.error||'Chưa xác minh đúng nhóm.');await chrome.storage.local.set({[PAIR]:r.pair});return {ok:true,group}});
  if(m.op==='unpair'&&popup)return exclusive(async()=>{await chrome.storage.local.remove([PAIR,DEVICE]);return {ok:true}});
  const pair=await get(PAIR),p=m.payload||{};
- if(m.op==='status')return {ok:true,sample:popup?await get('sampleOutcome'):undefined,paired:!!pair,group:pair?.group||'',background:await get(STATUS)||'Chưa cấp thiết bị chạy nền'};
+ if(m.op==='status'){
+ const device=await get(DEVICE),ready=!!(pair&&device?.token&&device.group===pair.group);
+ return {ok:true,sample:popup?await get('sampleOutcome'):undefined,paired:!!pair,group:pair?.group||'',background:ready?(await get(STATUS)||'Đã cấp thiết bị · chờ kiểm tra kết nối'):'Chưa cấp thiết bị cho nhóm này · vào MANAGER trên trình duyệt này và lưu cấu hình'};}
  if(m.op==='preflight'&&manager)return exclusive(async()=>{if(!pair||pair.group!==norm(p.group))throw Error('Chưa ghim đúng nhóm đã cấu hình.');const r=await askZalo({op:'preflight',pair});if(!r?.ok)throw Error(r?.error||'Chưa xác minh nhóm.');return {ok:true,ready:true}});
- if(m.op==='provision'&&manager)return exclusive(async()=>{if(!pair||pair.group!==norm(p.group)||typeof p.token!=='string'||!/^[0-9a-f]{64}$/.test(p.token))throw Error('Thiết bị hoặc nhóm không hợp lệ');await chrome.storage.local.set({[DEVICE]:{token:p.token,group:pair.group}});await ensureAlarm();return {ok:true}});
+ if(m.op==='provision'&&manager)return exclusive(async()=>{if(!pair||pair.group!==norm(p.group)||typeof p.token!=='string'||!/^[0-9a-f]{64}$/.test(p.token))throw Error('Thiết bị hoặc nhóm không hợp lệ');await chrome.storage.local.set({[DEVICE]:{token:p.token,group:pair.group}});await report('Đã cấp thiết bị · chờ kiểm tra kết nối');await ensureAlarm();return {ok:true}});
  throw Error('Không cho gửi trực tiếp từ MANAGER; dùng AUTO ZALO chạy nền.');
 }
 chrome.runtime.onMessage.addListener((m,s,reply)=>{if(m.target==='render-v585')return false;handle(m,s).then(reply,e=>reply({ok:false,error:e.message||String(e)}));return true});

@@ -152,14 +152,35 @@ function preview(c){
 }
 function setCaption(el,t){el.focus();if(el.isContentEditable){const line=one('#input_line_0',el);(line||el).textContent=t;el.dispatchEvent(new InputEvent('input',{bubbles:true,inputType:'insertText',data:t}))}else{const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,t);el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}))}if(norm(el.isContentEditable?el.innerText:el.value)!==t)throw Error('Không xác minh được caption.')}
 function outgoing(text){return all('.msg-item.is-me,.msg-item.me,[data-is-self="true"],[data-sender="self"]').filter(n=>norm(n.innerText).includes(text)&&[...n.querySelectorAll('img[src]')].some(i=>visible(i)&&i.naturalWidth>=100&&i.naturalHeight>=100&&!i.closest('.avatar,.msg-avatar,[data-avatar]'))&&!n.querySelector('[aria-busy="true"],.uploading,.sending'))}
-async function exactPreview(img,bytes){const url=new URL(source(img),location.href);if(url.protocol!=='data:'&&(url.protocol!=='blob:'||url.origin!==location.origin))return false;if(url.protocol==='data:'&&!url.href.startsWith('data:image/'))return false;const previewBytes=new Uint8Array(await (await fetch(url.href,{cache:'no-store'})).arrayBuffer());if(previewBytes.length===bytes.length&&previewBytes.every((b,i)=>b===bytes[i]))return true;
+let previewInfo='';
+async function exactPreview(img,bytes){
+ previewInfo='Không đọc được nguồn ảnh xem trước';
+ const url=new URL(source(img),location.href);if(url.protocol!=='data:'&&(url.protocol!=='blob:'||url.origin!==location.origin))return false;if(url.protocol==='data:'&&!url.href.startsWith('data:image/'))return false;const previewBytes=new Uint8Array(await (await fetch(url.href,{cache:'no-store'})).arrayBuffer());if(previewBytes.length===bytes.length&&previewBytes.every((b,i)=>b===bytes[i]))return true;
  // PNG metadata and compression can change without changing pixels.
  let original,shown;
  try{
   original=await createImageBitmap(new Blob([bytes],{type:'image/png'}));
   shown=await createImageBitmap(new Blob([previewBytes]));
+  const w=shown.width,h=shown.height;
+  const jpeg=previewBytes[0]===255&&previewBytes[1]===216;
+  const webp=String.fromCharCode(...previewBytes.slice(8,12))==='WEBP';
+  previewInfo=[original.width+'×'+original.height,'→',w+'×'+h,jpeg?'JPEG':webp?'WebP':previewBytes[0]===137?'PNG':'khác',img.tagName].join(' ');
   const scaled=original.width!==shown.width||original.height!==shown.height;
   if(scaled&&(Math.min(shown.width,shown.height)<64||shown.width>original.width||shown.height>original.height||Math.abs(original.width*shown.height-original.height*shown.width)>Math.max(original.width,original.height)))return false;
+  // Reproduce a full-frame encoded thumbnail. Require exact bytes, never accept a crop or perceptual similarity.
+  if((jpeg||webp)&&Math.min(w,h)>=64&&w*h<=1024*1024){
+   const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;
+   const ctx=canvas.getContext('2d'),mime=jpeg?'image/jpeg':'image/webp';
+   for(const quality of ['low','high','medium']){
+    ctx.clearRect(0,0,w,h);ctx.imageSmoothingQuality=quality;ctx.drawImage(original,0,0,w,h);
+    for(const q of [.8,.9,.92,.75,.85,.7,.6,1]){
+     const blob=await new Promise(resolve=>canvas.toBlob(resolve,mime,q));
+     if(blob?.size!==previewBytes.length)continue;
+     const candidate=new Uint8Array(await blob.arrayBuffer());
+     if(candidate.every((v,i)=>v===previewBytes[i]))return true;
+    }
+   }
+  }
   if(scaled){
    // Accept only a pixel-exact, proportional browser resize, never a fuzzy match.
    const thumb=document.createElement('canvas');thumb.width=shown.width;thumb.height=shown.height;
@@ -187,7 +208,7 @@ async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(
  let v=await wait(()=>preview(composer()||c),10000).catch(()=>{
   const area=one('dialog[open],[role="dialog"]')||composeArea(composer()||c);
   throw Error('Dừng sau khi dán · ảnh nhận diện '+previews(area).length+' · nút Gửi '+(area?sendControls(area).length:0)+' · khay '+(tray(area)?'có':'không')+'. Chưa bấm Gửi.');
- });const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Ảnh xem trước không khớp chính xác PNG nguồn. Không bấm gửi.');if(!target(pair))throw Error('Nhóm thay đổi sau khi dán ảnh; không bấm gửi.');
+ });const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Chưa xác minh ảnh · '+previewInfo+' · Không bấm gửi.');if(!target(pair))throw Error('Nhóm thay đổi sau khi dán ảnh; không bấm gửi.');
  if(v.inline){
   // Zalo may replace the composer with an inert input line after paste.
   if(!composer())await activate(pair);
