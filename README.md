@@ -1,3 +1,9 @@
+## V2.13 · Bộ đàm
+
+Thiết bị → tìm mã hoặc người giữ → ký nhận, trả bằng ảnh trực tiếp. Mở Thêm thao tác để đổi máy, báo mất hoặc xem hồ sơ theo quyền. Quản lý và kho nằm trong •••. Truy soát ghép từng lượt nhận với lượt trả. Nhận tiếp vẫn lưu dấu thiếu ký trả của người trước.
+
+Báo cáo → chọn ngày, tuần, tháng hoặc khoảng ngày và tất cả máy hoặc một máy → In / Lưu PDF → chọn Lưu dưới dạng PDF. Tổng quan bao gồm máy không phát sinh. Tên và bộ lọc ngoại lệ chỉ áp dụng cho phần chi tiết. Có thể kèm ảnh. Ngày tính theo GMT+7, gồm lượt giữ từ trước kỳ. Dấu — ở đầu/cuối kỳ nghĩa là không có người giữ được ghi nhận. Giờ báo mất là giờ khai báo. Không liên kết lịch làm hoặc tự trừ điểm.
+
 ## V2.12 – Hiển thị theo chiều rộng
 Trong Hồ sơ & báo cáo, bộ lọc và nút xuất tự xuống hàng khi thiếu chỗ. Trên điện thoại, chọn khoảng ngày trực tiếp trong bộ lọc bộ đàm. Dùng Làm mới trong bộ đàm. Thanh công cụ Báo cáo nhanh, Xe giao ca và Phân quyền tự sắp xếp theo chiều rộng.
 
