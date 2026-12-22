@@ -1,3 +1,6 @@
+## V2.11 – Sổ bộ đàm độc lập
+Chọn máy và ca sáng hoặc tối, chụp ảnh và xác nhận. Người giữ và ca lấy từ giao dịch. Không dùng lịch làm. Mở Hồ sơ để xem mọi ngày hoặc chọn khoảng ngày trong Hồ sơ & báo cáo. Báo mất ghi thông tin phát hiện và giờ báo. Quản lý xác nhận Đã tìm thấy, sau đó ký trả riêng. Quá ca không tự báo mất.
+
 ## V2.10 – Xác nhận ảnh bộ đàm trên điện thoại
 Khi ký nhận, trả, trả thay hoặc đổi máy, thanh điều hướng tạm ẩn. Cuộn ảnh và ghi chú trong biểu mẫu. Nút Xác nhận ở cuối màn hình. Đóng hộp thoại để quay về điều hướng MANAGER.
 
@@ -5,7 +8,7 @@ Khi ký nhận, trả, trả thay hoặc đổi máy, thanh điều hướng t�
 - Ký nhận bộ đàm → chọn máy, chọn ca và chụp ảnh rõ mã máy. Trả cũng cần ảnh trực tiếp. Khi chưa ký trả vẫn có thể nhận máy khác. Nếu đang cầm máy còn lượt cũ, mở Nhận tiếp máy chưa ký trả, xác nhận và chụp ảnh mới. Không tự tạo giờ trả cũ.
 - Quản lý → Hồ sơ máy để xem toàn bộ lịch sử và ảnh từng lượt. Hồ sơ & báo cáo → chọn ngày trong Bộ lọc rồi bấm Tuần (thứ hai đến chủ nhật) hoặc Tháng. Hôm nay đặt lại bộ lọc. Kỳ tính theo ngày ca nhận, giữ cả giờ trả sau kỳ. Máy đang giữ từ kỳ trước vẫn nằm ở Quản lý.
 - Giữ mốc cảnh báo hiện hành 19h01 ca sáng, 08h30 ca tối. Trả trễ nằm trong tự trả. Thiếu ký cá nhân gồm trả thay và không ký trước lượt nhận tiếp. Không tự trừ điểm.
-- Mở Đối chiếu lịch làm khi không lọc tên hoặc máy. Ghép mã lịch trùng duy nhất với phần đầu email bỏ hậu tố -cxr. Lịch S, C, S/COOR, C/COOR chỉ để đối chiếu. Không suy diễn bắt buộc nhận.
+
 - Xuất Excel XML 4 trang tính và ảnh PNG tổng hợp. PDF kèm ảnh vẫn ở nhật ký, bộ lọc loại giao dịch chỉ áp dụng cho nhật ký. Ảnh lưu với sự kiện trong Supabase, chỉ tải khi xem hoặc in.
 - Cơ sở dữ liệu hiện hữu áp dụng radio/ledger-v29.sql một lần sau các bản cập nhật bộ đàm trước đó.
 

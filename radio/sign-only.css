@@ -94,3 +94,16 @@
  #sign textarea{font-size:16px}
 }
 @media screen and (max-height:420px){#cameraStatus{display:none}.photo-confirm-note{display:none}}
+
+.find11{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;margin:14px 0}
+.find11>*{min-width:0;width:100%;min-height:44px;font-size:16px;border-radius:10px}
+#work .devices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px}
+#work .device{display:flex;flex-direction:column;gap:8px;align-items:stretch;overflow-wrap:anywhere;padding:14px}
+#work .device strong{font-size:21px}
+#work .device .actions{margin-top:auto;flex-wrap:wrap}
+#work .device button{min-height:44px}
+#work .device[hidden]{display:none!important}
+[data-tone]{border-left:5px solid #27986a!important}
+[data-tone=held]{border-left-color:#4697ef!important}
+[data-tone=late]{border-left-color:#eba331!important}
+[data-tone=lost]{border-left-color:#ee5353!important}

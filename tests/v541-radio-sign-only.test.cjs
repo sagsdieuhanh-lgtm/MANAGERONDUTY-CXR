@@ -45,7 +45,7 @@ assert.match(management,/manager_radio_incidents enable row level security/);
 assert.match(management,/holder_id is not null then raise exception/);
 assert.match(js,/manager_radio_permission_set/);
 assert.match(js,/manager_radio_can_manage/);
-assert.doesNotMatch(js,/manager_radio_incident_report|manager_radio_incident_resolve/);
+assert.doesNotMatch(js,/manager_radio_incident_report|cxr_roster_api|manager_radio_roster_keys/);assert.match(js,/manager_radio_lost/);assert.match(js,/manager_radio_incident_resolve/);
 assert.doesNotMatch(html,/incidentDialog|incidentSection/);
 assert.match(js,/select\('photo,signature,new_photo'\)/);
 assert.match(html,/id="management"/);
