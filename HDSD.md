@@ -1,3 +1,11 @@
+## V2.9 – Sổ bộ đàm
+- Ký nhận bộ đàm → chọn máy, chọn ca và chụp ảnh rõ mã máy. Trả cũng cần ảnh trực tiếp. Khi chưa ký trả vẫn có thể nhận máy khác. Nếu đang cầm máy còn lượt cũ, mở Nhận tiếp máy chưa ký trả, xác nhận và chụp ảnh mới. Không tự tạo giờ trả cũ.
+- Quản lý → Hồ sơ máy để xem toàn bộ lịch sử và ảnh từng lượt. Hồ sơ & báo cáo → chọn ngày trong Bộ lọc rồi bấm Tuần (thứ hai đến chủ nhật) hoặc Tháng. Hôm nay đặt lại bộ lọc. Kỳ tính theo ngày ca nhận, giữ cả giờ trả sau kỳ. Máy đang giữ từ kỳ trước vẫn nằm ở Quản lý.
+- Giữ mốc cảnh báo hiện hành 19h01 ca sáng, 08h30 ca tối. Trả trễ nằm trong tự trả. Thiếu ký cá nhân gồm trả thay và không ký trước lượt nhận tiếp. Không tự trừ điểm.
+- Mở Đối chiếu lịch làm khi không lọc tên hoặc máy. Ghép mã lịch trùng duy nhất với phần đầu email bỏ hậu tố -cxr. Lịch S, C, S/COOR, C/COOR chỉ để đối chiếu. Không suy diễn bắt buộc nhận.
+- Xuất Excel XML 4 trang tính và ảnh PNG tổng hợp. PDF kèm ảnh vẫn ở nhật ký, bộ lọc loại giao dịch chỉ áp dụng cho nhật ký. Ảnh lưu với sự kiện trong Supabase, chỉ tải khi xem hoặc in.
+- Cơ sở dữ liệu hiện hữu áp dụng radio/ledger-v29.sql một lần sau các bản cập nhật bộ đàm trước đó.
+
 ## V2.8 – Đồng bộ Báo cáo nhanh và giảm tải khi cuộn
 - Mở Báo cáo nhanh, chọn đúng ngày và ca. Nháp tự lưu sau khi dừng nhập. Chờ “Nháp đã đồng bộ” rồi mở cùng tài khoản trên máy khác. Khi đang mở, bấm Đồng bộ hoặc đợi 30 giây.
 - LƯU ONLINE lưu nháp riêng nếu còn thiếu dữ liệu. Khi đủ, nút này lưu vào lịch sử chung theo phiên bản. Xuất PNG và JSON vẫn hoạt động như trước.

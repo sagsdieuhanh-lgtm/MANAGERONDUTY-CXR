@@ -59,3 +59,15 @@
  .manage-row {align-items:flex-start;flex-wrap:wrap}
  .manage-actions {max-width:none}
 }
+
+#ledger{margin:16px 0;overflow-wrap:anywhere}
+#ledger summary,#pendingBox summary{cursor:pointer;font-weight:700;padding:14px 0}
+#ledger button,#pendingBox button{min-height:44px;margin:3px;white-space:normal}
+#ledger .actions,.trace-quick{display:flex;flex-wrap:wrap;gap:5px}
+.trace-quick label{flex:1 1 170px;min-width:0}
+.totals29{display:grid;grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:8px;margin:12px 0}
+.totals29>div,.entry29{border:1px solid var(--m-line,#99acbe);padding:12px;border-radius:12px;margin:6px 0}
+.totals29 strong{display:block;font-size:24px}
+.entry29{display:grid;gap:6px}
+.warn29{color:#982219!important;background:#ffe6df;padding:6px;border-radius:5px;-webkit-text-fill-color:#982219!important}
+#pendingBox{margin:14px 0}
