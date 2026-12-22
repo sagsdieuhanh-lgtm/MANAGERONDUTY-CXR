@@ -870,3 +870,21 @@ html[data-manager-theme] body #v300Root #v300Page .v52-viber-inputs{grid-templat
   position:fixed!important;inset:0!important;width:100%!important;height:100dvh!important;min-height:0!important;max-height:none!important;z-index:2147483646!important;border-radius:0!important;margin:0!important;
  }
 }
+
+@media screen {
+ #v300Root :is(.v214-actions,.sharedAccessActions,.nr-actions,.v370-nav-row,.v300-tools,.rns-tabs,.manager-admin-tabs){flex-wrap:wrap;min-width:0}
+ #v300Root :is(.v214-actions,.sharedAccessActions,.nr-actions,.v370-nav-row,.v300-tools,.rns-tabs,.manager-admin-tabs) button:not([hidden]){
+ max-width:100%;white-space:normal;word-break:normal;overflow-wrap:normal;line-height:1.3;hyphens:none}
+ #v300Root :is(.v214-actions,.sharedAccessActions)>button{flex:1 1 128px;min-width:0}
+ #v300Root :is(.v300-main,.v300-card,.v300-top,#v300Page,#v368QuickHost){min-width:0}
+}
+@media screen and (max-width:1024px),screen and (pointer:coarse){
+ #v300Root :is(.v214-actions,.sharedAccessActions,.nr-actions,.v370-nav-row,.rns-tabs,.manager-admin-tabs,.er397-photo-actions,.er392-foot) button:not([hidden]){min-height:44px!important;height:auto}
+ #v300Root :is(.nr-shell,.v24-wrap,.manager-rns,.er392-sheet,.manager-admin-tabs) :is(input,select,textarea):not([type=checkbox],[type=radio],[type=hidden],.er371-paper *){font-size:16px}
+ #v300Root :is(.nr-shell,.v24-wrap,.manager-rns,.er392-sheet,#v300Page) :is(button,input,select,textarea,summary){scroll-margin-block:84px calc(106px + env(safe-area-inset-bottom))}
+}
+@media screen and (max-width:767px){
+ html:root[data-manager-theme] body #v300Root .v300-main[data-v380-view="radio-custody"] .v300-tools{display:none!important}
+ html:root[data-manager-theme] body #v300Root #managerRadioFrame:not([data-radio-modal]){height:calc(100dvh - 229px - env(safe-area-inset-bottom))!important;min-height:240px!important}
+ html:root[data-manager-theme] body #v300Root #v300Page :is(.v214-actions,.sharedAccessActions)>button{flex:1 1 120px!important}
+}
