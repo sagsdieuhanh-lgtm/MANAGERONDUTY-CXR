@@ -46,5 +46,5 @@ const index=fs.readFileSync('index.html','utf8');
 assert.ok(index.includes('v21-shuttle-model.js?v=3.11'));
 assert.ok(/v24-shuttle-grid\.js\?v=3\.(?:1[1-9]|[2-9]\d|\d{3,})\b/.test(index));
 assert.ok(index.includes('v21-shuttle-export.js?v='));
-assert.ok(/APP_VERSION='V2\.14'/.test(index));
+assert.ok(/APP_VERSION='V2\.15'/.test(index));
 console.log('PASS V3.36: accurate coach advice in compact cards, no redundant banner/icons, exact fixed clocks, partial vs confirmed');
