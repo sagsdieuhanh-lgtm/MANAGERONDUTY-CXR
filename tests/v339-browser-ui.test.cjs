@@ -268,10 +268,10 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          const queryCalls=[];
          const ok=data=>({data,error:null});
          const makeQuery=table=>{
-           let columns='';const q={select(c){columns=c;return q},eq(k,v){queryCalls.push(['eq',k,v]);return q},ilike(k,v){queryCalls.push(['ilike',k,v]);return q},or(v){queryCalls.push(['or',v]);return q},gte(){return q},lt(){return q},lte(){return q},order(){return q},range(){return Promise.resolve(ok([event]))},maybeSingle(){return q.single()},single(){return Promise.resolve(ok(table==='ops_members'?{unit:'ADMIN',display_name:'QA',active:true}:table==='manager_radio_config'?{enabled:true}:{photo:pixel,signature:pixel,new_photo:null}))},then(resolve,reject){return Promise.resolve(ok(table==='manager_radio_devices'?[{code:'DH01',available:true,holder_id:null}]:[])).then(resolve,reject)}};
+           let columns='';const q={select(c){columns=c;return q},eq(k,v){queryCalls.push(['eq',k,v]);return q},ilike(k,v){queryCalls.push(['ilike',k,v]);return q},or(v){queryCalls.push(['or',v]);return q},gte(){return q},lt(){return q},lte(){return q},order(){return q},range(){return Promise.resolve(ok(table==='manager_radio_ledger'?[{...event,device:'DH01',actor_id:'synthetic',state:'MISSING',duty_day:'2026-12-10'}]:[event]))},maybeSingle(){return q.single()},single(){return Promise.resolve(ok(table==='ops_members'?{unit:'ADMIN',display_name:'QA',active:true}:table==='manager_radio_config'?{enabled:true}:{photo:pixel,signature:pixel,new_photo:null}))},then(resolve,reject){return Promise.resolve(ok(table==='manager_radio_devices'?[{code:'DH01',available:true,holder_id:null}]:[])).then(resolve,reject)}};
            return q;
          };
-         window.__radioFixtureClient={auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async(name,args)=>{if(name==='manager_radio_sign'){window.__radioQARequest=args;return ok({ok:true,signed_at:event.signed_at})}return ok(true)}};
+         window.__radioFixtureClient={auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async(name,args)=>{if(name==='manager_radio_pending_devices')return ok([{code:'DH02',held_at:event.signed_at}]);if(name==='manager_radio_sign'){window.__radioQARequest=args;return ok({ok:true,signed_at:event.signed_at})}return ok(true)}};
          window.__radioFixtureCalls=queryCalls;
          window.print=()=>{window.__radioPrinted={images:document.querySelectorAll('.report-photo-pages img').length,photos:document.body.classList.contains('print-radio-photos')}};
        };
@@ -287,6 +287,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        const radio=page.frameLocator('#managerRadioFrame');
        await radio.locator('#signTab').click();
        await radio.locator('#devices button').first().waitFor();
+       await radio.locator('#pendingBox summary').click();
+       assert.match(await radio.locator('#pendingList').innerText(),/Nhận tiếp/);
        const cameraFrame=page.frames().find(f=>f.url().includes('/radio/index.html'));
        await cameraFrame.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=480;const g=c.getContext('2d');g.fillStyle='#27ae60';g.fillRect(0,0,640,480);const stream=c.captureStream(10);window.__qaCameraStream=stream;Object.defineProperty(navigator.mediaDevices,'getUserMedia',{configurable:true,value:async()=>stream});});
        await radio.locator('#devices button').first().click();
@@ -299,6 +301,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        assert.equal(await radio.locator('#signature').count(),0);await radio.locator('#shift').selectOption('AM');await radio.locator('#submit').click();await radio.locator('#done[open]').waitFor();const submitted=await page.evaluate(()=>window.__radioQARequest);assert.equal(submitted.p_signature,null);assert.ok(submitted.p_photo.startsWith('data:image/jpeg;base64,'));assert.equal(submitted.p_code,'DH01');await radio.locator('#ack').click();
        await radio.locator('#traceTab').click();
        await radio.locator('#reportCode').selectOption('DH01');
+       await radio.locator('#ledger .entry29').first().waitFor();
+       assert.match(await radio.locator('#ledger .entry29').first().innerText(),/Không ký trả/);
        await radio.locator('#reportRows .report-event').waitFor();
        await radio.locator('.trace-filters summary').click();
        await radio.locator('#reportPerson').fill('Nguyễn');

@@ -34,15 +34,18 @@ function button(text,fn,cls='secondary'){const b=make('button',text,cls);b.type=
 function setBusy(v){busy=v;for(const n of sign.querySelectorAll('input,button,select,textarea'))n.disabled=v||!!request&&n.id!=='submit';$('submit').textContent=v?'ĐANG GỬI…':request?'KIỂM TRA / GỬI LẠI':'XÁC NHẬN'}
 async function identity(){await ensureRadioClient();const {data,error}=await client.auth.getUser();if(error||!data?.user||data.user.app_metadata?.rns_must_change_password===true)throw Error('Vui lòng đăng nhập MANAGER trước khi ký nhận.');const u=data.user;
  const q=await client.from('ops_members').select('unit,display_name,active').eq('user_id',u.id).maybeSingle();if(q.error||!q.data?.active)throw Error('Tài khoản Manager chưa hoạt động.');
- if(uid&&uid!==u.id){location.reload();throw Error('Phiên đã thay đổi');}uid=u.id;member=q.data;const [signGrant,manageGrant]=await Promise.all([client.rpc('manager_radio_can_sign'),client.rpc('manager_radio_can_manage')]);if(signGrant.error)throw signGrant.error;if(manageGrant.error)throw manageGrant.error;canSign=signGrant.data===true;canManage=manageGrant.data===true;if(!canSign&&!canManage)throw Error('Cần quyền EREPORT để ký nhận/trả hoặc quyền QUẢN LÝ BỘ ĐÀM để quản lý kho.');if(!canManage){holders.clear();permissions=[];reportGeneration++;reportQuery=null;reportOffset=0;$('reportRows').replaceChildren();$('reportPrint').disabled=true;$('reportPhotoPrint').disabled=true;reportEvents=[];reportComplete=false;$('proofBody').replaceChildren();$('permissionList').replaceChildren();if($('proofDialog').open)$('proofDialog').close();} $('account').textContent=(member.display_name||'Nhân viên MANAGER')+(canSign?' · EREPORT':'')+(canManage?' · Quản lý bộ đàm':'');}
+ if(uid&&uid!==u.id){location.reload();throw Error('Phiên đã thay đổi');}uid=u.id;member=q.data;const [signGrant,manageGrant]=await Promise.all([client.rpc('manager_radio_can_sign'),client.rpc('manager_radio_can_manage')]);if(signGrant.error)throw signGrant.error;if(manageGrant.error)throw manageGrant.error;canSign=signGrant.data===true;canManage=manageGrant.data===true;if(!canSign&&!canManage)throw Error('Cần quyền EREPORT để ký nhận/trả hoặc quyền QUẢN LÝ BỘ ĐÀM để quản lý kho.');if(!canManage){ledgerSeq++;$('ledger').replaceChildren();holders.clear();permissions=[];reportGeneration++;reportQuery=null;reportOffset=0;$('reportRows').replaceChildren();$('reportPrint').disabled=true;$('reportPhotoPrint').disabled=true;reportEvents=[];reportComplete=false;$('proofBody').replaceChildren();$('permissionList').replaceChildren();if($('proofDialog').open)$('proofDialog').close();} $('account').textContent=(member.display_name||'Nhân viên MANAGER')+(canSign?' · EREPORT':'')+(canManage?' · Quản lý bộ đàm':'');}
 async function load(){if(loading||busy)return;loading=true;$('refresh').disabled=true;try{$('account').textContent='Đang xác thực tài khoản…';status('Đang kết nối…');await ensureRadioClient();await identity();const q=await client.from('manager_radio_config').select('enabled').eq('id',1).single();if(q.error)throw q.error;
  enabled=q.data.enabled===true;
  const d=await client.from('manager_radio_devices').select('code,available,holder_id,holder_shift,held_at').order('code');if(d.error)throw d.error;devices=d.data||[];
  pendingRadios=[];
  if(canSign&&enabled){
-  const p=await client.rpc('manager_radio_pending_devices');
-  if(!p.error)pendingRadios=p.data||[];
-  $('pendingMsg').textContent=p.error?'Chưa tải được máy đang chờ ký trả. Hãy làm mới.':'';
+  try{
+   const p=await client.rpc('manager_radio_pending_devices');
+   if(p.error||!Array.isArray(p.data))throw Error();
+   pendingRadios=p.data.filter(x=>x?.code&&x.held_at);
+   $('pendingMsg').textContent='';
+  }catch{$('pendingMsg').textContent='Chưa tải được máy đang chờ ký trả. Hãy làm mới.'}
  }
  $('radioNav').hidden=!canManage;if(!canSign&&view==='sign')view=canManage?'manage':'sign';else if(!canManage)view='sign';
  if(!enabled&&member.unit==='ADMIN')view='stock';
