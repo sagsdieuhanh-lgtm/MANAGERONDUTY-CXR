@@ -1,3 +1,7 @@
+## V2.15 · Nhận tiếp bộ đàm – xác nhận bàn giao
+
+Máy đang có người giữ được tách khỏi danh sách máy sẵn sàng; máy mình giữ chỉ hiện luồng ký trả/đổi. Mở nhóm Máy đang có người giữ để nhận tiếp khi thực sự được bàn giao. Trước khi chụp ảnh và xác nhận, xem tên người giữ, ca và giờ nhận. Chọn ca của mình; nếu cùng ca và cùng ngày ca (ca tối trước 08:00 thuộc ngày hôm trước), cảnh báo đỏ. Tích xác nhận đã được bàn giao trực tiếp đúng máy thì nút xác nhận mới mở. Đổi ca phải xác nhận lại. Nếu không tải được thông tin người giữ, làm mới rồi nhận. Máy chưa ký trả vẫn được nhận tiếp và lượt trước giữ nguyên dấu thiếu ký trả; không tạo giờ trả giả. Không liên kết lịch làm. Máy sẵn sàng và ký trả vẫn như cũ.
+
 ## V2.14 · Auto Zalo 1.3.2
 
 Đã kiểm tra gửi ảnh mẫu trên Zalo Web với ảnh xem trước JPEG 800×300. Ảnh thử thành công chưa xác nhận lịch xe đã gửi. Trên đúng trình duyệt ghim nhóm, mở Quản trị hệ thống → Quản lý Auto Zalo · Xe giao ca. Nếu chưa cấp thiết bị, chọn đúng nhóm, bật tự động và lưu cấu hình. Giữ trình duyệt và Zalo Web mở, ô soạn trống. Sau khi đủ ĐH, PVHK và PVSĐ, hệ thống chờ hết khoảng thời gian đã cài đặt. Nếu chưa xác minh gửi, kiểm tra lịch sử nhóm trước khi xử lý thủ công để tránh trùng.

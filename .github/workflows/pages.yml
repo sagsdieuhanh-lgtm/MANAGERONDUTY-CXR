@@ -50,6 +50,7 @@ jobs:
           node tests/v384-passkey-browser.test.cjs
           node tests/v510-fds-browser.test.cjs
           node tests/v557-night-report-browser.test.cjs
+          node tests/v215-radio-receive-browser.test.cjs
           node tests/v584-zalo-adapter-browser.test.cjs
       - name: Save browser QA screenshots
         if: always()
