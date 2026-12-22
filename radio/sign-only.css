@@ -144,3 +144,31 @@
  .trace-quick button{font-size:13px!important;min-width:0;flex:1 1 auto;padding:9px 6px!important}
  .radio-nav button{font-size:13px!important;padding-inline:5px!important}
 }
+
+#radioNav{grid-template-columns:repeat(3,minmax(0,1fr)) 44px!important;gap:4px;overflow:visible;position:relative;z-index:3}
+#radioNav>button,#more13 summary{min-height:44px!important;white-space:nowrap!important;padding:4px!important;word-break:normal;font-size:clamp(11px,3.4vw,15px)!important}
+#more13 summary{display:grid;place-items:center;cursor:pointer}
+#more13>div{position:absolute;right:0;top:100%;background:var(--radio-surface,#193552);padding:8px;display:grid;gap:6px;border-radius:12px;box-shadow:0 8px 24px #0004}
+#options13,.pair13{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}
+#options13>*{min-width:0}#options13 :is(input:not([type=checkbox]),select){width:100%;min-width:0;box-sizing:border-box;min-height:44px}
+#options13 details{grid-column:1/-1}#options13 summary{cursor:pointer;padding:10px 0}
+#options13 button{grid-column:1/-1;min-height:46px}
+.pair13>div{border-left:3px solid #499cc7;padding-left:8px;overflow-wrap:anywhere}
+#book13{overflow:auto;max-width:100%}#book13 table{border-collapse:collapse;width:100%;font-size:13px}
+#book13 :is(td,th){padding:6px;text-align:left;border:1px solid #8999af80;white-space:pre-line}
+#book13 th{background:#659ccb30}#book13 img{max-width:43%;max-height:52mm}
+#devices .actions details,#pendingList .actions details{grid-column:1/-1;width:100%}
+.device .actions summary{padding:10px;cursor:pointer;text-align:center}
+@media screen and (min-width:760px){#options13{grid-template-columns:repeat(4,minmax(0,1fr))}#devices,#pendingList{grid-template-columns:repeat(3,minmax(0,1fr))!important}}
+@media screen and (min-width:1100px){#work{display:grid;grid-template-columns:2fr 1fr;gap:12px;align-items:start}#work>*{grid-column:1/-1}#work #devices{grid-column:1}#work #pendingBox{grid-column:2;grid-row:4}#work #pendingList{grid-template-columns:1fr!important}}
+@media screen and (max-width:540px){#book13 table:not(.matrix13) :is(tbody,tr,td){display:block}#book13 table:not(.matrix13) thead{display:none}#book13 table:not(.matrix13) td:before{content:attr(data-key) " · ";font-weight:bold}#book13 tr{margin-bottom:12px}#options13{gap:6px}}
+@media print{
+@page radio13{size:A4 landscape;margin:10mm}
+body.print13{page:radio13}
+body.print13>:not(main),body.print13 main>:not(#pdf13),body.print13 #pdf13>:not(#book13){display:none!important}
+body.print13 :is(main,#pdf13,#book13){display:block!important;width:100%!important;max-width:none!important;overflow:visible!important;padding:0!important;margin:0!important;border:none!important;box-shadow:none!important}
+body.print13,body.print13 *{color:#102136!important;background:white!important;height:auto!important;max-height:none}
+body.print13 #book13 table{font:9pt Arial}body.print13 #book13 :is(th,td){padding:4px}
+body.print13 #book13 :is(tr,figure,h3){break-inside:avoid}body.print13 h3{break-after:avoid}
+body.print13 #book13 .matrix13{font-size:7pt}
+}
