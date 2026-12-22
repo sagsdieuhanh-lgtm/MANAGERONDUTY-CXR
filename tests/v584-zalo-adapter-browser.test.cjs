@@ -120,10 +120,11 @@ const checks=await page.evaluate(async()=>{
 assert.deepEqual(checks,[true,true,false,false]);
 console.log('PASS JPEG/WebP thumbnail, changed image and wrong aspect rejected');
 for(const file of ['v21-shuttle-model.js','v21-shuttle-export.js'])await page.addScriptTag({content:fs.readFileSync(file,'utf8')});
-const shuttle=await page.evaluate(async()=>{
+const shuttle=await page.evaluate(async sources=>{
+ const [logo,art]=await Promise.all(sources.map(async src=>{const im=new Image();im.src=src;await im.decode();return im}));
  const api=window.SagsShuttleExport._test,date='2026-12-23',rows=api.normalize([],[],date);
  rows.filter(r=>r.direction==='CXR_NHA')[0].is_custom=true;
- const original=api.drawHoliday({rows,date},null,'christmas',null);
+ const original=api.drawHoliday({rows,date},logo,'christmas',art);
  const png=original.toDataURL().split(',')[1],bytes=Uint8Array.from(atob(png),c=>c.charCodeAt(0));
  const b=document.createElement('canvas');b.width=1024;b.height=873;
  const t=b.getContext('2d'),div=document.createElement('div');document.body.append(div);
@@ -140,7 +141,7 @@ const shuttle=await page.evaluate(async()=>{
  div.style.backgroundImage='url('+b.toDataURL('image/jpeg',.83)+')';
  checks.push(await window.checkThumb(div,bytes));div.remove();
  return {w:original.width,h:original.height,checks,png};
-});
+},['data:image/png;base64,'+fs.readFileSync('assets/logo-sags.png').toString('base64'),'data:image/webp;base64,'+fs.readFileSync('assets/holiday/tree-card-v356.webp').toString('base64')]);
 assert.deepEqual([shuttle.w,shuttle.h,...shuttle.checks],[1300,1108,true,true,true,true,false]);
 await page.evaluate(()=>{
  const box=document.querySelector('#chatInput');
