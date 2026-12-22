@@ -82,3 +82,22 @@ assert.equal(helpers.classify29({state:'OPEN',due_at},Date.parse(due_at)),'Quá 
 assert.equal(helpers.classify29({state:'MISSING',due_at},0),'Không ký trả');
 assert.deepEqual(helpers.summary29(['PROXY','RETURNED','OPEN','MISSING'].map(state=>({actor_name:'A',actor_id:'1',state}))),[['A',4,1,1,1,1,0,0]]);
 console.log('PASS radio ledger: period boundaries, missing signatures and proxy returns');
+
+const receiveHelpers=new Function('$',js.slice(js.indexOf("const VN='Asia/Ho_Chi_Minh'"),js.indexOf('function overdue'))+';return {receiveSnapshot,sameReceiveDuty,receiveAllowed,receiveDutyDay}')(()=>({addEventListener(){}}));
+const now=Date.parse('2026-12-23T01:00:00+07:00'),held_at='2026-12-22T18:15:00+07:00',prior={name:'Nhân viên A',shift:'PM',held_at};
+const snap=receiveHelpers.receiveSnapshot({code:'DH01',held_at},prior);
+assert.deepEqual(snap,{name:'Nhân viên A',shift:'PM',held_at});
+assert.equal(receiveHelpers.sameReceiveDuty(snap,'PM',now),true);
+assert.equal(receiveHelpers.sameReceiveDuty(snap,'AM',now),false);
+assert.equal(receiveHelpers.sameReceiveDuty(snap,'PM',Date.parse('2026-12-23T18:30:00+07:00')),false);
+assert.equal(receiveHelpers.receiveDutyDay('PM',now),'2026-12-22');
+for(const b of [null,{...prior,name:''},{...prior,shift:null},{...prior,held_at:'2026-12-22T18:16:00+07:00'}])assert.equal(receiveHelpers.receiveSnapshot({code:'DH01',held_at},b),null);
+assert.equal(receiveHelpers.receiveAllowed(snap,'PM',false),false);
+assert.equal(receiveHelpers.receiveAllowed(snap,'',true),false);
+assert.equal(receiveHelpers.receiveAllowed(snap,'PM',true),true);
+assert.equal(receiveHelpers.receiveAllowed(null,'AM',false),true);
+assert.match(js,/if\(!receiveAllowed\(choice\.receive/);
+assert.match(js,/ownCodes=new Set\(held\.map/);
+assert.match(html,/id="receiveWarning"/);assert.match(html,/id="receiveAck" type="checkbox"/);
+assert.match(js,/Đã xác nhận nhận bàn giao trực tiếp/);
+console.log('PASS V2.15 receiving guard, same overnight duty, independent shift, stale metadata and self-held exclusion');

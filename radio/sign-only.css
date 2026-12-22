@@ -172,3 +172,26 @@ body.print13 #book13 table{font:9pt Arial}body.print13 #book13 :is(th,td){paddin
 body.print13 #book13 :is(tr,figure,h3){break-inside:avoid}body.print13 h3{break-after:avoid}
 body.print13 #book13 .matrix13{font-size:7pt}
 }
+/* Receiving a device with an open custody record is always an explicit exception. */
+#pendingBox{min-width:0;border:1px solid #d97706;border-radius:12px;padding:0 12px 10px}
+#pendingBox summary{color:var(--radio-ink);line-height:1.35}
+.pending-intro{font-size:14px;line-height:1.4;margin:0 0 12px;color:var(--radio-ink)}
+#work .pending-device{border-left-color:#d97706!important}
+#work .pending-device .pending-pill{background:#ffedd5;color:#7c2d12;-webkit-text-fill-color:#7c2d12;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:800;white-space:normal;line-height:1.3}
+#work .pending-device button.pending-action{background:#92400e!important;color:#fff!important;-webkit-text-fill-color:#fff!important;border-color:#92400e!important}
+#work .pending-device .pending-unverified{font-weight:700;font-size:14px}
+#receiveWarning{flex:none;border:2px solid #d97706;border-radius:10px;padding:9px 10px;background:#fff4df!important;color:#78350f!important;line-height:1.35;overflow-wrap:anywhere}
+#receiveWarning :is(strong,div,small){display:block;color:inherit!important;-webkit-text-fill-color:currentColor!important}
+#receiveWarning strong{font-size:14px;margin-bottom:3px}
+#receiveHolder{font-weight:800;font-size:16px}
+#receiveDetail{font-size:13px}
+#receiveWarning[data-same-duty=true]{background:#fee2e2!important;border-color:#b91c1c;color:#7f1d1d!important}
+#signForm .receive-ack{flex:none;display:flex;gap:9px;align-items:center;margin:0;padding:8px 10px;border:1px solid var(--radio-line);border-radius:10px;line-height:1.35;font-size:14px;color:var(--radio-ink);min-width:0}
+#signForm .receive-ack input{appearance:auto;flex:0 0 22px;width:22px!important;height:22px!important;min-height:22px!important;margin:0;padding:0;accent-color:#92400e}
+#signForm .receive-ack span{overflow-wrap:anywhere;min-width:0}
+#signForm .receive-ack[hidden]{display:none!important}
+#signForm:has(#receiveWarning:not([hidden])) #submit:not(:disabled){background:#92400e!important;border-color:#92400e!important;color:#fff!important}
+#signForm:has(#receiveWarning[data-same-duty=true]:not([hidden])) #submit:not(:disabled){background:#991b1b!important;border-color:#991b1b!important}
+#signForm #submit:disabled{cursor:not-allowed;opacity:.55!important}
+@media screen and (max-width:480px){#pendingBox{padding-inline:8px}#receiveWarning{padding:7px 8px}#receiveWarning strong{font-size:13px}#receiveHolder{font-size:15px}#receiveDetail,#signForm .receive-ack{font-size:13px}}
+@media screen and (max-height:440px){#signForm{gap:5px}#receiveWarning{padding:4px 7px}#signForm .receive-ack{padding:4px 6px}#receiveWarning strong,#receiveDetail,#signForm .receive-ack{font-size:12px}}
