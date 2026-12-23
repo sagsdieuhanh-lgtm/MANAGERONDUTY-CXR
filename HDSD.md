@@ -1,3 +1,11 @@
+## V2.16 · Rà soát tận gốc – ổn định dữ liệu, offline và UI
+- Lịch làm tự đọc lại bản công bố mỗi 30 giây khi đang xem, không cập nhật đè lên nội dung đang sửa hoặc đối chiếu. Ngày hôm nay được tính lại khi qua ngày. Nút điều hướng được khóa trong lúc tải/lưu.
+- ERP: mở đường dẫn offline khi có mạng sẽ thử tải trang trước, chỉ dùng bản đã chuẩn bị khi mạng lỗi; giữ nguyên dữ liệu nháp, quyền, PDF.
+- Báo cáo đêm: cô lập yêu cầu ảnh Viber và lịch bay khi đổi ngày, tránh ghi kết quả cũ vào màn hình mới; giải phóng tham chiếu các ô tra cứu khi dựng lại.
+- Bộ đàm: dùng nền thẻ rõ chữ, bỏ blur lặp trên từng máy để giảm chi phí cuộn.
+- Đồng bộ lịch làm ở đây là bản đã công bố trong MANAGER, không thay thế bước nhập/sync Drive tự động phía máy chủ. Không gửi tin Zalo hoặc ghi dữ liệu khai thác thật để kiểm thử.
+- Giữ nguyên thanh nghiệp vụ bên trái và thao tác hiện có trên PC/mobile.
+
 ## V2.15 · Nhận tiếp bộ đàm – xác nhận bàn giao
 
 Máy đang có người giữ được tách khỏi danh sách máy sẵn sàng; máy mình giữ chỉ hiện luồng ký trả/đổi. Mở nhóm Máy đang có người giữ để nhận tiếp khi thực sự được bàn giao. Trước khi chụp ảnh và xác nhận, xem tên người giữ, ca và giờ nhận. Chọn ca của mình; nếu cùng ca và cùng ngày ca (ca tối trước 08:00 thuộc ngày hôm trước), cảnh báo đỏ. Tích xác nhận đã được bàn giao trực tiếp đúng máy thì nút xác nhận mới mở. Đổi ca phải xác nhận lại. Nếu không tải được thông tin người giữ, làm mới rồi nhận. Máy chưa ký trả vẫn được nhận tiếp và lượt trước giữ nguyên dấu thiếu ký trả; không tạo giờ trả giả. Không liên kết lịch làm. Máy sẵn sàng và ký trả vẫn như cũ.

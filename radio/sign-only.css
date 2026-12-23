@@ -16,7 +16,7 @@
  --radio-ink:#18344c;
  --radio-muted:#45627a;
  --radio-line:#c2d5e5;
- --radio-surface:rgba(255,255,255,.9);
+ --radio-surface:#f9fcff;
  --radio-control:#f7fbff;
  --radio-accent:#07567a;
  --radio-active:#def1fc;
@@ -29,7 +29,7 @@
  --radio-ink:#edf7ff;
  --radio-muted:#aac3d8;
  --radio-line:#41637d;
- --radio-surface:rgba(24,49,73,.9);
+ --radio-surface:#183149;
  --radio-control:#152e48;
  --radio-accent:#9be4ff;
  --radio-active:#174463;
@@ -37,7 +37,7 @@
 }
 @media screen {
  .card,.device,.stats article,dialog {background:var(--radio-surface);border-color:var(--radio-line);color:var(--radio-ink);box-shadow:0 10px 24px #07223b16}
- .card,.device,.stats article {backdrop-filter:blur(10px)}
+ .card,.device,.stats article {-webkit-backdrop-filter:none;backdrop-filter:none;min-width:0}
  .radio-nav {background:var(--radio-surface);border:1px solid var(--radio-line)}
  .radio-nav button[aria-pressed=true],.proxy-return {background:var(--radio-active);color:var(--radio-accent)}
  button:not(.primary),input,select,textarea {background:var(--radio-control);border-color:var(--radio-line);color:var(--radio-ink)}
