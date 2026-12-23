@@ -11,13 +11,13 @@ assert.ok(card.includes('TESTNV')&&!card.includes('HÙNG ADMIN'));
 assert.match(card,/F còn\s*13/);assert.match(card,/FC còn\s*2/);
 await page.locator('#prev').click();assert.equal(await page.locator('#actual').count(),admin?1:0);await page.locator('#next').click();
 await page.locator('.person').click();await page.locator('#leaveDialog').waitFor({state:'visible'});assert.ok((await page.locator('#leaveDialog').innerText()).includes('2026-12'));assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2));fs.mkdirSync(path.join(root,'tests/ui-artifacts'),{recursive:true});await page.screenshot({path:path.join(root,'tests/ui-artifacts','v18-leave-detail-'+width+'.png')});await page.getByRole('button',{name:'Đóng',exact:true}).click();await page.screenshot({path:path.join(root,'tests/ui-artifacts','v18-leave-'+width+'.png')});await page.getByRole('button',{name:'LỊCH LÀM',exact:true}).click();assert.ok((await page.locator('article').innerText()).includes('FC:'));
-await page.evaluate(()=>{window.rosterSnapshot.rev=2;window.rosterSnapshot.groups[1].rows.push(['TESTNEW',Array(31).fill('C')]);window.rosterPoll()});
-await page.getByText('TESTNEW',{exact:true}).waitFor();
+await page.evaluate(()=>{window.rosterSnapshot.rev=2;window.rosterSnapshot.groups[1].rows.push(['TESTNEW',Array(31).fill('C')]);return window.rosterPoll()});
+await page.locator('article tbody tr').filter({hasText:'TESTNEW'}).waitFor();
 if(admin){
  await page.getByRole('button',{name:/Quỹ phép/}).click();await page.locator('#v0-0').fill('19');
- await page.evaluate(()=>{window.rosterSnapshot.rev=3;window.rosterSnapshot.groups[1].rows.push(['TESTLOCK',Array(31).fill('S')]);window.rosterPoll()});
- assert.equal(await page.locator('#v0-0').inputValue(),'19');assert.equal(await page.getByText('TESTLOCK',{exact:true}).count(),0);
- await page.getByRole('button',{name:'Đóng',exact:true}).click();await page.evaluate(()=>window.rosterPoll());await page.getByText('TESTLOCK',{exact:true}).waitFor();
+ await page.evaluate(()=>{window.rosterSnapshot.rev=3;window.rosterSnapshot.groups[1].rows.push(['TESTLOCK',Array(31).fill('S')]);return window.rosterPoll()});
+ assert.equal(await page.locator('#v0-0').inputValue(),'19');assert.equal(await page.locator('article tbody tr').filter({hasText:'TESTLOCK'}).count(),0);
+ await page.getByRole('button',{name:'Đóng',exact:true}).click();await page.evaluate(()=>window.rosterPoll());await page.locator('article tbody tr').filter({hasText:'TESTLOCK'}).waitFor();
 }
 await page.close();
 }console.log('PASS roster leave UI PC/mobile, details, separate F/FC and admin actions');}finally{await browser.close()}})().catch(e=>{console.error(e);process.exit(1)});

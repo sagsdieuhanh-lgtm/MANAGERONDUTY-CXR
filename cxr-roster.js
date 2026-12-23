@@ -383,13 +383,13 @@ function mount(host,db){
   const epoch=requestEpoch;reading=true;
   try{const next=await rpc(db,'read');
    if(!host.isConnected||document.visibilityState==='hidden'||epoch!==requestEpoch||busy||editing||$('leaveDialog').open||el.activeElement?.matches('input,select,textarea'))return;
-   if(next&&(next.rev!==data.rev||today()!==now)){
+   if(next&&(next.rev!==data.rev||next.manager!==data.manager||next.leaveAdmin!==data.leaveAdmin||today()!==now)){
     const pos=[...el.querySelectorAll('.scroll')].map(n=>[n.scrollLeft,n.scrollTop]);
     data=next;draw();el.querySelectorAll('.scroll').forEach((n,i)=>{if(pos[i]){n.scrollLeft=pos[i][0];n.scrollTop=pos[i][1]}});
    }
   }catch{}finally{reading=false}
  }
- const poll=setInterval(()=>{if(!host.isConnected){clearInterval(poll);return}void refreshPublished()},30000);
+ const poll=setInterval(()=>{if(!host.isConnected){clearInterval(poll);return}return refreshPublished()},30000);
  controls();run(()=>rpc(db,'read'));
 }
 root.CxrRoster={mount,admin};
