@@ -11,7 +11,7 @@ self.addEventListener('fetch',e=>{
  const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==base.origin)return;
  const main=[base.pathname,new URL('index.html',base).pathname].includes(u.pathname);
  const off=[offline.pathname,new URL('ereport-offline/',base).pathname].includes(u.pathname);
- if(r.mode==='navigate'&&(main||off)){e.respondWith((async()=>{if(off)return offlineShell();try{if(self.navigator.onLine===false)return offlineShell();const response=await fetch(r,{signal:AbortSignal.timeout(8000)});if(response.ok)return response;if(response.status>=500)return offlineShell();return response}catch{return offlineShell()}})());return}
+ if(r.mode==='navigate'&&(main||off)){e.respondWith((async()=>{try{if(self.navigator.onLine===false)return offlineShell();const response=await fetch(r,{signal:AbortSignal.timeout(8000)});if(response.ok)return response;if(response.status>=500)return offlineShell();return response}catch{return offlineShell()}})());return}
  // Pinned versioned files and original template PNGs only; never fall back to a different script version.
  if(pinned.includes(u.href)||u.pathname.startsWith(new URL('forms/',base).pathname)&&u.pathname.endsWith('.png')&&!u.search){e.respondWith((async()=>await cached(u.href)||fetch(r))())}
 });

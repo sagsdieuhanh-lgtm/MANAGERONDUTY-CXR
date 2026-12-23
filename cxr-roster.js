@@ -201,8 +201,8 @@ function daysFor(data,y){
  return data.holidays[y]||[y+'-01-01',y+'-04-30',y+'-05-01',y+'-09-02',...(y>=2026?[y+'-11-24']:[]),...({'2026':['2026-04-26'],'2027':['2027-04-16']}[y]||[])];
 }
 function mount(host,db){
- const el=host.attachShadow({mode:'open'}),now=today();
- let date=now,q='',sort=0,monthly=false,data,groups,year,days,editing=false,busy=false,view='schedule';
+ const el=host.attachShadow({mode:'open'});let now=today();
+ let date=now,q='',sort=0,monthly=false,data,groups,year,days,editing=false,busy=false,view='schedule',reading=false,requestEpoch=0;
  el.innerHTML=`<style>${style}
 [hidden]{display:none!important}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin-top:12px}
 .person{text-align:left;padding:14px;border-radius:14px}.person small{float:right;color:inherit}.person>span{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;margin-top:14px}.person b{display:block;font-size:19px;margin-top:4px}
@@ -264,7 +264,7 @@ function mount(host,db){
     const {people,missing,diff,matched}=compareMonth(root.XLSX.utils.sheet_to_json(sheet,{header:1,defval:''}),month,staff);
     if(!review.isConnected)return;
     review.innerHTML='<article><b>'+month+' · '+matched.length+' người · '+diff.length+' ngày lệch</b><div>'+diff.map(esc).join('<br>')+'</div>'+(missing.length?'<p>Chưa chốt do thiếu công, mã lạ hoặc chưa ghép được tên · '+esc(missing.join(', '))+'</p>':'')+'<details><summary>Kiểm tra tên đã ghép</summary>'+matched.map(esc).join('<br>')+'</details>'+(matched.length?'<button id="accept">Chốt '+matched.length+' người theo Excel</button>':'')+'<button id="discard">Hủy</button></article>';
-    $('discard').onclick=()=>review.replaceChildren();
+    lock(true);$('discard').onclick=()=>{review.replaceChildren();lock(false)};
     if($('accept')&&!data.closed){$('accept').replaceWith('Chưa kích hoạt chốt công trên máy chủ.');return}
     if($('accept'))$('accept').onclick=()=>run(()=>rpc(db,'close-month',{month,rev,people}));
    });
@@ -290,6 +290,7 @@ function mount(host,db){
 
  function draw(){
   if(!data)return;
+  const current=today();if(date===now)date=current;now=current;
   year=date.slice(0,4);days=daysFor(data,year);
   $('date').value=date;
   $('period').textContent=(monthly?'Tháng '+date.slice(5,7)+'/':'Năm ')+year+' ⇄';
@@ -318,7 +319,8 @@ function mount(host,db){
   $('file').onclick=()=>$('xlsx').click();
   $('xlsx').onchange=e=>{if(e.target.files[0])sync(e.target.files[0])};if(data.leaveAdmin){$('leaveDrive').onclick=()=>importLeave();$('leaveFile').onclick=()=>$('leaveXlsx').click();$('leaveXlsx').onchange=e=>{if(e.target.files[0])importLeave(e.target.files[0])}}
  }
- function lock(value){editing=value;el.querySelectorAll('main>nav>*,main>.tabs>*').forEach(x=>x.disabled=value)}
+ function controls(){el.querySelectorAll('main>nav>*,main>.tabs>*').forEach(x=>x.disabled=editing||busy||(!data&&x.id!=='refresh'))}
+ function lock(value){editing=value;controls()}
  function settings(people){
   lock(true);
   const grants=data.grants[year]||{};
@@ -348,10 +350,10 @@ function mount(host,db){
  }
  async function run(fn){
   if(busy)return;
-  busy=true;$('msg').textContent='Đang xử lý…';
+  busy=true;requestEpoch++;controls();$('msg').textContent='Đang xử lý…';
   try{const next=await fn();$('msg').textContent='';if(next){data=next;lock(false);draw()}}
   catch(e){$('msg').textContent=e.message}
-  finally{busy=false}
+  finally{busy=false;controls()}
  }
  function sync(file){
   run(async()=>{
@@ -371,11 +373,24 @@ function mount(host,db){
    return rpc(db,'sync',{rev:data.rev,groups:parsed.groups});
   });
  }
- function move(d){if(!editing&&d){date=d;draw()}}
- $('schedule').onclick=()=>{if(!editing){view='schedule';draw()}};$('leave').onclick=()=>{if(!editing){view='leave';draw()}};$('refresh').onclick=()=>{if(!editing)run(()=>rpc(db,'read'))};$('prev').onclick=()=>move(add(date,-7));$('next').onclick=()=>move(add(date,7));$('today').onclick=()=>move(now);
- $('date').onchange=e=>move(e.target.value);$('period').onclick=()=>{monthly=!monthly;draw()};
- $('search').oninput=e=>{q=e.target.value.trim().toUpperCase();draw()};
- run(()=>rpc(db,'read'));
+ function move(d){if(!busy&&!editing&&d){date=d;draw()}}
+ $('schedule').onclick=()=>{if(!editing){view='schedule';draw()}};$('leave').onclick=()=>{if(!editing){view='leave';draw()}};$('refresh').onclick=()=>{if(!editing)run(()=>rpc(db,'read'))};$('prev').onclick=()=>move(add(date,-7));$('next').onclick=()=>move(add(date,7));$('today').onclick=()=>move(today());
+ $('date').onchange=e=>move(e.target.value);$('period').onclick=()=>{if(!busy&&!editing){monthly=!monthly;draw()}};
+ $('search').oninput=e=>{if(!busy&&!editing){q=e.target.value.trim().toUpperCase();draw()}};
+ // Refresh the published snapshot, never overwrite a pending import, open detail or a user's edits.
+ async function refreshPublished(){
+  if(!host.isConnected||document.visibilityState==='hidden'||busy||editing||reading||!data||$('leaveDialog').open||el.activeElement?.matches('input,select,textarea'))return;
+  const epoch=requestEpoch;reading=true;
+  try{const next=await rpc(db,'read');
+   if(!host.isConnected||document.visibilityState==='hidden'||epoch!==requestEpoch||busy||editing||$('leaveDialog').open||el.activeElement?.matches('input,select,textarea'))return;
+   if(next&&(next.rev!==data.rev||today()!==now)){
+    const pos=[...el.querySelectorAll('.scroll')].map(n=>[n.scrollLeft,n.scrollTop]);
+    data=next;draw();el.querySelectorAll('.scroll').forEach((n,i)=>{if(pos[i]){n.scrollLeft=pos[i][0];n.scrollTop=pos[i][1]}});
+   }
+  }catch{}finally{reading=false}
+ }
+ const poll=setInterval(()=>{if(!host.isConnected){clearInterval(poll);return}void refreshPublished()},30000);
+ controls();run(()=>rpc(db,'read'));
 }
 root.CxrRoster={mount,admin};
 })(globalThis);

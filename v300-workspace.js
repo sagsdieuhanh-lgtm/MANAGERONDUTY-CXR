@@ -759,7 +759,7 @@
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
-   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.82&embedded=1&ledger=215';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.82&r=2.16&embedded=1&ledger=215';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
  function renderReadSign(){
@@ -842,7 +842,7 @@
      if(page.firstElementChild?.dataset.rosterUid===user().id)return;
      const host=document.createElement('div');host.dataset.rosterUid=user().id;
      page.replaceChildren(host);
-     import('./cxr-roster.js?v=2.4').then(()=>{
+     import('./cxr-roster.js?v=2.16').then(()=>{
        if(host.isConnected&&host.dataset.rosterUid===user()?.id)root.CxrRoster.mount(host,db());
      }).catch(()=>host.textContent='Không tải được lịch làm việc.');
      return;
@@ -915,7 +915,7 @@
      node.querySelector('#rosterAccess')?.remove();
      const el=document.createElement('div');el.id='rosterAccess';el.className='panel';
      node.prepend(el);
-     import('./cxr-roster.js?v=2.4').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
+     import('./cxr-roster.js?v=2.16').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
    }
    $('v300Page').replaceChildren(node);
    node.classList.remove('hidden');
