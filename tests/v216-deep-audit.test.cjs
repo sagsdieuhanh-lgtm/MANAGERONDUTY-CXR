@@ -16,8 +16,12 @@ async function navigate(url){let promise;handler({request:{url,method:'GET',mode
 })().catch(e=>{console.error(e);process.exitCode=1});
 // Every singleton mutation must satisfy safe-update; closed records must be restricted by visible roster.
 const migration=fs.readFileSync('supabase/migrations/20261223030950_cxr_roster_singleton_write_and_closed_visibility_v216.sql','utf8');
-const updates=[...migration.matchAll(/update cxr_roster\\.store set [^;]+;/gi)].map(m=>m[0]);
-assert.equal(updates.length,5);assert.ok(updates.every(m=>/where id is true;$/i.test(m)));
-assert.match(migration,/from jsonb_each\\(p\\) a\\(k,v\\)[\\s\\S]*?where exists\\(select from jsonb_array_elements\\(s\\.roster\\)[\\s\\S]*?into s\\.closed_months from jsonb_each\\(s\\.closed_months\\)/);
+const updates=migration.split('\n').map(x=>x.trim()).filter(x=>x.startsWith('update cxr_roster.store set '));
+assert.equal(updates.length,5);assert.ok(updates.every(x=>x.endsWith(' where id is true;')));
+const start=migration.indexOf('-- Return closed attendance only');
+const end=migration.indexOf('return jsonb_build_object',start);
+assert.ok(start>=0&&end>start);
+const filter=migration.slice(start,end);
+assert.ok(filter.includes('from jsonb_each(p) a(k,v)')&&filter.includes("where exists(select from jsonb_array_elements(s.roster) rg cross join lateral jsonb_array_elements(rg->'rows') r where r->>0=k)")&&filter.includes('into s.closed_months from jsonb_each(s.closed_months)'));
 assert.ok(migration.includes("'closed',s.closed_months"));
 console.log('PASS roster safe-update and closed visibility contract');
