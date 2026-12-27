@@ -47,7 +47,7 @@ export async function mount(host,uid,initial="library"){
   const scopedEdge=(name,action,data={},opt={})=>scopedRequest("/functions/v1/sagscxr-rns-"+name+(name==="attachments"?"?action="+encodeURIComponent(action):""),{method:"POST",body:name==="attachments"?data:{action,...data},...opt});
   const R={API,KEY,el,esc,fmt,normal,safeUrl,note,request:scopedRequest,rest:scopedRest,edge:scopedEdge,admin,shell,reload:()=>show(page),user,member};
   try{
-   const mod=await import("./library.js?v=3.79");
+   const mod=await import("./library.js?v=2.20");
    if(local.isConnected&&screenRoot===local)await mod.default(R);
   }catch(e){if(local.isConnected&&screenRoot===local)local.innerHTML=note(e.message||String(e),"fail");}
  }
