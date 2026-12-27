@@ -8,7 +8,7 @@ function slotAt(now){
  if(![8,18].includes(h)||![30,35,40,45].includes(m))return null;
  return {date:local.toISOString().slice(0,10),shift:h===8?'S':'T',slot:(m-30)/5};
 }
-function selectInspector(rows,shift,mapping,{acceptC=false}={}){
+function selectInspector(rows,shift,mapping,{acceptC=true}={}){
  if(!Array.isArray(rows)||!['S','T'].includes(shift)||!mapping||STAFF.some(n=>typeof mapping[n]!=='string'||!mapping[n].trim())||new Set(STAFF.map(n=>mapping[n])).size!==STAFF.length)return null;
  const shifts=shift==='T'&&acceptC?['T','C']:[shift];
  // Row order is authoritative; duplicate codes mean the roster cannot be trusted.
