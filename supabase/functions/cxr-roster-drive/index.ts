@@ -78,6 +78,7 @@ Deno.serve(async req=>{
  }catch(err){
   if(err instanceof DriveFailure){
    console.warn("cxr-roster-drive upstream failure",err.code,err.upstream);
+   if(admin&&identity&&err.code==="DRIVE_ACCESS")console.info("cxr-roster-drive restricted ADMIN diagnosis; Viewer identity:",identity);
    if(roster)return Response.json({code:err.code,upstream_status:err.upstream,...(admin&&identity&&err.code==="DRIVE_ACCESS"?{service_account:identity}:{})},{headers,status:424});
    return new Response("Drive unavailable",{headers,status:424});
   }
