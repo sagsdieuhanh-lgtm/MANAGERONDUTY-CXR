@@ -396,7 +396,7 @@ function mount(host,db){
   }catch(e){if(host.isConnected)$('msg').textContent=e.message+' Đang hiển thị lịch gần nhất đã tải.';}
   finally{reading=false;}
  }
- controls();refreshOnEntry();
+ host.rosterRefresh=refreshOnEntry;controls();refreshOnEntry();
 }
 root.CxrRoster={mount,admin};
 })(globalThis);
