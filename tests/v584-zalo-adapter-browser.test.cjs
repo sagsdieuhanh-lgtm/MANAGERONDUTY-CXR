@@ -5,6 +5,10 @@ const executablePath=process.env.CHROME_BIN||['/usr/bin/google-chrome','/usr/bin
 await page.evaluate(()=>{window.chrome={runtime:{id:'fixture-ext',onMessage:{addListener(f){window.listener=f}}}};window.call=m=>new Promise(resolve=>window.listener(m,{id:'fixture-ext'},resolve));window.sends=0;const c=document.getElementById('chat-input-contenteditable');c.addEventListener('paste',e=>{const f=e.clipboardData.files[0],d=document.createElement('dialog'),img=document.createElement('img'),t=document.createElement('textarea'),b=document.createElement('button');img.src=URL.createObjectURL(f);img.style.width='180px';b.textContent='Gửi';d.append(img,t,b);document.body.append(d);d.showModal();b.onclick=()=>{window.sends++;const n=document.createElement('article');n.className='msg-item is-me';n.append(document.createTextNode(t.value));const media=document.createElement('img');const canvas=document.createElement('canvas');canvas.width=180;canvas.height=180;media.src=canvas.toDataURL();n.append(media);document.getElementById('messages').append(n);d.remove()}})});
 await page.addScriptTag({content:fs.readFileSync('zalo-extension/zalo.js','utf8').replace('async function exactPreview(', 'window.checkThumb=exactPreview;async function exactPreview(')});
 const call=m=>page.evaluate(m=>window.call(m),m);
+assert.deepEqual(await call({op:'ping'}),{ok:true,version:'1.3.4'});
+await page.evaluate(()=>window.originalListener=window.listener);
+await page.addScriptTag({content:fs.readFileSync('zalo-extension/zalo.js','utf8')});
+assert.equal(await page.evaluate(()=>window.listener===window.originalListener),true);
 let p=await call({op:'pair',group:'Nhóm thử AUTO ZALO'});assert.ok(p.ok,p.error);const pair=p.pair;assert.equal(pair.group,'Nhóm thử AUTO ZALO');
 assert.ok((await call({op:'diagnose',group:'Nhóm thử AUTO ZALO'})).diagnostic.groupEvidence);
 await page.locator('#chat-box-header span').nth(1).evaluate(n=>n.textContent='12 người theo dõi');assert.equal((await call({op:'pair',group:'Nhóm thử AUTO ZALO'})).ok,false);await page.locator('#chat-box-header span').nth(1).evaluate(n=>n.textContent='12 thành viên');
@@ -160,6 +164,44 @@ const enterResult=await call({op:'send',pair:modern.pair,payload:{...payload,bas
 assert.ok(enterResult.verified,enterResult.error);
 assert.equal(await page.evaluate(()=>enterCount),1);
 assert.equal(await page.evaluate(()=>inlineSent),1);
+// Regression: Zalo mounts the image inside the composer and the send button
+// beside it, without the localized "1 ảnh Xóa tất cả" label. The editor
+// temporarily becomes inert until the blank input line is clicked.
+await page.evaluate(()=>{
+ const box=document.querySelector('#chatInput'),area=box.parentElement;
+ box.innerHTML='<div id="input_line_0"><br></div>';
+ box.setAttribute('contenteditable','true');
+ window.noLabelSent=0;
+ box.onpaste=e=>{
+  const img=document.createElement('img');img.src=URL.createObjectURL(e.clipboardData.files[0]);img.style.width='120px';
+  box.append(img);box.removeAttribute('contenteditable');
+  const line=box.querySelector('#input_line_0');
+  line.onclick=()=>box.setAttribute('contenteditable','true');
+  const btn=document.createElement('button');btn.textContent='Gửi';area.append(btn);
+  btn.onclick=()=>{
+   window.noLabelSent++;
+   const sent=document.createElement('article');sent.className='msg-item is-me';
+   const media=document.createElement('img');const cv=document.createElement('canvas');cv.width=180;cv.height=180;media.src=cv.toDataURL();
+   sent.append(line.innerText,media);document.body.append(sent);img.remove();btn.remove();line.innerHTML='<br>';
+  };
+ };
+});
+const noLabel=await call({op:'send',pair:modern.pair,payload:{...payload,caption:'TEST tray không nhãn'}});
+assert.ok(noLabel.verified,noLabel.error);
+assert.equal(await page.evaluate(()=>noLabelSent),1);
+console.log('PASS inline image inside inactive editor, sibling send button, no tray text');
+// Unlabelled pre-existing attachment must still block the next attempt.
+await page.evaluate(()=>{
+ const box=document.querySelector('#chatInput'),img=document.createElement('img');
+ img.id='existing-preview';img.style.width='100px';img.src=document.createElement('canvas').toDataURL();
+ box.after(img);
+});
+assert.equal((await call({op:'preflight',pair:modern.pair})).ok,false);
+assert.equal((await call({op:'send',pair:modern.pair,payload:{...payload,caption:'TEST không được gửi'}})).verified,false);
+assert.equal(await page.evaluate(()=>noLabelSent),1);
+await page.locator('#existing-preview').evaluate(n=>n.remove());
+console.log('PASS pre-existing unlabelled attachment blocked');
+
 await page.evaluate(()=>{const box=document.querySelector('#chatInput');box.innerHTML='<div id="input_line_0"><br></div>';const label=document.createElement('div');label.textContent='1 ảnh Xóa tất cả';box.after(label)});
 await page.evaluate(()=>document.querySelector('#chatInput').removeAttribute('contenteditable'));
 const pending=(await call({op:'diagnose',group:modern.pair.group})).diagnostic;
