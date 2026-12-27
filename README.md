@@ -1,3 +1,8 @@
+## V2.22 · Lịch làm việc Google Drive
+
+- Phân biệt lỗi quyền đọc, lỗi tạm thời và lỗi xử lý; trạng thái nguồn lịch hiển thị rõ thời điểm đọc Drive thành công hoặc thời điểm lịch công bố. Tự kiểm tra lại khi trở vào LỊCH LÀM. Giữ nguyên FC, ngày lễ và dữ liệu đã chốt.
+- Google Drive nguồn phải được cấp Viewer cho đúng Google Service Account; không mở chia sẻ công khai. Xem HDSD.
+
 ## V2.21 · Viber D+1 và theo dõi AUTO PDF nồng độ cồn
 
 - Viber mặc định ngày mai (giờ Việt Nam) mỗi lần mở tab; có thể chọn ngày khác riêng cho Viber. Không khôi phục dòng QH.
