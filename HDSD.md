@@ -1,3 +1,8 @@
+## V2.19 · Nhập lịch ARRIVAL/DEPARTURE và chuẩn hóa ảnh Tết
+
+- **E-REPORT – Đổ ROSTER:** nhận DAILY_ROSTER hoặc báo cáo Excel ARRIVAL / DEPARTURE theo cấu trúc cột, kể cả sheet được đổi tên. Kiểm tra ngày khai thác, giữ chuyến có ## (kể cả số hiệu dạng đăng bạ) và giờ cộng ngày. File lịch một hướng không có ĐH/LD/LS: chỉ bổ sung chuyến và ô kế hoạch trống, giữ nguyên phân công, cặp chuyến, mã hồ sơ và các chuyến có sẵn; không đổi lịch gốc. Nếu chưa có phân công, hiển thị tất cả chuyến; không tự gán người. Nhập đúng ngày trên file và bấm LƯU ROSTER.
+- **Ảnh xe giao ca Tết:** logo SAGS có tên **SAI GON CAM RANH GROUND SERVICES**; bỏ cụm CAM RANH CXR và đường phân cách bên cạnh, giữ ảnh sân bay và bố cục lịch.
+
 ## V2.18 · Chuẩn hóa thương hiệu trên ảnh xe giao ca Tết
 
 - Sửa dòng chữ dưới logo SAGS thành **SAI GON CAM RANH** trên mẫu xuất ảnh Tết Đinh Mùi 2027 (PNG/PDF và Auto Zalo). Giữ nguyên cấu trúc lịch xe, dữ liệu và phần chữ CAM RANH CXR.

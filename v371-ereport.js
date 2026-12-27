@@ -463,7 +463,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  function same(t,uid,d){return formsActive()&&t===serial&&authorized()&&ctx().userId===uid&&day===d}
  async function loadCachedFlights(auto=false){const c=guard(),d=day,t=++serial;const cached=await localRecord(localKey('flights',c.userId,d));if(!same(t,c.userId,d))return;flights=(cached?.flights||[]).filter(f=>f&&f.id!=null&&(f.roster_only===true||f.manual===true||f.id===flightId)).map(f=>({...f,id:String(f.id)}));const local=await rosterRecords(c.userId,[d]);if(!same(t,c.userId,d))return;for(const [k,v] of local){if(k[2]!==d||!['docs','working'].includes(k[0]))continue;const snapshot=k[0]==='working'?v?.flight:(Array.isArray(v)?v.find(x=>x.payload?.flight)?.payload?.flight:null);if(snapshot&&String(snapshot.id)===String(k[3])&&!flights.some(f=>f.id===String(k[3])))flights.push({...snapshot,id:String(k[3])})}flightId=flights.some(f=>f.id===flightId)?flightId:'';if(flightId)flightSource=flights.find(f=>f.id===flightId)?.manual?'manual':'roster';await loadDocs();if(!formsActive()||ctx()?.userId!==c.userId||day!==d)return;if(flightId&&!rosterPending&&await openHandView(c.userId,day,flightId)){expanded=true;resumePending=null;}else if(flightId&&!docId&&!rosterPending){const selected=resumePending&&docs.filter(x=>x.document_id===resumePending.docId).sort((a,b)=>b.revision-a.revision)[0];if(selected)applyDoc(selected);else openLatestOrNew();const newId=!docs.length?docId:'';await restoreLocalDraft();fillDraftRoutes();await prefillAccountName('',!(newId&&docId===newId));await ensureBbbtSerial();if(newId&&docId===newId){queueLocalDraft();await draftWrites}if(resumePending){expanded=true;resumePending=null;await rememberSession()}}else resumePending=null;if((!cached||cached.source!=='roster')&&!flightId&&auto&&!standalone){await loadFlights(false);return}render();const count=flights.filter(f=>f.roster_only===true).length;msg(cached?'ROSTER trên máy · '+count+' chuyến · tải lúc '+new Date(cached.at).toLocaleString('vi-VN'):'Chưa có ROSTER trên máy. Tải ROSTER khi có Internet hoặc bấm TẠO BIỂU MẪU THỦ CÔNG.',!cached||!count);if(cached&&!standalone)void autoPrepareOffline(c,d);if(!standalone&&!docId&&!flightId){if(auto&&cached)void refreshRosterLanding(c,d,serial);scheduleRosterWarm(c)}}
  let offlinePreparing=null;
- const offlineCache='sags-manager-ereport-offline-v5998';
+ const offlineCache='sags-manager-ereport-offline-v5999';
  const offlinePage=()=>new URL('ereport-offline/index.html',document.baseURI);
  function offlineStatus(s){for(const n of document.querySelectorAll('.er389-ready'))n.textContent=s}
  async function waitOfflineWorker(reg){const worker=reg.installing||reg.waiting||reg.active;if(!worker)throw Error('Chưa cài được ứng dụng offline.');if(worker.state==='activated')return;await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{worker.removeEventListener('statechange',done);reject(Error('Tải tài nguyên offline chưa hoàn tất.'))},120000);function done(){if(!['activated','redundant'].includes(worker.state))return;clearTimeout(timeout);worker.removeEventListener('statechange',done);worker.state==='activated'?resolve():reject(Error('Không tải đủ tài nguyên offline.'))}worker.addEventListener('statechange',done);done()})}
@@ -471,10 +471,10 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
   if(standalone||!navigator.serviceWorker||!root.caches)throw Error('Trình duyệt không hỗ trợ cài ứng dụng offline.');
   if(offlinePreparing)return offlinePreparing;
   offlinePreparing=(async()=>{offlineStatus('Đang tải tài nguyên offline…');const scope=new URL('ereport-offline/',document.baseURI).href,script=new URL('ereport-offline/sw.js',document.baseURI);
-   const cachedShell=await caches.open(offlineCache),existing=await navigator.serviceWorker.getRegistration(scope),existingMain=await navigator.serviceWorker.getRegistration(new URL('./',document.baseURI).href);const pins=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.99.8','manager-ereport.css?v=5.99.8','manager-mobile.css?v=4.1','manager-theme.css?v=5.82&r=5.98','manager-theme.js?v=5.65&r=5.98',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];if(existing?.active?.state==='activated'&&existingMain?.active?.state==='activated'&&(await Promise.all(pins.map(p=>cachedShell.match(new URL(p,document.baseURI).href)))).every(Boolean)){offlineStatus('✓ TÀI NGUYÊN SẴN SÀNG OFFLINE');return true}const reg=await navigator.serviceWorker.register(script,{scope,updateViaCache:'none'}),cache=cachedShell;
+   const cachedShell=await caches.open(offlineCache),existing=await navigator.serviceWorker.getRegistration(scope),existingMain=await navigator.serviceWorker.getRegistration(new URL('./',document.baseURI).href);const pins=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.99.9','manager-ereport.css?v=5.99.8','manager-mobile.css?v=4.1','manager-theme.css?v=5.82&r=5.98','manager-theme.js?v=5.65&r=5.98',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];if(existing?.active?.state==='activated'&&existingMain?.active?.state==='activated'&&(await Promise.all(pins.map(p=>cachedShell.match(new URL(p,document.baseURI).href)))).every(Boolean)){offlineStatus('✓ TÀI NGUYÊN SẴN SÀNG OFFLINE');return true}const reg=await navigator.serviceWorker.register(script,{scope,updateViaCache:'none'}),cache=cachedShell;
    if(!await cache.match(offlinePage().href)&&!reg.installing&&!reg.waiting)await reg.update();
    await waitOfflineWorker(reg);
-   const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.99.8','manager-ereport.css?v=5.99.8','manager-mobile.css?v=4.1','manager-theme.css?v=5.82&r=5.98','manager-theme.js?v=5.65&r=5.98',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];
+   const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.99.9','manager-ereport.css?v=5.99.8','manager-mobile.css?v=4.1','manager-theme.css?v=5.82&r=5.98','manager-theme.js?v=5.65&r=5.98',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];
    if(!(await Promise.all(paths.map(p=>cache.match(new URL(p,document.baseURI).href)))).every(Boolean))throw Error('Chưa tải đủ tài nguyên offline.');
    // Root registration allows the usual Manager URL to fall back to the separately scoped offline app.
    const main=await navigator.serviceWorker.register(new URL('manager-offline-sw.js',document.baseURI),{scope:new URL('./',document.baseURI).href,updateViaCache:'none'});await waitOfflineWorker(main);
@@ -551,16 +551,31 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
   else return '';if(y<100)y+=2000;if(m<1||m>12||d<1||d>31)return '';const t=new Date(Date.UTC(y,m-1,d));return t.getUTCMonth()===m-1&&t.getUTCDate()===d?t.toISOString().slice(0,10):''
  }
  function rosterTime(raw,date,day){if(raw==null||raw==='')return null;const s=String(raw).trim(),m=/^(\d{1,2}):?(\d{2})(\+)?$/.exec(s.padStart(4,'0'));let minute;if(typeof raw==='number'&&raw>=0&&raw<1)minute=Math.round(raw*1440);else if(m&&+m[1]<24&&+m[2]<60)minute=+m[1]*60+ +m[2];else return null;const offset=(Date.parse(date+'T00:00:00Z')-Date.parse(day+'T00:00:00Z'))/86400000;if(!Number.isInteger(offset)||offset<0||offset>1||(m?.[3]&&offset!==1))return null;return minute+offset*1440}
+ // Match source by headers, not a filename or tab name. Keep the full DAILY_ROSTER contract.
+ function rosterHeader(value){
+  const raw=String(value??'').trim().toLowerCase(),key=raw.replace(/[^a-z0-9]/g,'');
+  const aliases={acreg:'acregno',acregno:'acregno',acregn:'acregno',acregistration:'acregno',aircraftreg:'acregno',aircraftregistration:'acregno',registration:'acregno',aircraft:'actype',aircrafttype:'actype',grndcor:'grnd_cor',grndld:'grnd_ld',grndls:'grnd_ls',con:'chockon',coff:'chockoff'};
+  return aliases[key]||key;
+ }
+ function rosterHeaderIndex(rows,required){return rows.findIndex(r=>{const h=r.map(rosterHeader);return required.every(k=>h.includes(k))})}
+ const ROSTER_DAILY_COLUMNS=['flightno','arrflightdate','depflightdate','route','grnd_cor','grnd_ld','grnd_ls','sta','std','acregno','actype','parkingbay'];
+ function rosterReportDay(rows,header,day){
+  const found=new Set();for(const r of rows.slice(0,header))for(let i=0;i<r.length;i++)if(rosterHeader(r[i])==='date'){const v=rosterDate(r[i+1]);if(v)found.add(v)}
+  const reportDay=found.size===1?[...found][0]:'';
+  if(reportDay!==day)throw Error('Ngày ROSTER '+(reportDay||'không xác định')+' khác ngày đang chọn '+day+'.');return reportDay
+ }
+ // A marked charter may use its registration as the flight number (e.g. ##N889CJ).
+ function rosterValidNumber(x,charter){return /^(?:[A-Z]{3}|[A-Z0-9]{2})\d+[A-Z]?$/.test(x)||!!charter&&/^(?=.*[A-Z])(?=.*\d)[A-Z0-9][A-Z0-9-]{2,11}$/.test(x)}
  function parseDailyRoster(rows,day){
-  const norm=s=>{const raw=String(s??'').trim().toLowerCase(),reg=raw.replace(/[^a-z0-9]/g,'');if(['chockon','chockoff','eta'].includes(reg))return reg;return ['acreg','acregno','acregn','acregistration','aircraftreg','aircraftregistration'].includes(reg)?'acregno':raw},required=['flightno','arrflightdate','depflightdate','route','grnd_cor','grnd_ld','grnd_ls','sta','std','acregno','actype','parkingbay'],header=rows.findIndex(r=>required.every(k=>r.map(norm).includes(k)));
+  const norm=rosterHeader,header=rosterHeaderIndex(rows,ROSTER_DAILY_COLUMNS);
   if(header<0)throw Error('Không đúng mẫu DAILY_ROSTER.');
-  let reportDay='';for(const r of rows.slice(0,header))for(let i=0;i<r.length;i++)if(norm(r[i])==='date:')reportDay=rosterDate(r[i+1]);if(reportDay!==day)throw Error('Ngày ROSTER '+(reportDay||'không xác định')+' khác ngày đang chọn '+day+'.');
+  rosterReportDay(rows,header,day);
   const h=rows[header].map(norm),get=(r,k)=>r[h.indexOf(k)],out=[],issues=[],seen=new Set(),dups=new Set(),name=x=>String(x??'').trim().slice(0,500);
   for(let i=header+1;i<rows.length;i++){
    const r=rows[i],raw=name(get(r,'flightno'));if(!raw)continue;const ad=rosterDate(get(r,'arrflightdate')),dd=rosterDate(get(r,'depflightdate')),pair=!!ad&&!!dd;
    const tokens=raw.replace(/##/g,' ').trim().toUpperCase().split(/[\s/]+/).filter(Boolean).map(x=>x.replace(/\.$/,'')),prefix=tokens[0]?.match(/^([A-Z]{3}|[A-Z0-9]{2})\d+[A-Z]?$/)?.[1];
    if(tokens.length===2&&/^\d+[A-Z]?$/.test(tokens[1])&&prefix)tokens[1]=prefix+tokens[1];
-   const route=name(get(r,'route')).toUpperCase().replace(/\s/g,'').split('-'),validNo=x=>/^(?:[A-Z]{3}|[A-Z0-9]{2})\d+[A-Z]?$/.test(x);
+   const route=name(get(r,'route')).toUpperCase().replace(/\s/g,'').split('-'),validNo=x=>rosterValidNumber(x,raw.includes('##'));
    const sta=ad?rosterTime(get(r,'sta'),ad,day):null,std=dd?rosterTime(get(r,'std'),dd,day):null;
    if(!tokens.every(validNo)||tokens.length!==(pair?2:1)||(!ad&&!dd)||route.length!==(pair?3:2)||(pair?route[1]!=='CXR':ad?route[1]!=='CXR':route[0]!=='CXR')||!route.every(x=>/^[A-Z]{3}$/.test(x))||(ad&&sta==null)||(dd&&std==null)){
     issues.push('Dòng '+(i+1)+' '+raw+': chưa xác định đúng chuyến/ngày/chặng/giờ');continue
@@ -573,6 +588,65 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
    out.push({id,service_date:day,...(chocked?{chocked:true}:{}),roster_only:true,...(raw.includes('##')?{charter:true}:{}),arrival,departure,arrival_route,departure_route,sta_min:sta,std_min:std,aircraft_reg:name(get(r,'acregno')).toUpperCase(),aircraft_type:name(get(r,'actype')),bay:/^\d+$/.test(bayText)?+bayText:bayText,roster_names:{cor:name(get(r,'grnd_cor')),ld:name(get(r,'grnd_ld')),ls:name(get(r,'grnd_ls'))},roster_plan:rosterPlanSource(r,get,ad,dd)})
   }
   const assignments=out.filter(x=>!dups.has(x.id));if(!assignments.length)throw Error('ROSTER không có chuyến hợp lệ.');return {assignments,issues}
+ }
+ // SAGS MIS ARRIVAL/DEPARTURE reports contain one direction, no roster staff.
+ // Translate only planned fields into the existing canonical parser; preserve row references.
+ function operationalRosterSide(rows){
+  const required=['flightno','route','acregno','actype','parkingbay'];
+  const arr=rosterHeaderIndex(rows,[...required,'sta']),dep=rosterHeaderIndex(rows,[...required,'std']);
+  return arr>=0&&dep<0?'ARR':dep>=0&&arr<0?'DEP':'';
+ }
+ function parseOperationalRoster(rows,day,side){
+  const arrival=side==='ARR',timeKey=arrival?'sta':'std',estimate=arrival?'eta':'etd';
+  const header=rosterHeaderIndex(rows,['flightno','route','acregno','actype','parkingbay',timeKey]);
+  if(header<0)throw Error('Không đúng mẫu lịch '+side+'.');
+  const reportDay=rosterReportDay(rows,header,day),tomorrow=new Date(Date.parse(reportDay+'T00:00:00Z')+86400000).toISOString().slice(0,10);
+  const h=rows[header].map(rosterHeader),get=(r,k)=>r[h.indexOf(k)]??'';
+  const canon=[...ROSTER_DAILY_COLUMNS,'eta','etd','booking','flighttype','chockon','chockoff'];
+  const normalized=rows.slice(0,header).concat([canon]);
+  for(const r of rows.slice(header+1)){
+   const clock=get(r,timeKey),date=String(clock).trim().endsWith('+')?tomorrow:reportDay;
+   const values={flightno:get(r,'flightno'),route:get(r,'route'),acregno:get(r,'acregno'),actype:get(r,'actype'),parkingbay:get(r,'parkingbay'),flighttype:get(r,'flighttype'),booking:get(r,'booking'),chockon:arrival?get(r,'chockon'):'',chockoff:arrival?'':get(r,'chockoff')};
+   values[arrival?'arrflightdate':'depflightdate']=date;values[timeKey]=clock;values[estimate]=get(r,estimate);
+   normalized.push(canon.map(k=>values[k]??''));
+  }
+  return parseDailyRoster(normalized,day)
+ }
+ function parseRosterWorkbook(book,xlsx,day){
+  const sheets=(book.SheetNames||[]).map(name=>({name,rows:xlsx.utils.sheet_to_json(book.Sheets[name],{header:1,raw:true,defval:'',blankrows:true})}));
+  const named=sheets.filter(x=>rosterHeader(x.name)==='dailyroster');if(named.length>1)throw Error('Có nhiều sheet DAILY_ROSTER.');
+  const daily=named.length?named:sheets.filter(x=>rosterHeaderIndex(x.rows,ROSTER_DAILY_COLUMNS)>=0);
+  if(daily.length>1)throw Error('Có nhiều sheet đủ cấu trúc DAILY_ROSTER; chỉ chọn một.');
+  if(daily.length===1)return {...parseDailyRoster(daily[0].rows,day),source:'daily',sheetNames:[daily[0].name]};
+  const operational=sheets.map(x=>({...x,side:operationalRosterSide(x.rows)})).filter(x=>x.side);
+  if(!operational.length)throw Error('Không tìm thấy mẫu DAILY_ROSTER hoặc bảng ARRIVAL/DEPARTURE có đủ cột chuyến, chặng, giờ, đăng bạ, loại tàu và bãi đỗ.');
+  if(new Set(operational.map(x=>x.side)).size!==operational.length)throw Error('Nhiều sheet cùng hướng ARRIVAL hoặc DEPARTURE; chưa xác định được nguồn.');
+  const assignments=[],issues=[];
+  for(const sh of operational){const p=parseOperationalRoster(sh.rows,day,sh.side);assignments.push(...p.assignments);issues.push(...p.issues.map(x=>sh.name+': '+x))}
+  return {assignments,issues,source:'operations',sheetNames:operational.map(x=>x.name)}
+ }
+ // Partial movement imports never replace the ROSTER snapshot. They do not
+ // create fictitious staff/turnarounds, delete existing flights or rename IDs.
+ function mergeOperationalRoster(existing,incoming,day){
+  if(!Array.isArray(existing))throw Error('Không đọc được ROSTER hiện tại; chưa lưu.');
+  const result=existing.slice(),present=v=>v!==null&&v!==undefined&&String(v).trim()!=='';
+  let inserted=0,matched=0;
+  for(const f of incoming){
+   const side=f.arrival?'ARR':'DEP',arrival=side==='ARR',number=arrival?'arrival':'departure',route=arrival?'arrival_route':'departure_route',minutes=arrival?'sta_min':'std_min',date=arrival?'arrival_date':'departure_date',eta=arrival?'eta':'etd';
+   const sameFlight=result.map((v,i)=>({v,i})).filter(({v})=>v?.service_date===day&&v[number]===f[number]&&rosterPlanDate(v,side)===rosterPlanDate(f,side));
+   const exact=sameFlight.filter(({v})=>v[route]===f[route]);
+   if(exact.length>1||!exact.length&&sameFlight.length)throw Error('Chuyến '+f[number]+' có chặng/cặp ROSTER khác hoặc không duy nhất. Kiểm tra trước khi lưu.');
+   if(!exact.length){if(result.some(v=>v?.id===f.id))throw Error('Trùng mã ROSTER '+f[number]);result.push(f);inserted++;continue}
+   const {v:old,i}=exact[0],plan={...(old.roster_plan||{})};if(!present(plan[date]))plan[date]=f.roster_plan[date];
+   // The assigned DAILY_ROSTER is authoritative; fill missing fields only.
+   for(const k of [eta,...(arrival?[]:['booking']),'flight_type'])if(!present(plan[k])&&present(f.roster_plan[k]))plan[k]=f.roster_plan[k];
+   const next={...old,roster_plan:plan};for(const k of [minutes,'aircraft_reg','aircraft_type','bay'])if(!present(next[k])&&present(f[k]))next[k]=f[k];
+   if(f.charter)next.charter=true;
+   if(f.chocked&&!old[arrival?'departure':'arrival'])next.chocked=true;
+   result[i]=next;matched++;
+  }
+  if(result.length>1000)throw Error('ROSTER vượt 1.000 chuyến; chưa lưu.');
+  return {assignments:result,inserted,matched}
  }
  function rosterLabel(f){const x=f?.roster_names||{};return [...(f?.charter?[['##','CHARTER']]:[]),['ĐH',x.cor],['LD',x.ld],['LS',x.ls]].filter(([,v])=>v).map(([k,v])=>k+': '+v).join(' · ')}
  function rosterAccountPrefix(v){return String(v??'').trim().toUpperCase().split(/[^A-Z0-9]+/)[0]||''}
@@ -627,13 +701,43 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  function rosterWriteAllowed(c,offline=false){return !offline&&!!c&&c.role==='ADMIN'&&formAllowed(c)}
  function importRoster(){
   const c=guard(),d=day;if(!rosterWriteAllowed(c,standalone))throw Error('Chỉ ADMIN có quyền EREPORT được đổ ROSTER.');
-  const dlg=el('dialog',null,'er371-dialog er525-roster');document.body.append(dlg);dlg.append(el('h3','ĐỔ ROSTER · '+d),el('p','Chọn DAILY_ROSTER. Giữ cặp chuyến, ĐH/LD/LS; không đổi lịch gốc, không tạo mẫu.'));
+  const dlg=el('dialog',null,'er371-dialog er525-roster');document.body.append(dlg);dlg.append(el('h3','ĐỔ ROSTER · '+d),el('p','Chọn Excel DAILY_ROSTER hoặc ARRIVAL / DEPARTURE. File lịch theo hướng chỉ bổ sung chuyến/kế hoạch, giữ nguyên phân công, cặp chuyến và lịch gốc.'));
   const file=input('file','');file.accept='.xlsx,.xls';dlg.append(file);const status=el('p');dlg.append(status);let parsed=null;
   const preview=el('div',null,'er525-preview');dlg.append(preview);const actions=row(dlg);button('ĐÓNG',()=>dlg.close(),actions);
-  const publish=button('LƯU ROSTER',async()=>{if(!parsed||day!==d||guard().userId!==c.userId||!rosterWriteAllowed(ctx(),standalone))throw Error('File, ngày hoặc quyền ADMIN đã thay đổi.');if(!confirm('Lưu '+parsed.assignments.length+' chuyến ROSTER ngày '+d+'? Thay danh sách ROSTER ngày này, không thay lịch gốc.'))return;
-   publish.disabled=true;file.disabled=true;try{if(ctx()?.userId!==c.userId||!rosterWriteAllowed(ctx(),standalone))throw Error('Không còn quyền ADMIN đổ ROSTER.');const {error}=await c.db.from('ops_ereport_roster').upsert({service_date:d,assignments:parsed.assignments,updated_by:c.userId,updated_at:new Date().toISOString()},{onConflict:'service_date'});if(error)throw error;dlg.close();if(!formsActive()||ctx()?.userId!==c.userId||day!==d)return;flightSource='roster';await loadFlights();msg('Đã lưu ROSTER · '+parsed.assignments.length+' chuyến. Nhân viên tự nhận khi mở MY FLIGHT hoặc bấm làm mới.')}catch(e){status.textContent=e.message;publish.disabled=false;file.disabled=false}
+  const publish=button('LƯU ROSTER',async()=>{
+   const p=parsed,valid=()=>day===d&&ctx()?.userId===c.userId&&rosterWriteAllowed(ctx(),standalone)&&dlg.isConnected;
+   if(!p||p.issues.length||!valid())throw Error('File, ngày hoặc quyền ADMIN đã thay đổi.');
+   if(!confirm('Lưu '+p.assignments.length+' chuyến ROSTER ngày '+d+'? '+(p.source==='operations'?'Chỉ bổ sung lịch, giữ các phân công và chuyến đang có.':'Thay danh sách ROSTER ngày này, không thay lịch gốc.')))return;
+   publish.disabled=true;file.disabled=true;
+   try{
+    if(!valid())throw Error('Không còn quyền ADMIN hoặc đã đổi ngày.');
+    let count=p.assignments.length;
+    if(p.source==='operations'){
+     const previous=await c.db.from('ops_ereport_roster').select('assignments,updated_at').eq('service_date',d).maybeSingle();if(previous.error)throw previous.error;if(!valid())throw Error('Đã đổi ngày hoặc quyền ADMIN.');
+     const merged=mergeOperationalRoster(previous.data?previous.data.assignments:[],p.assignments,d),values={service_date:d,assignments:merged.assignments,updated_by:c.userId,updated_at:new Date().toISOString()};
+     // Compare-and-set prevents a partial import losing another admin's recent changes.
+     if(previous.data){
+      let update=c.db.from('ops_ereport_roster').update(values).eq('service_date',d);
+      update=previous.data.updated_at==null?update.is('updated_at',null):update.eq('updated_at',previous.data.updated_at);
+      const saved=await update.select('service_date').maybeSingle();if(saved.error)throw saved.error;if(!saved.data)throw Error('ROSTER vừa được thay đổi bởi phiên khác. Bấm lưu lại để đọc dữ liệu mới.');
+     }else{
+      const saved=await c.db.from('ops_ereport_roster').insert(values);if(saved.error)throw saved.error;
+     }
+     count=merged.assignments.length;
+    }else{
+     const {error}=await c.db.from('ops_ereport_roster').upsert({service_date:d,assignments:p.assignments,updated_by:c.userId,updated_at:new Date().toISOString()},{onConflict:'service_date'});if(error)throw error;
+    }
+    dlg.close();if(!formsActive()||ctx()?.userId!==c.userId||day!==d)return;flightSource='roster';if(p.source==='operations')showAllRoster=true;await loadFlights();msg('Đã lưu ROSTER · '+count+' chuyến.'+(p.source==='operations'?' File lịch không có phân công; xem TẤT CẢ CHUYẾN BAY.':' Nhân viên tự nhận khi mở MY FLIGHT hoặc bấm làm mới.'));
+   }catch(e){status.textContent=e.message;publish.disabled=false;file.disabled=false}
   },actions);publish.disabled=true;
-  let seq=0;file.onchange=async()=>{const ticket=++seq;parsed=null;publish.disabled=true;preview.replaceChildren();try{const selected=file.files[0];if(!selected)return;if(selected.size>10*1024*1024)throw Error('File vượt 10 MB');await rosterLibrary();const book=root.XLSX.read(await selected.arrayBuffer(),{type:'array',cellDates:false}),sheet=book.Sheets[book.SheetNames.find(n=>n.trim().toUpperCase()==='DAILY_ROSTER')];if(!sheet)throw Error('Không tìm thấy sheet DAILY_ROSTER');const p=parseDailyRoster(root.XLSX.utils.sheet_to_json(sheet,{header:1,raw:true,defval:'',blankrows:true}),d);if(seq!==ticket||!dlg.isConnected)return;parsed=p;status.textContent=p.assignments.length+' chuyến hợp lệ · '+p.issues.length+' dòng cần kiểm tra';for(const e of p.issues)preview.append(el('p',e));for(const x of p.assignments.slice(0,8))preview.append(el('p',[x.arrival,x.departure].filter(Boolean).join('/')+' · '+(rosterLabel(x)||'Chưa phân công')));publish.disabled=p.issues.length>0;if(p.issues.length)status.textContent+=' · sửa file trước khi lưu';}catch(e){status.textContent=e.message}};
+  let seq=0;file.onchange=async()=>{const ticket=++seq;parsed=null;publish.disabled=true;preview.replaceChildren();try{
+   const selected=file.files[0];if(!selected)return;if(selected.size>10*1024*1024)throw Error('File vượt 10 MB');await rosterLibrary();const book=root.XLSX.read(await selected.arrayBuffer(),{type:'array',cellDates:false}),p=parseRosterWorkbook(book,root.XLSX,d);
+   if(seq!==ticket||!dlg.isConnected)return;parsed=p;status.textContent=p.sheetNames.join(' + ')+' · '+p.assignments.length+' chuyến hợp lệ · '+p.issues.length+' dòng cần kiểm tra';
+   if(p.source==='operations')preview.append(el('p','File lịch theo hướng không có ĐH/LD/LS. Giữ phân công đã có, chuyến mới chưa phân công.'));
+   for(const e of p.issues)preview.append(el('p',e));
+   for(const x of p.assignments.slice(0,8))preview.append(el('p',[x.arrival,x.departure].filter(Boolean).join('/')+' · '+(rosterLabel(x)||'Chưa phân công')));
+   publish.disabled=p.issues.length>0;if(p.issues.length)status.textContent+=' · sửa file trước khi lưu';
+  }catch(e){if(seq===ticket&&dlg.isConnected)status.textContent=e.message}};
   dlg.addEventListener('close',()=>dlg.remove(),{once:true});dlg.showModal()
  }
  async function loadFlights(force=true){if(standalone)return loadCachedFlights();const c=guard(),ticket=++serial,d=day;if(!validDay(d))throw Error('Ngày không hợp lệ.');try{msg('Đang cập nhật ROSTER ngày '+d+'…');await refreshRosterCache(c,d,force);if(!same(ticket,c.userId,d))return;await loadCachedFlights();void autoPrepareOffline(c,d)}catch(e){if(!same(ticket,c.userId,d))return;try{await loadCachedFlights()}catch(localError){msg('Không mở được dữ liệu trên máy: '+localError.message,true);return}msg('Không cập nhật được ROSTER: '+(e.message||String(e))+'. Giữ dữ liệu trên máy (nếu có).',true)}}
@@ -737,7 +841,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  async function toggleBbbt(){if(!flightId||!docId||busy)return;const c=guard(),d=day,id=flightId;if(formId!=='bbbt'){const previous={owner:c.userId,day:d,flightId:id,formId,docId,rev,fields:{...fields},dirty,completedAt,exportedAt,docs:docs.slice(),scroll:document.querySelector('.er389-editor')?.scrollTop||0};if(dirty){queueLocalDraft();await draftWrites;const w=await localRecord(localKey('working',c.userId,d,id,formId));if(w?.document_id!==docId||w?.revision!==rev||JSON.stringify(w.fields)!==JSON.stringify(fields))throw Error('Chưa tự lưu được biểu mẫu; chưa chuyển sang BBBT.')}await switchFormOrFlight(id,'bbbt',{direct:true,quick:true,returnTo:previous});return}const p=fieldReturn;if(!p||p.owner!==c.userId||p.day!==d||p.flightId!==id)return;if(dirty){queueLocalDraft();await draftWrites;const w=await localRecord(localKey('working',c.userId,d,id,formId));if(w?.document_id!==docId||w?.revision!==rev||JSON.stringify(w.fields)!==JSON.stringify(fields))throw Error('Chưa tự lưu được BBBT; chưa quay lại.')}formId=p.formId;docId=p.docId;rev=p.rev;fields={...p.fields};dirty=p.dirty;completedAt=p.completedAt;exportedAt=p.exportedAt;docs=p.docs;fieldReturn=null;expanded=true;quickOpen=false;await rememberSession();render();const editor=document.querySelector('.er389-editor');if(editor)editor.scrollTop=p.scroll}
  async function openDoc(id,revision){const d=docs.find(x=>x.document_id===id&&x.revision===revision);if(busy||!d||!discard())return;busy=true;try{await flushDraft();applyDoc(d);if(formId==='bbbt'&&d.payload?.status!=='COMPLETED'&&d.revision===Math.max(...docs.filter(x=>x.document_id===id).map(x=>x.revision)))await prefillAccountName('',true);await rememberSession();render()}finally{busy=false}}
  async function save(options={}){const c=guard();await assertHandUnlocked(c.userId,day,flightId);activePopup?.capture();if(Object.keys(quickRaw).length)throw Error('Còn PCS/KG nhập dở; đã tự lưu trên máy. Hoàn tất hoặc bỏ phần nhập dở trước khi tạo phiên bản.');if(!flightId||!form())throw Error('Chọn chuyến và biểu mẫu.');if(formId==='bbbt'&&!fields.bbbtSerial)throw Error('Chưa có SERI BBBT. Bấm CẤP SERI BBBT trước khi lưu.');if(!docId)throw Error('Tạo hồ sơ trước khi lưu.');if(!dirty&&rev>0&&!options.complete&&!options.exported)return msg('Không có thay đổi.');const id=docId,d=day,f=flightId,k=formId,r=rev;busy=true;try{msg('Đang lưu biểu mẫu trên máy…');const record={document_id:id,flight_id:f,service_date:d,form_code:k,revision:r+1,payload:{schema:'sags-ereport-draft-v1',status:options.complete||completedAt?'COMPLETED':'DRAFT',completed_at:options.complete?new Date().toISOString():completedAt,exported_at:options.exported?new Date().toISOString():exportedAt,flight:flightSnapshot(),fields:{...fields},...(options.formCheck?{form_check:options.formCheck}:{})},created_by:c.userId,created_at:new Date().toISOString()};await draftWrites;await appendRevision(localKey('docs',c.userId,d,f,k),record,r,localKey('working',c.userId,d,f,k));guard();if(day!==d||flightId!==f||formId!==k||docId!==id)return;rev++;completedAt=record.payload.completed_at;exportedAt=record.payload.exported_at;dirty=false;pendingDraft=null;saveState={key:draftIdentity(),phase:'saved',at:record.created_at};await rememberSession();await loadDocs();lastArchive={uid:c.userId,d,f,k,r:rev};if(!options.deferRender)render();else{updateEditorStatus();showSaveState()}msg(completedAt?'Đã lưu biểu mẫu hoàn tất trên máy · lần '+rev:'Đã lưu bản nháp trên máy · lần '+rev);}finally{busy=false}}
- async function templateSource(path){const url=new URL(path,document.baseURI).href;if(standalone||!root.caches||url.startsWith('data:'))return {url};try{const cache=await caches.open('sags-manager-ereport-offline-v5998');const response=await cache.match(url);if(response){const local=URL.createObjectURL(await response.blob());return {url:local,release:()=>URL.revokeObjectURL(local)}}}catch{}return {url}}
+ async function templateSource(path){const url=new URL(path,document.baseURI).href;if(standalone||!root.caches||url.startsWith('data:'))return {url};try{const cache=await caches.open('sags-manager-ereport-offline-v5999');const response=await cache.match(url);if(response){const local=URL.createObjectURL(await response.blob());return {url:local,release:()=>URL.revokeObjectURL(local)}}}catch{}return {url}}
  function setTemplateImage(img,path){return templateSource(path).then(source=>new Promise((resolve,reject)=>{img.addEventListener('load',()=>{source.release?.();resolve(img)},{once:true});img.addEventListener('error',()=>{source.release?.();reject(Error('Không đọc được ảnh biểu mẫu.'))},{once:true});img.src=source.url}))}
  function signatureValue(v){return typeof v==='string'&&/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(v)&&v.length<400000}
  const BBBT_PHOTOS=["bbbtPhoto1","bbbtPhoto2","bbbtPhoto3","bbbtPhoto4","bbbtPhoto5","bbbtPhoto6","bbbtPhoto7","bbbtPhoto8","bbbtPhoto9","bbbtPhoto10","bbbtPhoto11","bbbtPhoto12"];
@@ -1724,14 +1828,14 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
    const meta=el('small',[f.aircraft_reg||'AC REG —',f.aircraft_type,f.bay!=null&&f.bay!==''?'Bãi '+f.bay:'',f.manual?'Thủ công':null].filter(Boolean).join(' · '),'er20-flight-meta');n.append(meta);
    const eta=f.arrival&&rosterEstimatedClock(f.eta)||f.arrival&&rosterEstimatedClock(f.roster_plan?.eta);
    if(eta||f.chocked)n.append(el('strong',[eta?'ETA '+eta:'',f.chocked?'Đã chèn / rút chèn':''].filter(Boolean).join(' · '),'er22-eta'));
-   const assignment=rosterLabel(f);if(assignment)n.append(el('small',assignment,'er20-flight-roles'));
+   const assignment=rosterLabel(f),assigned=['cor','ld','ls'].some(k=>String(f.roster_names?.[k]??'').trim());if(assignment||f.roster_only)n.append(el('small',[assignment,f.roster_only&&!assigned?'Chưa phân công':''].filter(Boolean).join(' · '),'er20-flight-roles'));
    const buttons=el('div',null,'er20-card-forms');n.append(buttons);const existing=[];
    for(const k of ERP_FORM_ORDER){if(!permittedForm(k))continue;const e=entries.get(localKey(when,f.id,k)),b=button(ERP_FORM_LABEL[k],()=>when===d?open(f,k):e?resumeEntry(e):null,buttons);b.dataset.cardForm=k;b.dataset.status=e?.status||(loaded?'empty':'unknown');const status=e?.status==='pdf'?'PDF':e?.status==='done'?'Xong':e?.status==='draft'?'Nháp':loaded?'—':'…';b.append(el('small',status));b.setAttribute('aria-label',ERP_FORM_LABEL[k]+' · '+name.textContent+' · '+(status==='—'?'Chưa làm':status));if(when!==d&&!e)b.disabled=true;if(e)existing.push(e)}
    if(existing.length>1){const multi=button('PDF GỘP',()=>openRosterBatch(f,when,existing),n);multi.classList.add('er20-batch');multi.setAttribute('aria-label','PDF GỘP · '+name.textContent)}
    return n
   };
   function draw(){
-   if(!present())return;const q=rosterQuery.toUpperCase().replace(/[^A-Z0-9]/g,'');const showAll=showAllRoster||!prefix||!!q;
+   if(!present())return;const q=rosterQuery.toUpperCase().replace(/[^A-Z0-9]/g,'');const hasDuty=all.some(f=>f.roster_only&&['cor','ld','ls'].some(k=>String(f.roster_names?.[k]??'').trim()));scope.hidden=!prefix||!hasDuty;const showAll=showAllRoster||!prefix||!hasDuty||!!q;
    scope.textContent=showAllRoster?'CHUYẾN CỦA TÔI':'TẤT CẢ CHUYẾN BAY';scope.setAttribute('aria-label',scope.textContent);scope.setAttribute('aria-pressed',String(showAllRoster));
    const candidates=showAll?all:mine(),closed=candidates.filter(f=>f.chocked===true);
    const rows=candidates.filter(f=>q?match(f,q):reveal||f.chocked!==true);
@@ -1776,7 +1880,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  dates.append(d);
  const reload=button('↻',async()=>{if(standalone){await loadCachedFlights();return}if(!discard())return;await flushDraft();if(docId&&expanded&&!rosterListOpen){const c=guard();await refreshRosterCache(c,day,true);msg('Đã cập nhật ROSTER trên máy; biểu mẫu đang làm không thay đổi.');return}await loadFlights()},rosterHeading);reload.setAttribute('aria-label','Làm mới ROSTER');reload.title='Làm mới ROSTER';reload.classList.add('er20-refresh');
  if(!listMode){const back=button('‹ DANH SÁCH CHUYẾN',async()=>{await flushDraft();rememberEditorView();expanded=false;rosterListOpen=true;render();root.scrollTo(0,0)},rosterHeading);back.classList.add('er20-back-list')}
- const ready=el('small','Đang kiểm tra tài nguyên offline…','er389-ready');bar.append(ready);if(root.caches)caches.open('sags-manager-ereport-offline-v5998').then(async c=>{const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.99.8','manager-ereport.css?v=5.99.8','manager-mobile.css?v=4.1','manager-theme.css?v=5.82&r=5.98','manager-theme.js?v=5.65&r=5.98',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];const assets=(await Promise.all(paths.map(p=>c.match(new URL(p,document.baseURI).href)))).every(Boolean),profile=await localRecord(localKey('offline-profile')),cached=await localRecord(localKey('flights',owner,day));ready.textContent=assets&&profile?.userId===owner&&profile.canEreport&&cached?'✓ SẴN SÀNG OFFLINE · dữ liệu trên máy':assets?'Dữ liệu lưu trên máy · đang chuẩn bị quyền mở lại offline':'Chưa tải đủ tài nguyên offline';}).catch(()=>{ready.textContent='Không kiểm tra được tài nguyên offline'});
+ const ready=el('small','Đang kiểm tra tài nguyên offline…','er389-ready');bar.append(ready);if(root.caches)caches.open('sags-manager-ereport-offline-v5999').then(async c=>{const paths=['ereport-offline/index.html','v371-ereport-forms.js?v=3.99.1','v510-fds-targets.js?v=5.45','v371-ereport.js?v=5.99.9','manager-ereport.css?v=5.99.8','manager-mobile.css?v=4.1','manager-theme.css?v=5.82&r=5.98','manager-theme.js?v=5.65&r=5.98',...FORMS.flatMap(f=>f.pages.filter(p=>p!==ULD_PHOTO_PAGE).map(p=>p.image))];const assets=(await Promise.all(paths.map(p=>c.match(new URL(p,document.baseURI).href)))).every(Boolean),profile=await localRecord(localKey('offline-profile')),cached=await localRecord(localKey('flights',owner,day));ready.textContent=assets&&profile?.userId===owner&&profile.canEreport&&cached?'✓ SẴN SÀNG OFFLINE · dữ liệu trên máy':assets?'Dữ liệu lưu trên máy · đang chuẩn bị quyền mở lại offline':'Chưa tải đủ tài nguyên offline';}).catch(()=>{ready.textContent='Không kiểm tra được tài nguyên offline'});
  const durability=el('small','','er500-durability');durability.id='er500Durability';durability.textContent=storageDurable===true?'Bộ nhớ được bảo vệ chống tự dọn dẹp. Vẫn cần sao lưu JSON.':'Nên xuất JSON định kỳ để phòng mất dữ liệu thiết bị.';const storageTools=el('details',null,'er540-storage-tools');storageTools.append(el('summary','⋯ THÊM'),durability);storageTools.classList.add('er20-more');const rangeInfo=el('small','Đang kiểm tra dải SERI…');rangeInfo.id='er566RangeInfo';storageTools.append(rangeInfo);button('DỌN DỮ LIỆU BIỂU MẪU',openCleanup,storageTools);if(!standalone)button('CHO PHÉP MỞ LẠI OFFLINE',async()=>{offlineConsentDenied='';await autoPrepareOffline(guard(),day)},storageTools);void localRecord(bbbtRangeKey).then(p=>{rangeInfo.textContent=bbbtRangeLabel(p)}).catch(e=>{rangeInfo.textContent=e.message});if(!standalone)button('CẤP DẢI SERI CHO MÁY',async()=>{rangeInfo.textContent=bbbtRangeLabel(await requestBbbtRange(guard(),true)||await localRecord(bbbtRangeKey))},storageTools);actionIcon(button('Bảo vệ bộ nhớ',requestDurability,storageTools),'settings').classList.add('er500-storage');bar.append(storageTools);
  if(standalone)button('KẾT NỐI MANAGER',async()=>{if(navigator.onLine===false)throw Error('Chưa có Internet.');if(!discard())return;await flushDraft();location.assign(new URL('index.html',document.baseURI).href)},storageTools);
  if(!standalone){button('NHẬN ĐỒNG BỘ',openOnlineSync,storageTools);actionIcon(button('NHẬN BIỂU MẪU',handScanner,storageTools),'scan').classList.add('er545-receive')}

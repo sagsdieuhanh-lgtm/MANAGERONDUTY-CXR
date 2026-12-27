@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5998/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5999/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=3.79"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -259,3 +259,26 @@ const pcScrollCss=fs.readFileSync('manager-ereport.css','utf8');assert.match(pcS
  assert.throws(()=>parseRow('VJ7.75',false));assert.throws(()=>parseRow('VJ775..',false));console.log('PASS dotted roster');
  const map={fsags421:'f421_regn',fsags423:'regn',fsags551:'f551_regn',fsags54:'FSAGS54_acReg',fsags94:'clc94_acReg',tvj_gof_035:'acRegistration',bbbt:'bbbtRegn'};
  for(const [form,key] of Object.entries(map)){assert.equal(rosterRegistration(f,form)[key],'VN-A123');assert.equal(rosterBlankPatch({},f,form,[{key}])[key],'VN-A123');assert.equal(rosterBlankPatch({[key]:'VN-A999'},f,form,[{key}])[key],undefined);assert.equal(rosterRegistration({...f,aircraft_reg:'N/A'},form)[key],undefined)}console.log('PASS V2.0 AC REG header alias, seven mapped fields and no overwrite')}
+
+
+{const a=js.indexOf(' function rosterPlanSource('),b=js.indexOf(' async function rosterLibrary(',a);const {parseRosterWorkbook,mergeOperationalRoster}=vm.runInNewContext(js.slice(a,b)+';({parseRosterWorkbook,mergeOperationalRoster})');
+ const day='2027-01-01',arrHeaders=['No.','FlightNo','Registration','Aircraft','Route','STA','ETA','ATA','C.ON','FlightType','ParkingBay','TotalPax','Booking'];
+ const depHeaders=['No.','FlightNo','Registration','Aircraft','Route','STD','ETD','ATD','C.OFF','FlightType','ParkingBay','TotalPax','Booking'];
+ const arr=[['ARRIVAL'],[],['Date:','01-Jan-2027'],arrHeaders,[1,'##N888AB','N888AB','GLF5','XSP-CXR','0905','0823','','0830','PAX','59',30,''],[2,'VJ101','VNA123','A321','HAN-CXR','2355','','','','PAX','52',200,''],[3,'VJ103','VNA125','A321','SGN-CXR','0010+','','','','PAX','37',100,'']];
+ const dep=[['Date:','01-Jan-2027'],depHeaders,[1,'VJ102','VNA123','A321','CXR-SGN','0035+','','','','PAX','52',200,'0/0/220']];
+ const xlsx={utils:{sheet_to_json:x=>x}},book=Sheets=>({Sheets,SheetNames:Object.keys(Sheets)});
+ const p=parseRosterWorkbook(book({ARRIVAL:arr,Sheet1:[[]]}),xlsx,day);
+ assert.equal(p.source,'operations');assert.equal(p.assignments.length,3);assert.equal(p.issues.length,0);assert.equal(p.assignments[0].arrival,'N888AB');assert.equal(p.assignments[0].charter,true);assert.equal(p.assignments[0].chocked,true);assert.equal(p.assignments[2].sta_min,1450);assert.equal(p.assignments[2].roster_plan.arrival_date,'2027-01-02');assert.equal(p.assignments[1].roster_names.cor,'');assert.ok(!('actual_pax' in p.assignments[0]));
+ assert.throws(()=>parseRosterWorkbook(book({ARRIVAL:arr}),xlsx,'2027-01-02'),/khác ngày/);
+ const all=parseRosterWorkbook(book({ArrivalExport:arr,DepartureExport:dep,Sheet1:[[]]}),xlsx,day);assert.equal(all.assignments.length,4);assert.equal(all.assignments[3].departure,'VJ102');assert.equal(all.assignments[3].std_min,1475);
+ const bad=arr.map(r=>r.slice());bad[4][1]='NOT A FLIGHT';const invalid=parseRosterWorkbook(book({ARRIVAL:bad}),xlsx,day);assert.equal(invalid.issues.length,1);
+ const daily=[['Date:','01-Jan-2027'],['FlightNo','ArrFlightDate','DepFlightDate','Route','STA','STD','ACRegNo','ACType','ParkingBay','Grnd_Cor','Grnd_Ld','Grnd_Ls'],['VJ101 VJ102','01-Jan-2027','02-Jan-2027','HAN-CXR-SGN','2355','0035+','VNA123','A321',52,'ASSIGNED','LD01','LS01']];
+ const assigned=parseRosterWorkbook(book({CustomRoster:daily,ARRIVAL:arr}),xlsx,day);assert.equal(assigned.source,'daily');assert.equal(assigned.assignments.length,1);
+ const original=assigned.assignments[0],m=mergeOperationalRoster([original],all.assignments,day);assert.equal(m.inserted,2);assert.equal(m.matched,2);assert.equal(m.assignments.length,3);assert.equal(m.assignments[0].id,original.id);assert.equal(m.assignments[0].departure,'VJ102');assert.equal(m.assignments[0].roster_names.cor,'ASSIGNED');assert.equal(m.assignments[0].roster_plan.booking,'0/0/220');assert.equal(original.roster_plan.booking,'');
+ const repeated=mergeOperationalRoster(m.assignments,all.assignments,day);assert.equal(repeated.inserted,0);assert.equal(repeated.assignments.length,3);
+ assert.throws(()=>mergeOperationalRoster([original,{...original,id:'duplicate'}],p.assignments,day),/không duy nhất/);
+ assert.throws(()=>parseRosterWorkbook(book({A:arr,B:arr}),xlsx,day),/Nhiều sheet/);
+ assert.throws(()=>parseRosterWorkbook(book({DAILY_ROSTER:[['bad']],ARRIVAL:arr}),xlsx,day),/DAILY_ROSTER/);
+ const importer=js.slice(js.indexOf(' function importRoster(){'),js.indexOf(' async function loadFlights('));assert.match(importer,/mergeOperationalRoster\(/);assert.match(importer,/\.eq\('updated_at',previous\.data\.updated_at\)/);assert.match(importer,/if\(!saved\.data\)throw Error/);assert.match(importer,/showAllRoster=true/);
+ console.log('PASS DAILY_ROSTER / ARRIVAL / DEPARTURE header detection, charter registration, midnight, date guard, preserve role/turnaround/ID and partial merge');
+}
