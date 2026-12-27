@@ -8,6 +8,8 @@
  const num=x=>x==null||String(x).trim()===''?null:/^\d+$/.test(String(x))?Number(x):NaN;
  const date=()=> $('day')?.value||'';
  const tomorrowVN=(now=Date.now())=>new Date(now+7*3600000+86400000).toISOString().slice(0,10);
+ let viberSelectedDay='';
+ const viberDay=()=>viberSelectedDay||tomorrowVN();
  function updateTetCountdown(){const el=$('shuttleTetCountdown');if(!el)return;const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);const days=Math.round((Date.parse('2027-02-06')-Date.parse(today))/86400000);el.textContent=days>0?'Còn '+days+' ngày đến Tết Đinh Mùi 2027':days===0?'Chúc mừng năm mới 2027':'Tết Đinh Mùi 2027';}
 
  const role=()=>typeof unit==='undefined'?'':unit;
@@ -170,7 +172,7 @@
    // Restore the full-width workspace on every login, not only initial mount.
    document.body.classList.add('v300-ready');
 
-   view='home-dashboard';
+   view='home-dashboard';viberSelectedDay='';
    if(location.hash==='#shuttle'&&canOpen('shuttle')){view='shuttle';if($('shuttleServiceDate'))$('shuttleServiceDate').value=tomorrowVN();}
    if(location.hash==='#quick-shift-report'&&canOpen('quick-shift-report'))view='quick-shift-report';
    if(location.hash==='#read-sign'&&canOpen('read-sign'))view='read-sign';
@@ -834,7 +836,7 @@
    parkNative();
    const nav=$('v300Nav');
    const group=BTGD_ROUTES.includes(view)&&view!=='analysis'?'report':view;
-   const daySlot=$('v300DaySlot');if(daySlot)daySlot.hidden=view==='shuttle';
+   const daySlot=$('v300DaySlot');if(daySlot)daySlot.hidden=['shuttle','viber-report'].includes(view);
    nav.querySelectorAll('[data-v300-route]').forEach(x=>{const on=x.dataset.v300Route===group;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
    renderReportNav();
    const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền',' ']:NAV[0]);
@@ -988,17 +990,19 @@
  function viberBookingValues(){return {pax:$('v52ViberPax')?.value??'',load:$('v52ViberLoad')?.value??''}}
  function rememberViberBooking(d){const key=viberBookingKey(d),raw=viberBookingValues();viberBookingSession.set(key,raw);try{localStorage.setItem(key,JSON.stringify(raw))}catch{}return raw}
  function renderViberReport(){
-   const dest=$('v300Page'),day=date();
+   const dest=$('v300Page'),day=viberDay();
    if(!canOpen('viber-report')||!dest)return;
    const api=root.SagsProductionV362;
    if(!api){dest.innerHTML=wrapPanel('Báo cáo Viber','<p class="v300-error">Chưa nạp công cụ xuất ảnh. Vui lòng tải lại trang.</p>');return;}
    const saved=readViberBooking(day);
    dest.innerHTML=wrapPanel('Kế hoạch sản lượng · '+H(day),
+    '<label for="viberServiceDate">Ngày khai thác<input id="viberServiceDate" type="date" value="'+H(day)+'"></label>'+
     '<div class="v409-actions v409-viber-actions"><button class="v300-primary" data-v300-command="production-image">XUẤT ẢNH PNG</button><button data-v300-command="copy-production-message">SAO CHÉP NỘI DUNG GỬI</button></div>'+
     '<details class="v52-viber-booking"><summary>Khách trung bình / Load · tùy chọn</summary><div class="v52-viber-inputs"><label>Khách/chuyến<input id="v52ViberPax" type="number" min="0" max="1000" step="1" placeholder="Tự động" value="'+H(saved.pax??'')+'"></label><label>Load (%)<input id="v52ViberLoad" type="number" min="0" max="100" step="0.1" placeholder="Tự động" value="'+H(saved.load??'')+'"></label></div><small>Để trống: tự tính theo lịch và ngày. Số tự tính khi thiếu PAX là ước lượng kế hoạch, không phải booking/config đã xác nhận.</small></details>'+
     '<details class="v52-viber-booking" id="v62Airlines"><summary>Bổ sung hãng hàng không</summary><div class="v52-viber-inputs"><label>Mã hãng<input id="v62AirlineCode" maxlength="2" placeholder="VD: XX" autocomplete="off"></label><label>Tên hãng<input id="v62AirlineName" maxlength="60" placeholder="Tên hãng hàng không"></label><label>Nhóm<select id="v62AirlineGroup"><option value="PAXQT">PAX quốc tế</option><option value="AIRLINE">Dòng hãng riêng (QN/QT)</option><option value="CGO">Freighter/Cargo</option></select></label></div><button type="button" id="v62AirlineSave">＋ THÊM HÃNG</button><button type="button" id="v62AirlineCancel" hidden>HỦY SỬA</button><div id="v62AirlineRows"></div><p id="v62AirlineStatus" role="status"></p><small>Lưu theo tài khoản trên trình duyệt này. LO và JG đã được thiết lập sẵn.</small></details>'+
     '<details class="v52-viber-booking"><summary>Bổ sung chuyến phát sinh (nhập tay)</summary><div class="v52-viber-inputs"><label>Số hiệu<input id="v12ManualNo" placeholder="JG1234" maxlength="10"></label><label>Chiều<select id="v12ManualSide"><option value="arrival">ĐẾN</option><option value="departure">ĐI</option></select></label><label>Sân bay đối tác<input id="v12ManualAirport" placeholder="CGO" maxlength="3"></label><label>Loại tàu<input id="v12ManualType" placeholder="B738" maxlength="5"></label><label>STA/STD (LT)<input id="v12ManualTime" placeholder="08:40" maxlength="6"></label><label>Tính chất<select id="v12ManualNature"><option value="PAX">PAX</option><option value="CGO">CGO</option><option value="FERRY">FERRY</option></select></label><label>Số khách (nếu có)<input id="v12ManualPax" type="number" min="0" max="1000" placeholder="TBA"></label></div><button type="button" id="v12ManualAdd">＋ THÊM CHUYẾN</button><div id="v12ManualRows"></div><p id="v12ManualStatus" role="status"></p><small>Chỉ bổ sung ảnh Viber theo ngày; nếu chuyến đã xuất hiện trong lịch, ưu tiên lịch và không cộng trùng. Charter: thêm ## trước số hiệu.</small></details>'+
     '<label class="v409-message-label" for="v367ProductionMessage">Nội dung gửi kèm ảnh</label><textarea id="v367ProductionMessage" readonly rows="4" class="v409-message">'+H(api.message(day))+'</textarea>');
+   $('viberServiceDate').addEventListener('change',event=>{viberSelectedDay=event.target.value||tomorrowVN();renderViberReport();});
    for(const id of ['v52ViberPax','v52ViberLoad'])$(id).addEventListener('input',()=>rememberViberBooking(day));
    const manualStatus=$('v12ManualStatus'),manualList=$('v12ManualRows');
    const manualFields={no:'No',side:'Side',airport:'Airport',type:'Type',time:'Time',nature:'Nature',pax:'Pax'};
@@ -1033,7 +1037,7 @@
  async function copyProductionMessage(){
    if(view!=='viber-report'||!canOpen('viber-report'))return;
    const field=$('v367ProductionMessage');if(!field)return;
-   field.value=root.SagsProductionV362.message(date());
+   field.value=root.SagsProductionV362.message(viberDay());
    try{
      if(navigator.clipboard?.writeText)await navigator.clipboard.writeText(field.value);
      else throw Error('Clipboard unavailable');
@@ -1042,10 +1046,10 @@
  }
  async function exportProductionImage(button){
    if(view!=='viber-report'||!canOpen('viber-report')||button.disabled)return;
-   const day=date();button.disabled=true;
+   const day=viberDay();button.disabled=true;
    try{status('Đang tổng hợp lịch bay và dữ liệu so sánh…');
      const override={...rememberViberBooking(day),airlines:readViberAirlines(),manualByDay:Object.fromEntries([-7,-1,0].map(n=>{const d=root.SagsProductionV362.dateshift(day,n);return [d,readViberManual(d)]}))};
-     const result=await root.SagsProductionV362.exportImage(db(),day,()=>view==='viber-report'&&day===date()&&canOpen('viber-report'),override);
+     const result=await root.SagsProductionV362.exportImage(db(),day,()=>view==='viber-report'&&day===viberDay()&&canOpen('viber-report'),override);
      const field=$('v367ProductionMessage');if(field)field.value=result.message;
      status('Đã xuất '+result.filename+' · Sao chép nội dung gửi kèm ảnh bằng nút SAO CHÉP'+(result.missing.length?' · Thiếu lịch sử '+result.missing.join(', '):'')+(result.unknown?' · Chưa phân loại: '+(result.unresolved||[]).map(x=>x.no+' '+x.side+' ('+x.reason+')').join(', '):''));
    }catch(e){status('Chưa xuất được ảnh sản lượng: '+e.message,true);}finally{button.disabled=false;}
@@ -1277,7 +1281,7 @@
    if(view==='read-sign'&&k!==view&&typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return status('Đang xử lý dữ liệu. Chưa chuyển màn hình.',true);
    if(saving)return status('Đang lưu dữ liệu phòng. Chưa chuyển màn hình.',true);
    const f=$('v368QuickFrame');if(view==='quick-shift-report'&&k!==view&&f?.contentWindow?.SagsQuickShiftCloud?.busy())return status('Đang lưu báo cáo ca trực. Chưa chuyển màn hình.',true);
-   const previous=view,erpEntryDay=date();view=k;if(k==='shuttle'&&previous!==k&&$('shuttleServiceDate'))$('shuttleServiceDate').value=tomorrowVN();try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}
+   const previous=view,erpEntryDay=date();view=k;if(k==='viber-report'&&previous!==k)viberSelectedDay=tomorrowVN();if(k==='shuttle'&&previous!==k&&$('shuttleServiceDate'))$('shuttleServiceDate').value=tomorrowVN();try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}
    closeMobileMenu(false);
    if(k==='read-sign'||k==='quick-shift-report'||k==='data-storage'){if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}else if(['#quick-shift-report','#read-sign','#data-storage'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
    render();if(k==='ereport'&&previous!==k)root.SagsEreportV371?.enter?.(erpEntryDay);
