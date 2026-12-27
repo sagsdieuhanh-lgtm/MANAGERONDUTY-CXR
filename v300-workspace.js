@@ -849,7 +849,7 @@
      if(page.firstElementChild?.dataset.rosterUid===user().id){if(entered)void page.firstElementChild.rosterRefresh?.();return;}
      const host=document.createElement('div');host.dataset.rosterUid=user().id;
      page.replaceChildren(host);
-     import('./cxr-roster.js?v=2.20').then(()=>{
+     import('./cxr-roster.js?v=2.22').then(()=>{
        if(host.isConnected&&host.dataset.rosterUid===user()?.id)root.CxrRoster.mount(host,db());
      }).catch(()=>host.textContent='Không tải được lịch làm việc.');
      return;
@@ -947,7 +947,7 @@
      node.querySelector('#rosterAccess')?.remove();
      const el=document.createElement('div');el.id='rosterAccess';el.className='panel';
      node.prepend(el);
-     import('./cxr-roster.js?v=2.20').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
+     import('./cxr-roster.js?v=2.22').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
    }
    $('v300Page').replaceChildren(node);
    node.classList.remove('hidden');
