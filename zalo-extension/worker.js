@@ -33,7 +33,7 @@ async function tick(){return exclusive(async()=>{const device=await get(DEVICE),
  let outcome;try{const r=await askZalo({op:'send',pair,payload:p});outcome={state:r?.verified===true?'SENT':'DELIVERY_UNKNOWN',note:r?.note||r?.error||'Kiểm tra tin trong nhóm',at:new Date().toISOString()}}catch(e){outcome={state:'DELIVERY_UNKNOWN',note:e.message,at:new Date().toISOString()}}
  await chrome.storage.local.set({[key]:outcome});
  await rpc(device.token,'finish',{p_claim:claim.claim,p_state:outcome.state});
- await report(outcome.state+' · '+s.date+' · '+s.group);
+ await report(outcome.state+' · '+s.date+' · '+s.group+' · '+outcome.note);
  }catch(e){await report('AUTO ZALO: '+e.message)}
 })}
 async function ensureAlarm(){if(!await chrome.alarms.get(ALARM))await chrome.alarms.create(ALARM,{periodInMinutes:0.5})}
