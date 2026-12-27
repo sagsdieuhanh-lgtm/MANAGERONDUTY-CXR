@@ -288,9 +288,11 @@ async function readDraft(s,force=false){
  finally{s.reading=false}
 }
 async function flushDraft(s){
- const ctx=context();if(!s?.pending||s.writing||ctx?.userId!==s.owner)return;
+ const ctx=context();if(!s||ctx?.userId!==s.owner)return false;
+ if(s.writing){await s.writing;return s.pending?flushDraft(s):true}
+ if(!s.pending)return true;
  const snapshot=s.pending;
- s.writing=true;
+ let finish; s.writing=new Promise(resolve=>{finish=resolve});
  try{
   const fields={token:crypto.randomUUID(),report_data:snapshot};
   const table=ctx.db.from(draftTable);
@@ -301,7 +303,7 @@ async function flushDraft(s){
    const check=await draftWhere(ctx.db.from(draftTable).select('token,report_data'),s).maybeSingle();
    if(check.error||!check.data)throw Error();
    if(!sameReport(strict(check.data.report_data),strict(snapshot))||check.data.report_data.revision!==snapshot.revision){
-    draftStatus(s,'Có bản khác online · Giữ nháp trên máy',true);return
+    draftStatus(s,'Có bản khác online · Giữ nháp trên máy',true);return false
    }
    s.base=check.data.token;
   }else s.base=data.token;
@@ -311,10 +313,13 @@ async function flushDraft(s){
    try{if(JSON.stringify(JSON.parse(localStorage.getItem(s.id))?.data)===JSON.stringify(snapshot))localStorage.removeItem(s.id)}catch{}
    draftStatus(s,'Nháp đã đồng bộ');
   }else stash(s);
- }catch{draftStatus(s,'Chưa đồng bộ nháp · Sẽ thử lại')}
- finally{s.writing=false;if(s.pending&&s.pending!==snapshot)void flushDraft(s)}
+  return !s.pending;
+ }catch{draftStatus(s,'Chưa đồng bộ nháp · Sẽ thử lại');return false}
+ finally{s.writing=false;finish();if(s.pending&&s.pending!==snapshot)void flushDraft(s)}
 }
 function retryDrafts(){
+ const ctx=context();
+ if(ctx)try{const prefix='quick28:'+ctx.userId+':';for(let i=0;i<localStorage.length;i++){const id=localStorage.key(i);if(!id?.startsWith(prefix)||drafts.has(id))continue;const p=JSON.parse(localStorage.getItem(id));const d=strict(p.data);if(id===prefix+key(d))drafts.set(id,{id,owner:ctx.userId,date:d.date,shift:d.shift,base:p.base,pending:d});}}catch{}
  for(const s of drafts.values())if(s.pending)void flushDraft(s);
  if(!draftSession?.pending)void readDraft(draftSession);
 }
@@ -382,11 +387,11 @@ async function syncExportedReport(snapshot){
 function startAutoCloud(){if(cloudTimer)return;const tick=()=>{if(context()&&document.visibilityState==='visible'){retryDrafts();void syncCloud(true)}};cloudTimer=setInterval(tick,30000);window.addEventListener('online',tick);document.addEventListener('visibilitychange',tick)}
 async function save(){
  if(cloudSyncTask)await cloudSyncTask;if(cloudBusy||exportBusy)return;
- const e=validate(current);if(e.length){if(draftSession){queueDraft();await flushDraft(draftSession);$('draftStatus').scrollIntoView({block:'nearest'});return}alert('Chưa đủ dữ liệu. Có thể xuất JSON bản nháp.\n'+e.join('\n'));return}
+ const e=validate(current);if(e.length){if(draftSession){queueDraft();const s=draftSession;const ok=await flushDraft(s);$('draftStatus').scrollIntoView({block:'nearest'});if(ok&&!s.pending)alert('Đã lưu nháp và đồng bộ lên máy chủ.');else alert('Chưa xác nhận đồng bộ máy chủ. Kiểm tra trạng thái nháp trên máy; không đóng trang nếu chưa lưu được.');return}alert('Chưa đủ dữ liệu. Có thể xuất JSON bản nháp.\n'+e.join('\n'));return}
  const ctx=context();if(!ctx){alert('Chưa kết nối MANAGER. Hãy mở báo cáo từ menu chính. Có thể xuất JSON để giữ bản đang nhập.');return}
  const expected=current.revision||0;if(expected&&!confirm('Tạo phiên bản mới cho báo cáo ngày/ca này? Bản cũ vẫn được lưu.'))return;
  cloudBusy=true;const end=ctx.beginWrite?.()||(()=>{});const snapshot=clone(current);let saved;
- try{cloudMessage('Đang lưu báo cáo lên máy chủ...');saved=await writeCloud(ctx,snapshot,expected);history.set(key(saved),saved);if(key(current)===key(snapshot)&&JSON.stringify(current)===JSON.stringify(snapshot)){current=clone(saved);dirty=false}else if(key(current)===key(snapshot)){current.revision=saved.revision;current.savedAt=saved.savedAt;current.updatedAt=saved.updatedAt;dirty=true}if(key(current)===key(snapshot))queueDraft();refresh();cloudMessage('ĐÃ LƯU MÁY CHỦ · '+saved.date+' / '+saved.shift+' · phiên bản '+saved.revision+(dirty?' · còn thay đổi chưa lưu':''));await autoBackup(saved,'LUU',true)}
+ try{cloudMessage('Đang lưu báo cáo lên máy chủ...');saved=await writeCloud(ctx,snapshot,expected);history.set(key(saved),saved);if(key(current)===key(snapshot)&&JSON.stringify(current)===JSON.stringify(snapshot)){current=clone(saved);dirty=false}else if(key(current)===key(snapshot)){current.revision=saved.revision;current.savedAt=saved.savedAt;current.updatedAt=saved.updatedAt;dirty=true}if(key(current)===key(snapshot))queueDraft();refresh();cloudMessage('ĐÃ LƯU MÁY CHỦ · '+saved.date+' / '+saved.shift+' · phiên bản '+saved.revision+(dirty?' · còn thay đổi chưa lưu':''));alert('Đã lưu báo cáo và đồng bộ lên máy chủ.'+(dirty?' Các thay đổi mới hơn đang được lưu nháp.':''));await autoBackup(saved,'LUU',true)}
  catch(e){cloudMessage('CHƯA LƯU: '+e.message,true);alert(e.message)}finally{cloudBusy=false;end()}
 }
 async function imports(files){

@@ -1,3 +1,11 @@
+## V2.17 · Tết Đinh Mùi 2027 – tự lưu & đồng bộ
+
+- **Xe giao ca:** mở tab tự chọn ngày mai theo giờ Việt Nam; đổi ngày riêng không đổi ngày khai thác của các tab khác. Giữ mốc giờ qua đêm, QA/IT mặc định và phân quyền cột. Giao diện gọn hơn.
+- Số người/lý do được giữ cục bộ ngay khi nhập, gửi máy chủ sau khoảng 1 giây; thử lại mỗi 30 giây và khi có mạng. Ô trống khác số 0. Nếu có người khác thay đổi cùng ô, giữ nháp và yêu cầu kiểm tra/nhập lại; không ép ghi đè. Nút LƯU / ĐỒNG BỘ là tùy chọn, popup thành công chỉ sau khi máy chủ phản hồi. Auto Zalo vẫn dùng xác nhận bộ phận; tự xác nhận sau khi đủ toàn bộ giờ xe của bộ phận.
+- Ảnh PNG/PDF và Auto Zalo dùng mẫu đỏ–vàng từ ảnh Tết đã duyệt, số liệu thực tế. Mẫu Tết áp dụng từ 27/12/2026 đến 14/02/2027; đếm ngược tính theo ngày trên ảnh đến 06/02/2027, trên tab tính từ hôm nay. Bỏ nhạc, hiệu ứng và giao diện lễ hội cũ khỏi bản triển khai.
+- ROSTER: nhận dấu ## trước/sau số hiệu hoặc giữa cặp, giữ giờ/chặng/đăng bạ; không nhận chuyến sai cấu trúc. Nhập nhanh iOS/Android dùng chung ô số và thứ tự Next/Enter.
+- TVJ: TÍCH BOX tích dòng xác nhận yêu cầu báo cáo hư hỏng khi đã kiểm tra thực tế và NIL thời gian, không ghi đè dữ liệu bất thường. Báo cáo nhanh tự đồng bộ nháp riêng theo tài khoản/ngày/ca; Lưu chính thức vẫn tạo phiên bản và popup xác nhận.
+
 ## V2.16 · Rà soát tận gốc – ổn định dữ liệu, offline và UI
 - Lịch làm tự đọc lại bản công bố mỗi 30 giây khi đang xem, không cập nhật đè lên nội dung đang sửa hoặc đối chiếu. Ngày hôm nay được tính lại khi qua ngày. Nút điều hướng được khóa trong lúc tải/lưu.
 - ERP: mở đường dẫn offline khi có mạng sẽ thử tải trang trước, chỉ dùng bản đã chuẩn bị khi mạng lỗi; giữ nguyên dữ liệu nháp, quyền, PDF.

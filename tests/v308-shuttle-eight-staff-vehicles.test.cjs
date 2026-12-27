@@ -54,10 +54,10 @@ assert.equal(ui.proposal([null,null,null,null],false).people,null,
  'Missing is unknown, not zero, and should not propose any vehicles');
 assert.ok(!html.includes('GỢI Ý'),'No proposal in input table');
 const code=fs.readFileSync('v24-shuttle-grid.js','utf8');
-assert.ok(code.includes("div.addEventListener('input',onQuantityInput)"),
- 'Updating headcount must refresh total without saving');
+assert.ok(code.includes("captureEdit(e.target);onQuantityInput(e);"),
+ 'Updating headcount refreshes provisional total immediately and queues autosave');
 assert.ok(code.includes("model().suggestVehicles(people)"));
-assert.ok(code.includes("makeGrid('NHA_CXR',assemble(effectiveRows(),lines),who)+makeGrid('CXR_NHA',assemble(effectiveRows(),lines),who)"),
+assert.ok(code.includes("makeGrid('NHA_CXR',assemble(effectiveRows(),overlayValues().lines),who)+makeGrid('CXR_NHA',assemble(effectiveRows(),overlayValues().lines),who)"),
  'Real headcount proposals must appear inside each direction rather than generic examples');
 const migration=fs.readFileSync('server/v308-shuttle-eight-fixed.sql','utf8');
 assert.ok(migration.includes('(510,990,1110,1560,1935)'));
