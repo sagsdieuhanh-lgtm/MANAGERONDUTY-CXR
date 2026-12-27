@@ -1,11 +1,11 @@
-## AUTO ZALO V1.3.5 · Khắc phục ảnh nằm trong ô soạn
+## V2.22 · Khắc phục / chẩn đoán Google Drive lịch làm việc
+
+### AUTO ZALO V1.3.5 · Khắc phục ảnh nằm trong ô soạn
 
 - Sau khi dán và xác minh đúng PNG, chờ tối đa 15 giây để ảnh, caption và nút Gửi ổn định; không dừng chỉ vì Zalo dựng lại nút hoặc ảnh cùng nguồn. Vẫn giữ một lần click/Enter, xác minh tin đi, không tự gửi lại khi chưa xác minh.
 - Cài `SAGS-ZALO-WEB-V1.3.5.zip`, tắt bản cũ/bản TEST, reload extension và tab Zalo Web. Bản cũ phía dưới chỉ là lịch sử. Khi lỗi, đọc trạng thái trong popup tiện ích; nếu ảnh vẫn ở ô soạn, kiểm tra nhóm trực tiếp. Không tự mở khóa ngày chưa xác minh.
 - Trong popup có THỬ ẢNH XE GIAO CA (NHÓM TEST): dùng bộ xuất PNG xe giao ca thật, dữ liệu trống và banner GỬI THỬ, không gọi claim nghiệp vụ. Chỉ gửi tới nhóm TEST/THỬ sau xác nhận.
 - Kiểm thử DOM mô phỏng và lịch chạy nền không gửi nhóm thật; cần nghiệm thu trên Zalo Web thực tế tại TEST MANAGER.
-
-## V2.22 · Khắc phục / chẩn đoán Google Drive lịch làm việc
 
 - Sự cố 27/12/2026: POST HTTP 424, file nguồn chỉ còn quyền owner. Đã cấp lại Viewer cho đúng tài khoản dịch vụ đang cấu hình trong Supabase; Google xác nhận Reader, file vẫn riêng tư. Không thay đổi chủ sở hữu hoặc cấp quyền ghi. Nếu đổi file nguồn, cấp Viewer cho tài khoản này.
 - Sau khi khôi phục quyền, API từng trả 546 (Memory limit exceeded). Workbook có rất nhiều dòng định dạng/bảng lặp ngoài bảng chính. Bộ đọc server dùng ZIP/XML nhẹ thay cho thư viện Excel nguyên workbook, chỉ đọc hai trang lịch và 40 dòng đầu, tối đa 720 cột, kiểm tra có đủ 2 nhóm và dòng tổng rồi mới trả dữ liệu; lỗi mẫu vượt giới hạn sẽ báo rõ, không tự cắt mất nhân sự. Mẫu thực tế hai bảng chính đều kết thúc dòng 36.

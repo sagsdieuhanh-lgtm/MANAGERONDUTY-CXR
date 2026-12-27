@@ -1,11 +1,11 @@
-## AUTO ZALO V1.3.5 · Khắc phục ảnh nằm trong ô soạn
+## V2.22 · Lịch làm việc Google Drive
+
+### AUTO ZALO V1.3.5 · Khắc phục ảnh nằm trong ô soạn
 
 - Sau khi dán và xác minh đúng PNG, chờ tối đa 15 giây để ảnh, caption và nút Gửi ổn định; không dừng chỉ vì Zalo dựng lại nút hoặc ảnh cùng nguồn. Vẫn giữ một lần click/Enter, xác minh tin đi, không tự gửi lại khi chưa xác minh.
 - Cài `SAGS-ZALO-WEB-V1.3.5.zip`, tắt bản cũ/bản TEST, reload extension và tab Zalo Web. Bản cũ phía dưới chỉ là lịch sử. Khi lỗi, đọc trạng thái trong popup tiện ích; nếu ảnh vẫn ở ô soạn, kiểm tra nhóm trực tiếp. Không tự mở khóa ngày chưa xác minh.
 - Trong popup có THỬ ẢNH XE GIAO CA (NHÓM TEST): dùng bộ xuất PNG xe giao ca thật, dữ liệu trống và banner GỬI THỬ, không gọi claim nghiệp vụ. Chỉ gửi tới nhóm TEST/THỬ sau xác nhận.
 - Kiểm thử DOM mô phỏng và lịch chạy nền không gửi nhóm thật; cần nghiệm thu trên Zalo Web thực tế tại TEST MANAGER.
-
-## V2.22 · Lịch làm việc Google Drive
 
 - Phân biệt lỗi quyền đọc, lỗi tạm thời và lỗi xử lý; trạng thái nguồn lịch hiển thị rõ thời điểm đọc Drive thành công hoặc thời điểm lịch công bố. Tự kiểm tra lại khi trở vào LỊCH LÀM. Giữ nguyên FC, ngày lễ và dữ liệu đã chốt.
 - Google Drive nguồn phải được cấp Viewer cho đúng Google Service Account; không mở chia sẻ công khai. Xem HDSD.
