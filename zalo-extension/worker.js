@@ -8,7 +8,7 @@ const caption=d=>'TBĐH gửi lịch xe chạy ngày mai ('+dateLabel(d)+')';
 let serial=Promise.resolve();const exclusive=fn=>{const p=serial.then(fn,fn);serial=p.catch(()=>{});return p};
 const get=async k=>(await chrome.storage.local.get(k))[k];
 async function zaloTab(){const tabs=await chrome.tabs.query({url:'https://chat.zalo.me/*'});if(tabs.length!==1)throw Error('Cần đúng một tab Zalo Web đã đăng nhập.');return tabs[0]}
-const ADAPTER_VERSION='1.3.4';
+const ADAPTER_VERSION='1.3.5';
 const missingReceiver=e=>/Receiving end does not exist|Could not establish connection/i.test(String(e?.message||e));
 async function ping(tabId){const r=await chrome.tabs.sendMessage(tabId,{op:'ping'},{frameId:0});if(r?.version!==ADAPTER_VERSION||r.ok!==true)throw Error('Zalo Web đang dùng adapter cũ. Hãy tải lại tab trước khi gửi.');}
 async function connectZalo(){
@@ -74,13 +74,18 @@ async function handle(m,sender){
   const tabId=await connectZalo();
   const pre=await askZalo({op:'preflight',pair},tabId);
   if(!pre?.ok)throw Error(pre?.error||'Chưa xác minh nhóm.');
+  let base64;
+  if(m.format==='shuttle')base64=await render({date:tomorrow(),rows:[],extra:[],test:true});
+  else{
   const canvas=new OffscreenCanvas(800,300),ctx=canvas.getContext('2d');
   ctx.fillStyle='#102848';ctx.fillRect(0,0,800,300);ctx.textAlign='center';
   ctx.fillStyle='#65e1ca';ctx.font='bold 50px sans-serif';ctx.fillText('SAGS CXR · GỬI THỬ',400,125);
   ctx.fillStyle='#fff';ctx.font='30px sans-serif';ctx.fillText('Ảnh kiểm tra kết nối AUTO ZALO',400,195);
   const png=await canvas.convertToBlob({type:'image/png'});
   let raw='';for(const b of new Uint8Array(await png.arrayBuffer()))raw+=String.fromCharCode(b);
-  const payload={base64:btoa(raw),filename:'SAGS-TEST.png',caption:'[GỬI THỬ] AUTO ZALO · '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})};
+  base64=btoa(raw);
+  }
+  const payload={base64,filename:m.format==='shuttle'?'SAGS-TEST-XE-GIAO-CA.png':'SAGS-TEST.png',caption:'[GỬI THỬ] AUTO ZALO · '+new Date().toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'})};
   await ping(tabId);
   await chrome.storage.local.set({lastSample:Date.now(),sampleOutcome:{group:pair.group,at:Date.now(),state:'SENDING',message:'Đang gửi thử; chưa xác minh.'}});
   const outcome=await askZalo({op:'send',pair,payload},tabId).catch(e=>({ok:false,error:e.message}));

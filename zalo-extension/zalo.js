@@ -1,7 +1,7 @@
 'use strict';
 (()=>{
 // Extension isolated world: reinjection must not register a second receiver.
-const marker=Symbol.for('sags.zalo.adapter.v134');if(globalThis[marker])return;
+const marker=Symbol.for('sags.zalo.adapter.v135');if(globalThis[marker])return;
 
 /* UI-only adapter. No Zalo cookies, network endpoints or message history extraction.
    Exact ID + name + group evidence, empty composer, unique image preview, explicit send.
@@ -252,14 +252,14 @@ async function exactPreview(img,bytes){
   return true;
  }catch{return false}finally{original?.close();shown?.close()}
 }
-function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c)&&!tray(composeArea(c)),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.3.4',previewImages:previews(composeArea(c)).length,pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
+function diagnose(){const h=header(),rs=rows(),s=rs.filter(selected),c=composer();return {groupName:GROUP,layout:newHeader(h)?'Zalo Web hiện tại':h?'Zalo Web cũ':'Chưa nhận diện',headerFound:!!h,exactName:exactName(h),groupEvidence:groupHeader(h),matchingRows:rs.length,selectedRows:s.length,stableIdentity:s.length===1&&!!idOf(s[0]),composerFound:!!c,composerEmpty:blank(c)&&!tray(composeArea(c)),nativeInputs:all('#chatInput textarea').length,lineTag:one('#chatInput #input_line_0')?.tagName,boxTag:one('#chatInput')?.tagName,version:'1.3.5',previewImages:previews(composeArea(c)).length,pendingTray:tray(composeArea(c)),inlineMedia:mediaIn(composeArea(c)).length,sendControls:composeArea(c)?sendControls(composeArea(c)).length:0,inputLineFound:!!one('#chatInput #input_line_0'),editableCandidates:editors(one('#chatInput')).length,visibleIdRows:all(rowSelector).length,groupIdRows:all(rowSelector).filter(n=>/^g\d+$/.test(n.getAttribute('anim-data-id'))).length,lineEditable:!!one('#chatInput #input_line_0')?.isContentEditable,openDialogs:all('dialog[open],[role="dialog"]').length}}
 async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(pair))throw Error('Nhóm đã thay đổi.');const old=new Set(outgoing(p.caption));if(ownWithCaption(p.caption).length)throw Error('Nhóm đã có tin đi cùng nội dung ngày mai. Kiểm tra thủ công, không gửi trùng.');const raw=atob(p.base64),bytes=Uint8Array.from(raw,x=>x.charCodeAt(0)),dt=new DataTransfer();dt.items.add(new File([bytes],p.filename,{type:'image/png'}));
  c.focus();if(!target(pair)||composer()!==c||!blank(c))throw Error('Nhóm hoặc ô nhập đã thay đổi.');
  c.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,cancelable:true,clipboardData:dt}));
  let v=await wait(()=>preview(composer()||c),10000).catch(()=>{
   const area=one('dialog[open],[role="dialog"]')||composeArea(composer()||c);
   throw Error('Dừng sau khi dán · ảnh nhận diện '+previews(area).length+' · nút Gửi '+(area?sendControls(area).length:0)+' · khay '+(tray(area)?'có':'không')+'. Chưa bấm Gửi.');
- });const src=source(v.img);if(!await exactPreview(v.img,bytes))throw Error('Chưa xác minh ảnh · '+previewInfo+' · Không bấm gửi.');if(!target(pair)||source(v.img)!==src||preview(composer()||c)?.img!==v.img)throw Error('Nhóm hoặc ảnh thay đổi sau khi dán. Không gửi.');
+ });const src=source(v.img);if(!await exactPreview(v.img,bytes).catch(()=>false))throw Error('Chưa xác minh ảnh · '+previewInfo+' · Không bấm gửi.');const same=preview(composer()||c);if(!target(pair)||!same||source(same.img)!==src)throw Error('Nhóm hoặc ảnh thay đổi sau khi dán. Không gửi.');v=same;
  if(v.inline){
   // Zalo may replace the composer with an inert input line after paste.
   if(!composer())await activate(pair,{img:v.img,src});
@@ -270,7 +270,22 @@ async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(
  }
  if(captionValue(v.input))throw Error('Caption đã có dữ liệu; không ghi đè.');
  setCaption(v.input,p.caption);
- await new Promise(r=>setTimeout(r,200));const current=preview(composer()||c);if(!target(pair)||!current||current.dlg!==v.dlg||source(v.img)!==src||source(current.img)!==src||captionValue(current.input)!==p.caption||ownWithCaption(p.caption).length||current.send?.disabled||current.send?.getAttribute('aria-disabled')==='true')throw Error('Không xác minh đủ ảnh và nội dung trước khi gửi.');
+ // Wait for the real attachment/caption and enabled Send to survive async upload and UI replacement.
+ // Never accept a changed attachment, group, competing outgoing message or ambiguous preview.
+ const started=Date.now();let stableAt=0,last=null,reason='Đang chờ ảnh và nút Gửi';
+ const current=await wait(()=>{
+  if(!target(pair)||ownWithCaption(p.caption).length)throw Error('Nhóm thay đổi hoặc đã có tin cùng nội dung');
+  const live=preview(composer()||c);
+  if(live&&source(live.img)!==src)throw Error('Ảnh xem trước thay đổi');
+  if(live?.inline!==v.inline||!live||captionValue(live.input)!==p.caption||live.send?.disabled||live.send?.getAttribute('aria-disabled')==='true'){
+   stableAt=0;last=null;reason='Chờ ảnh duy nhất, caption và nút Gửi sẵn sàng';return null;
+  }
+  if(!live.send&&(!live.inline||!tray(live.dlg)||composer()!==live.input||!live.input.contains(document.activeElement)||Date.now()-started<1000)){
+   stableAt=0;last=null;reason='Chờ nút Gửi hoặc ô nhập nhận Enter';return null;
+  }
+  if(!last||last.img!==live.img||last.input!==live.input||last.send!==live.send||last.dlg!==live.dlg){last=live;stableAt=Date.now();return null}
+  return Date.now()-stableAt>=300?live:null;
+ },15000).catch(e=>{throw Error('Chưa bấm Gửi · '+reason+' · '+e.message+'. Không tự gửi lại.')});
  // Exactly one action. Never follow a click with Enter or retry an uncertain send.
  if(current.send){
   current.send.click();
@@ -285,7 +300,7 @@ async function send(pair,p){await choose(pair);const c=ensureEmpty();if(!target(
  return {ok:true,verified:true,note:'Đã thấy tin đi kèm ảnh và caption trong đúng nhóm.'}
 }
 let sending=false;
-chrome.runtime.onMessage.addListener((m,s,reply)=>{(async()=>{if(s.id!==chrome.runtime.id)throw Error('Nguồn không hợp lệ');if(m.op==='ping')return {ok:true,version:'1.3.4'};if(sending)throw Error('Đang gửi ảnh; không thao tác đồng thời.');if(m.op==='diagnose'){GROUP=norm(m.group)||GROUP;if(!tray(composeArea(null))&&groupHeader(header())&&rows().filter(selected).length===1)await activate(pair(GROUP));return {ok:true,diagnostic:diagnose()}}if(m.op==='pair')return {ok:true,pair:pair(m.group)};if(m.op==='preflight'){await choose(m.pair);if(m.caption&&ownWithCaption(m.caption).length)throw Error('Nhóm đã có tin đi cùng caption ngày mai; kiểm tra trực tiếp, không gửi trùng.');return {ok:true}}if(m.op==='send'){sending=true;try{return await send(m.pair,m.payload)}finally{sending=false}}throw Error('Thao tác không hợp lệ')})().then(reply,e=>reply({ok:false,error:e.message,verified:false}));return true});
+chrome.runtime.onMessage.addListener((m,s,reply)=>{(async()=>{if(s.id!==chrome.runtime.id)throw Error('Nguồn không hợp lệ');if(m.op==='ping')return {ok:true,version:'1.3.5'};if(sending)throw Error('Đang gửi ảnh; không thao tác đồng thời.');if(m.op==='diagnose'){GROUP=norm(m.group)||GROUP;if(!tray(composeArea(null))&&groupHeader(header())&&rows().filter(selected).length===1)await activate(pair(GROUP));return {ok:true,diagnostic:diagnose()}}if(m.op==='pair')return {ok:true,pair:pair(m.group)};if(m.op==='preflight'){await choose(m.pair);if(m.caption&&ownWithCaption(m.caption).length)throw Error('Nhóm đã có tin đi cùng caption ngày mai; kiểm tra trực tiếp, không gửi trùng.');return {ok:true}}if(m.op==='send'){sending=true;try{return await send(m.pair,m.payload)}finally{sending=false}}throw Error('Thao tác không hợp lệ')})().then(reply,e=>reply({ok:false,error:e.message,verified:false}));return true});
 
 globalThis[marker]=true;
 })();

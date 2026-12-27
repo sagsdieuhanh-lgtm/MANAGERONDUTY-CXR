@@ -5,7 +5,7 @@ const executablePath=process.env.CHROME_BIN||['/usr/bin/google-chrome','/usr/bin
 await page.evaluate(()=>{window.chrome={runtime:{id:'fixture-ext',onMessage:{addListener(f){window.listener=f}}}};window.call=m=>new Promise(resolve=>window.listener(m,{id:'fixture-ext'},resolve));window.sends=0;const c=document.getElementById('chat-input-contenteditable');c.addEventListener('paste',e=>{const f=e.clipboardData.files[0],d=document.createElement('dialog'),img=document.createElement('img'),t=document.createElement('textarea'),b=document.createElement('button');img.src=URL.createObjectURL(f);img.style.width='180px';b.textContent='Gửi';d.append(img,t,b);document.body.append(d);d.showModal();b.onclick=()=>{window.sends++;const n=document.createElement('article');n.className='msg-item is-me';n.append(document.createTextNode(t.value));const media=document.createElement('img');const canvas=document.createElement('canvas');canvas.width=180;canvas.height=180;media.src=canvas.toDataURL();n.append(media);document.getElementById('messages').append(n);d.remove()}})});
 await page.addScriptTag({content:fs.readFileSync('zalo-extension/zalo.js','utf8').replace('async function exactPreview(', 'window.checkThumb=exactPreview;async function exactPreview(')});
 const call=m=>page.evaluate(m=>window.call(m),m);
-assert.deepEqual(await call({op:'ping'}),{ok:true,version:'1.3.4'});
+assert.deepEqual(await call({op:'ping'}),{ok:true,version:'1.3.5'});
 await page.evaluate(()=>window.originalListener=window.listener);
 await page.addScriptTag({content:fs.readFileSync('zalo-extension/zalo.js','utf8')});
 assert.equal(await page.evaluate(()=>window.listener===window.originalListener),true);
@@ -96,9 +96,13 @@ await page.evaluate(()=>{
   box.removeAttribute('contenteditable');
   box.querySelector('#input_line_0').onclick=()=>box.setAttribute('contenteditable','true');
   box.addEventListener('input',()=>{
-   const replacement=btn.cloneNode(true);
-   replacement.querySelector('i').className='fa-Sent';
-   replacement.onclick=btn.onclick;btn.replaceWith(replacement);
+   btn.disabled=true;
+   setTimeout(()=>{
+    const replacement=btn.cloneNode(true);
+    replacement.disabled=false;
+    replacement.querySelector('i').className='fa-Sent';
+    replacement.onclick=btn.onclick;btn.replaceWith(replacement);
+   },650);
   },{once:true});
   btn.onclick=()=>{
    window.inlineSent=(window.inlineSent||0)+1;
