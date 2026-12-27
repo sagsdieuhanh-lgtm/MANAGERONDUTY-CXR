@@ -79,7 +79,7 @@
  const zone=b=>[31,32,33,34,35,36,37,51,52,53,54,55].includes(Number(b))?'K1':
   Number(b)>=38&&Number(b)<=42?'K2':Number(b)>=56&&Number(b)<=71?'K3':'?';
  const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','work-roster','data-storage','read-sign','admin'];
- const RNS_NATIVE='./rns/native.js?v=3.79';
+ const RNS_NATIVE='./rns/native.js?v=2.20';
  const BTGD_ROUTES=['overview','sources','DH','KTS','PVHK','KHO','QA_IT','analysis','report','norms'];
  let mounted=false,view='home-dashboard',state=null,loading=false, saving=false,serial=0, initialized=false,stateDay='';
  function hasReport(k){
@@ -846,7 +846,7 @@
      if(page.firstElementChild?.dataset.rosterUid===user().id)return;
      const host=document.createElement('div');host.dataset.rosterUid=user().id;
      page.replaceChildren(host);
-     import('./cxr-roster.js?v=2.17').then(()=>{
+     import('./cxr-roster.js?v=2.20').then(()=>{
        if(host.isConnected&&host.dataset.rosterUid===user()?.id)root.CxrRoster.mount(host,db());
      }).catch(()=>host.textContent='Không tải được lịch làm việc.');
      return;
@@ -919,7 +919,7 @@
      node.querySelector('#rosterAccess')?.remove();
      const el=document.createElement('div');el.id='rosterAccess';el.className='panel';
      node.prepend(el);
-     import('./cxr-roster.js?v=2.17').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
+     import('./cxr-roster.js?v=2.20').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
    }
    $('v300Page').replaceChildren(node);
    node.classList.remove('hidden');
