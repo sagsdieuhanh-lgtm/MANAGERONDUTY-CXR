@@ -210,39 +210,43 @@
    if(!c)throw Error('Thiết bị không hỗ trợ xuất ảnh.');
    const red='#A50914',dark='#710B12',gold='#FFD879',cream='#FFF8E7',light='#FFF2C9';
    const box=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}};
-   const t=(value,x,y,size,color=dark,bold=true,align='left',max)=>{c.font=(bold?'700 ':'400 ')+size+'px Arial, sans-serif';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';if(max)c.fillText(String(value),x,y,max);else c.fillText(String(value),x,y);};
-   c.fillStyle='#A50C19';c.fillRect(0,0,W,H);
+   const t=(value,x,y,size,color=dark,bold=true,align='left',max)=>{c.font=(bold?'700 ':'400 ')+size+'px Arial, Helvetica, Noto Sans, DejaVu Sans, sans-serif';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';if(max)c.fillText(String(value),x,y,max);else c.fillText(String(value),x,y);};
+   const grad=(y,h,stops)=>{const g=c.createLinearGradient?.(0,y,0,y+h);if(!g?.addColorStop)return stops[0][1];for(const [at,color] of stops)g.addColorStop(at,color);return g;};
+   c.fillStyle=grad(0,H,[[0,'#9B0714'],[.66,'#B71116'],[1,'#9C0912']]);c.fillRect(0,0,W,H);
    if(art?.header?.naturalWidth)c.drawImage(art.header,0,0,W,374);
    else{box(14,14,W-28,350,20,red,gold);c.drawImage(logo,36,32,90,90);t('SAGS · CAM RANH CXR',147,78,36,cream);t('XE GIAO CA',W/2,198,99,gold,true,'center');t('TẾT ĐINH MÙI 2027',W/2,302,62,cream,true,'center');}
    const weekday=new Intl.DateTimeFormat('vi-VN',{weekday:'long',timeZone:'UTC'}).format(new Date(input.date+'T00:00:00Z'));
-   box(280,375,W-560,55,26,light,gold);t('NGÀY '+name(input.date)+' · '+weekday.toUpperCase(),W/2,403,29,dark,true,'center',W-590);
+   box(280,375,W-560,55,26,grad(375,55,[[0,'#FFFDEF'],[1,'#FFD981']]),gold);t('NGÀY '+name(input.date)+' · '+weekday.toUpperCase(),W/2,403,29,dark,true,'center',W-590);
    function route(x,title,items){
      box(x,442,CW,bottom-442,24,cream,gold);
-     box(x+2,442,CW-4,43,20,red,gold);t(title,x+CW/2,463,27,'#FFF6DC',true,'center',CW-28);
-     drawStack(items,x+10,top,step,card);
+     box(x+2,442,CW-4,43,20,grad(442,43,[[0,'#D21419'],[1,'#850612']]),gold);t(title,x+CW/2,463,27,'#FFF6DC',true,'center',CW-28);
+     // Give the shorter side taller cards, matching the approved balanced layout.
+     const spare=Math.max(0,bottom-12-top-stackHeight(items,step));
+     const stretch=items.length?Math.min(80,spare/items.length):0;
+     let y=top;for(const item of items){card(item,x+10,y,stretch);y+=step+stretch+reasonExtra(item);}
    }
-   function card(v,x,y){
-     const w=CW-20,th=130,extra=reasonExtra(v),timeW=178,rx=x+timeW+12,rw=w-timeW-12;
+   function card(v,x,y,stretch=0){
+     const w=CW-20,th=130+stretch,shift=stretch/2,extra=reasonExtra(v),timeW=178,rx=x+timeW+12,rw=w-timeW-12;
      box(x,y+4,w,th+extra,16,'#FFFCF3','#EAC78F');
-     box(x+6,y+10,timeW-3,th-12,16,'#FFE19A','#DDA34B');
-     t(model().clock(v.departure_min),x+timeW/2,y+47,48,red,true,'center',timeW-12);
-     if(model().isNextDay(v.departure_min))t('NGÀY HÔM SAU',x+timeW/2,y+81,14,dark,true,'center');
-     if(isExtra(v))t(v.line_no?'XE '+(v.line_no+1):'GIỜ BỔ SUNG',x+timeW/2,y+105,13,dark,true,'center');
+     box(x+6,y+10,timeW-3,th-12,16,grad(y+10,th-12,[[0,'#FFF9E7'],[1,'#FACE65']]),'#DDA34B');
+     t(model().clock(v.departure_min),x+timeW/2,y+47+shift,48,red,true,'center',timeW-12);
+     if(model().isNextDay(v.departure_min))t('NGÀY HÔM SAU',x+timeW/2,y+81+shift,14,dark,true,'center');
+     if(isExtra(v))t(v.line_no?'XE '+(v.line_no+1):'GIỜ BỔ SUNG',x+timeW/2,y+105+shift,13,dark,true,'center');
      const any=v.confirmed>0,complete=v.confirmed===4;
-     t('TỔNG: '+(any?(complete?'':'~')+v.total:'—')+' NGƯỜI',rx+5,y+23,21,red,true,'left',rw-10);
+     t('TỔNG: '+(any?(complete?'':'~')+v.total:'—')+' NGƯỜI',rx+5,y+23+shift,21,red,true,'left',rw-10);
      const cw=(rw-8)/4;
-     for(let i=0;i<4;i++){const xx=rx+4+i*cw,u=v.units[i];box(xx+1,y+40,cw-2,31,5,'#F9C7B9');t(UNIT_LABELS[i],xx+cw/2,y+55,15,dark,true,'center',cw-5);t(u?String(u.quantity)+(u.rule_default?' MĐ':''):'—',xx+cw/2,y+90,23,dark,true,'center',cw-6);}
+     for(let i=0;i<4;i++){const xx=rx+4+i*cw,u=v.units[i];box(xx+1,y+40+shift,cw-2,31,5,'#F9C7B9');t(UNIT_LABELS[i],xx+cw/2,y+55+shift,15,dark,true,'center',cw-5);t(u?String(u.quantity)+(u.rule_default?' MĐ':''):'—',xx+cw/2,y+90+shift,23,dark,true,'center',cw-6);}
      const plan=complete?model().suggestVehicles(v.total):null;
-     t(complete?(plan?.label||'ĐỦ 4/4 PHÒNG'):'CHỜ '+(4-v.confirmed)+' ĐƠN VỊ',rx+5,y+115,13,complete?'#176448':'#9C481C',true,'left',rw-10);
+     t(complete?(plan?.label||'ĐỦ 4/4 PHÒNG'):'CHỜ '+(4-v.confirmed)+' ĐƠN VỊ',rx+5,y+115+shift,13,complete?'#176448':'#9C481C',true,'left',rw-10);
      reasonLines(v).forEach((line,i)=>t(line,x+12,y+th+13+i*21,17,dark,false,'left',w-24));
    }
    route(M,'NHA TRANG → CAM RANH',go);
    route(M+CW+G,'CAM RANH → NHA TRANG',back);
    const days=tetDays(input.date),count=days>0?String(days).padStart(2,'0'):days===0?'00':'TẾT';
-   box(M,bottom+17,W-M*2,125,22,red,gold);
+   box(M,bottom+17,W-M*2,125,22,grad(bottom+17,125,[[0,'#C81016'],[1,'#7D0611']]),gold);
    t('ĐẾM NGƯỢC TẾT ÂM LỊCH 2027',M+22,bottom+48,23,cream,true,'left',395);
    t(days>0?'CÒN':days===0?'HÔM NAY':'CHÚC MỪNG',M+22,bottom+95,27,gold);
-   box(452,bottom+30,194,98,13,'#FFDB75','#FFF0BB');t(count,549,bottom+79,72,red,true,'center',175);
+   box(452,bottom+30,194,98,13,grad(bottom+30,98,[[0,'#FFF7CB'],[1,'#FFCF51']]),'#FFF0BB');t(count,549,bottom+79,72,red,true,'center',175);
    t(days>0?'NGÀY ĐẾN TẾT':days===0?'MÙNG 1 TẾT':'NĂM MỚI',668,bottom+79,27,cream,true,'left',260);
    box(974,bottom+30,276,98,13,light,gold);t('MÙNG 1 TẾT',1112,bottom+53,22,red,true,'center');t('06/02/2027 · THỨ BẢY',1112,bottom+91,19,red,true,'center',254);
    t('MĐ: QA/IT mặc định · ~: Tổng tạm tính · Điều hành xác nhận phương án xe.',W/2,bottom+158,16,cream,false,'center',W-50);
