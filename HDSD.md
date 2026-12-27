@@ -1,3 +1,7 @@
+## V2.18 · Chuẩn hóa thương hiệu trên ảnh xe giao ca Tết
+
+- Sửa dòng chữ dưới logo SAGS thành **SAI GON CAM RANH** trên mẫu xuất ảnh Tết Đinh Mùi 2027 (PNG/PDF và Auto Zalo). Giữ nguyên cấu trúc lịch xe, dữ liệu và phần chữ CAM RANH CXR.
+
 ## V2.17 · Tết Đinh Mùi 2027 – tự lưu & đồng bộ
 
 - **Xe giao ca:** mở tab tự chọn ngày mai theo giờ Việt Nam; đổi ngày riêng không đổi ngày khai thác của các tab khác. Giữ mốc giờ qua đêm, QA/IT mặc định và phân quyền cột. Giao diện gọn hơn.

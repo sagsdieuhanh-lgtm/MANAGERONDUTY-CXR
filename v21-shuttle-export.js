@@ -78,7 +78,7 @@
  let premiumArtPromise=null;
  function loadPremiumArt(legacy=false){
    if(legacy)return new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src='./assets/holiday/tree-card-v356.webp';});
-   if(!premiumArtPromise){const load=path=>new Promise(resolve=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>resolve(null);image.src=path;});premiumArtPromise=Promise.all([load('./assets/holiday/tet-2027-header.webp'),load('./assets/holiday/tet-2027-footer.webp')]).then(([header,footer])=>({header,footer}));}
+   if(!premiumArtPromise){const load=path=>new Promise(resolve=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>resolve(null);image.src=path;});premiumArtPromise=Promise.all([load('./assets/holiday/tet-2027-header.webp?v=2.18'),load('./assets/holiday/tet-2027-footer.webp')]).then(([header,footer])=>({header,footer}));}
    return premiumArtPromise;
  }
  // V3.51 — Premium editorial holiday report. Operational text is always static.
@@ -214,7 +214,7 @@
    const grad=(y,h,stops)=>{const g=c.createLinearGradient?.(0,y,0,y+h);if(!g?.addColorStop)return stops[0][1];for(const [at,color] of stops)g.addColorStop(at,color);return g;};
    c.fillStyle=grad(0,H,[[0,'#9B0714'],[.66,'#B71116'],[1,'#9C0912']]);c.fillRect(0,0,W,H);
    if(art?.header?.naturalWidth)c.drawImage(art.header,0,0,W,374);
-   else{box(14,14,W-28,350,20,red,gold);c.drawImage(logo,36,32,90,90);t('SAGS · CAM RANH CXR',147,78,36,cream);t('XE GIAO CA',W/2,198,99,gold,true,'center');t('TẾT ĐINH MÙI 2027',W/2,302,62,cream,true,'center');}
+   else{box(14,14,W-28,350,20,red,gold);c.drawImage(logo,36,32,90,90);t('SAGS · SAI GON CAM RANH',147,78,36,cream);t('XE GIAO CA',W/2,198,99,gold,true,'center');t('TẾT ĐINH MÙI 2027',W/2,302,62,cream,true,'center');}
    const weekday=new Intl.DateTimeFormat('vi-VN',{weekday:'long',timeZone:'UTC'}).format(new Date(input.date+'T00:00:00Z'));
    box(280,375,W-560,55,26,grad(375,55,[[0,'#FFFDEF'],[1,'#FFD981']]),gold);t('NGÀY '+name(input.date)+' · '+weekday.toUpperCase(),W/2,403,29,dark,true,'center',W-590);
    function route(x,title,items){
