@@ -15,6 +15,7 @@ legacy.items.at(-1).detail='Sai';assert.throws(()=>fixture.archiveShift.strict(l
  const {parseRosterSheets}=await import('../supabase/functions/cxr-roster-drive/roster-source.mjs');
  const rows=[['','THỨ 6','THỨ 7','CN','TOTAL'],['','01/01','02/01','03/01',''],['TEST CB','S','C','NT',''],['TỔNG'],[],['HỌ VÀ TÊN','THỨ 6','THỨ 7','CN','TOTAL'],['','01/01','02/99','03/01',''],['TEST NV','NT','S','C',''],['TỔNG']];
  const out=parseRosterSheets([{rows,start:'2027-01-01',end:'2027-01-03'}]);assert.deepEqual(out.groups[1].rows[0][1],['NT','','C']);assert.equal(out.warnings.length,1);
+ const workspace=fs.readFileSync('v300-workspace.js','utf8');assert.match(workspace,/if\(entered\)void page.firstElementChild.rosterRefresh/);assert.match(workspace,/renderReadSign\(entered\)/);
  const sync=fs.readFileSync('supabase/functions/sagscxr-rns-sync/index.ts','utf8');assert.ok(sync.indexOf('membership_required')<sync.indexOf('action")==="latest"'));assert.ok(sync.indexOf('action")==="latest"')<sync.indexOf('admin_required'));
  console.log('PASS V2.20 archive modern/legacy, standalone JSON, roster date mismatch, viewer metadata authorization');
 })().catch(e=>{console.error(e);process.exitCode=1});
