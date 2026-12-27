@@ -1,3 +1,14 @@
+## V2.20 · Bản sửa đang kiểm thử
+- Ảnh Viber: chỉ bỏ hàng QH, giữ phép tính tổng và dữ liệu lịch bay.
+- Kho báo cáo: mở JSON báo cáo nhanh V32 trực tiếp, đọc kết luận cũ/mới, file FULL thiếu bảng mới chỉ xem phần hiện có; không ghi đè dữ liệu sống.
+- Lịch làm việc: khi mở tab, hiển thị bản công bố rồi đọc Drive file LỊCH LÀM VIỆC PĐH.xlsx (2026/2027). Cột ngày không khớp bỏ trống và cảnh báo. Chỉ cán bộ được xác nhận công bố. Công & phép vẫn theo lịch đã công bố để không đổi số liệu đã chốt.
+- Tra cứu văn bản: khi mở tab hoặc Làm mới, kiểm tra metadata Drive bằng quyền đọc của thành viên RnS, không cấp quyền ADMIN. Nếu lỗi giữ danh mục đã lưu. Không xóa bản ghi bị thiếu khi quét.
+- Triển khai: cần deploy hai Edge Function `cxr-roster-drive` và `sagscxr-rns-sync`, kiểm tra Google Service Account đọc đúng file/thư mục. Không cấp quyền chỉnh sửa Drive. Kiểm tra với tài khoản viewer trước khi release.
+- **AUTO ZALO V1.3.4:** bản TEST V1.3.3 đã được chủ dự án xác nhận tự gửi ảnh thật vào TEST MANAGER sau khi tải lại Chrome extension và Zalo Web. V1.3.4 giữ adapter gửi đã thử, thêm ping phiên bản, nạp lại content script vào duy nhất một tab Zalo khi thiếu receiver, khóa một lượt gửi, chỉ xác nhận khi thấy tin đi kèm ảnh/caption trong đúng nhóm và không đang gửi/lỗi. Không thử lại sau claim hoặc mất phản hồi; kiểm tra thủ công, không gửi trùng.
+- Cài mới: tải `SAGS-ZALO-WEB-V1.3.4.zip`, giải nén, tắt/gỡ bản TEST V1.3.3 (và tránh chạy đồng thời bản cũ), vào chrome://extensions, bật chế độ nhà phát triển, tải thư mục giải nén; cấp quyền scripting cho chat.zalo.me. Mở duy nhất một tab Zalo Web đã đăng nhập. Thử 1 ảnh ở nhóm có chữ TEST/THỬ sau khi ghim, xác nhận. Nếu thấy ảnh trong cuộc trò chuyện mới coi là đạt. Không gửi ảnh mẫu vào nhóm nghiệp vụ.
+- Để chạy chính thức: mở đúng nhóm nhận đã được quản lý phê duyệt, ghim, ADMIN vào MANAGER lưu cấu hình/cấp thiết bị. Chrome và máy PC phải bật, có Internet, không cần mở MANAGER. Alarm kiểm tra khoảng 30 giây/lần; chỉ gửi khi đủ các đơn vị theo cấu hình hiện hành và qua thời gian ổn định. Không đánh dấu SENT nếu chưa xác minh. Nếu DELIVERY_UNKNOWN kiểm tra cuộc trò chuyện trước, không tự gửi lại. V1.3.4 cần nghiệm thu alarm/nhận ảnh trên PC thật; CI dùng mô phỏng, không nhắn nhóm thật.
+- PDF nồng độ cồn chưa kích hoạt; cần kết quả đo thực tế và chữ ký được phép.
+
 ## V2.19 · Nhập lịch ARRIVAL/DEPARTURE và chuẩn hóa ảnh Tết
 
 - **E-REPORT – Đổ ROSTER:** nhận DAILY_ROSTER hoặc báo cáo Excel ARRIVAL / DEPARTURE theo cấu trúc cột, kể cả sheet được đổi tên. Kiểm tra ngày khai thác, giữ chuyến có ## (kể cả số hiệu dạng đăng bạ) và giờ cộng ngày. File lịch một hướng không có ĐH/LD/LS: chỉ bổ sung chuyến và ô kế hoạch trống, giữ nguyên phân công, cặp chuyến, mã hồ sơ và các chuyến có sẵn; không đổi lịch gốc. Nếu chưa có phân công, hiển thị tất cả chuyến; không tự gán người. Nhập đúng ngày trên file và bấm LƯU ROSTER.

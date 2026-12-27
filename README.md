@@ -1,3 +1,12 @@
+## V2.20 · Kho báo cáo, lịch làm việc và tra cứu văn bản
+
+Bản sửa V2.20: tích hợp AUTO ZALO V1.3.4; xem HDSD.md để biết cách cài, điều kiện triển khai và các phần chưa xác minh.
+
+- **AUTO ZALO V1.3.4:** bản TEST V1.3.3 đã được chủ dự án xác nhận tự gửi ảnh thật vào TEST MANAGER sau khi tải lại Chrome extension và Zalo Web. V1.3.4 giữ adapter gửi đã thử, thêm ping phiên bản, nạp lại content script vào duy nhất một tab Zalo khi thiếu receiver, khóa một lượt gửi, chỉ xác nhận khi thấy tin đi kèm ảnh/caption trong đúng nhóm và không đang gửi/lỗi. Không thử lại sau claim hoặc mất phản hồi; kiểm tra thủ công, không gửi trùng.
+- Cài mới: tải `SAGS-ZALO-WEB-V1.3.4.zip`, giải nén, tắt/gỡ bản TEST V1.3.3 (và tránh chạy đồng thời bản cũ), vào chrome://extensions, bật chế độ nhà phát triển, tải thư mục giải nén; cấp quyền scripting cho chat.zalo.me. Mở duy nhất một tab Zalo Web đã đăng nhập. Thử 1 ảnh ở nhóm có chữ TEST/THỬ sau khi ghim, xác nhận. Nếu thấy ảnh trong cuộc trò chuyện mới coi là đạt. Không gửi ảnh mẫu vào nhóm nghiệp vụ.
+- Để chạy chính thức: mở đúng nhóm nhận đã được quản lý phê duyệt, ghim, ADMIN vào MANAGER lưu cấu hình/cấp thiết bị. Chrome và máy PC phải bật, có Internet, không cần mở MANAGER. Alarm kiểm tra khoảng 30 giây/lần; chỉ gửi khi đủ các đơn vị theo cấu hình hiện hành và qua thời gian ổn định. Không đánh dấu SENT nếu chưa xác minh. Nếu DELIVERY_UNKNOWN kiểm tra cuộc trò chuyện trước, không tự gửi lại. V1.3.4 cần nghiệm thu alarm/nhận ảnh trên PC thật; CI dùng mô phỏng, không nhắn nhóm thật.
+
+
 ## V2.19 · Nhập lịch ARRIVAL/DEPARTURE và chuẩn hóa ảnh Tết
 
 - **E-REPORT – Đổ ROSTER:** nhận DAILY_ROSTER hoặc báo cáo Excel ARRIVAL / DEPARTURE theo cấu trúc cột, kể cả sheet được đổi tên. Kiểm tra ngày khai thác, giữ chuyến có ## (kể cả số hiệu dạng đăng bạ) và giờ cộng ngày. File lịch một hướng không có ĐH/LD/LS: chỉ bổ sung chuyến và ô kế hoạch trống, giữ nguyên phân công, cặp chuyến, mã hồ sơ và các chuyến có sẵn; không đổi lịch gốc. Nếu chưa có phân công, hiển thị tất cả chuyến; không tự gán người. Nhập đúng ngày trên file và bấm LƯU ROSTER.

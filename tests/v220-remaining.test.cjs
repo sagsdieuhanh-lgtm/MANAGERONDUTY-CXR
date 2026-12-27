@@ -1,0 +1,21 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const js=fs.readFileSync('v371-ereport.js','utf8'),html=fs.readFileSync('bao-cao-nhanh-ca-truc.html','utf8');
+const extract=js.slice(js.indexOf(' const archiveShift='),js.indexOf(' function archiveDayView('));
+const quick=js.slice(js.indexOf(' function archiveQuickSource('),js.indexOf(' function renderFullTrace('));
+const fixture=vm.runInNewContext(extract+quick+';({archiveShift,archiveQuickSource})');
+const itemsLine=html.split('\n').find(x=>x.startsWith('const ITEMS='));
+const items=vm.runInNewContext(itemsLine+';ITEMS').map(x=>({id:x[0],status:x[2][0],detail:''}));
+const r={date:'2026-12-27',shift:'Sáng',reporter:'TEST',items:[...items,{id:8,status:'Phù hợp',detail:''}],criteria:Array.from({length:10},(_,i)=>({id:i+1,result:'Phù hợp',remark:''})),conclusion:{status:'Phù hợp',detail:''}};
+assert.equal(fixture.archiveShift.rows(fixture.archiveShift.strict(r)).length,9);
+const legacy=JSON.parse(JSON.stringify(r));legacy.items.at(-1).detail=legacy.conclusion.detail='Không có nội dung rút kinh nghiệm.';
+assert.equal(fixture.archiveShift.strict(legacy).criteria.length,10);
+assert.equal(fixture.archiveQuickSource({schemaVersion:1,templateVersion:'V32',reports:[r]}).ops_shift_report_history[0].revision,null);
+legacy.items.at(-1).detail='Sai';assert.throws(()=>fixture.archiveShift.strict(legacy),/không khớp/);
+(async()=>{
+ const {parseRosterSheets}=await import('../supabase/functions/cxr-roster-drive/roster-source.mjs');
+ const rows=[['','THỨ 6','THỨ 7','CN','TOTAL'],['','01/01','02/01','03/01',''],['TEST CB','S','C','NT',''],['TỔNG'],[],['HỌ VÀ TÊN','THỨ 6','THỨ 7','CN','TOTAL'],['','01/01','02/99','03/01',''],['TEST NV','NT','S','C',''],['TỔNG']];
+ const out=parseRosterSheets([{rows,start:'2027-01-01',end:'2027-01-03'}]);assert.deepEqual(out.groups[1].rows[0][1],['NT','','C']);assert.equal(out.warnings.length,1);
+ const workspace=fs.readFileSync('v300-workspace.js','utf8');assert.match(workspace,/if\(entered\)void page.firstElementChild.rosterRefresh/);assert.match(workspace,/renderReadSign\(entered\)/);
+ const sync=fs.readFileSync('supabase/functions/sagscxr-rns-sync/index.ts','utf8');assert.ok(sync.indexOf('membership_required')<sync.indexOf('action")==="latest"'));assert.ok(sync.indexOf('action")==="latest"')<sync.indexOf('admin_required'));
+ console.log('PASS V2.20 archive modern/legacy, standalone JSON, roster date mismatch, viewer metadata authorization');
+})().catch(e=>{console.error(e);process.exitCode=1});

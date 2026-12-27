@@ -142,6 +142,7 @@ function withManagerCors(handler:(req:Request)=>Response|Promise<Response>){
  };
 }
 
+let autoCrawl:ReturnType<typeof crawl>|null=null;
 Deno.serve(withManagerCors(async(req:Request)=>{
  if(req.method==="OPTIONS") return new Response(null,{status:204,headers:CORS});
  if(!["GET","POST"].includes(req.method))return response({error:"method_not_allowed"},405);
@@ -152,7 +153,14 @@ Deno.serve(withManagerCors(async(req:Request)=>{
   if(!user?.id)return response({error:"not_authenticated"},401);
   if(user.app_metadata?.rns_must_change_password===true)return response({error:"password_change_required"},403);
   const membership=await dbGet("sags_docs_members","select=role,active&user_id=eq."+encodeURIComponent(user.id)+"&limit=1");
-  if(!membership?.[0]?.active || membership[0].role!=="admin")return response({error:"admin_required"},403);
+  if(!membership?.[0]?.active || !["viewer","editor","admin"].includes(membership[0].role))return response({error:"membership_required"},403);
+  // Authorized viewers may read current metadata, never write DB or alter Drive.
+  if(req.method==="GET"&&new URL(req.url).searchParams.get("action")==="latest"){
+   if(!autoCrawl)autoCrawl=crawl().finally(()=>{autoCrawl=null;});
+   const {documents}=await autoCrawl;
+   return response({documents,checked_at:new Date().toISOString()});
+  }
+  if(membership[0].role!=="admin")return response({error:"admin_required"},403);
   if(req.method==="GET")return response({configured:Boolean(Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON")),folder_id:ROOT});
   if(!Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON"))
     return response({error:"not_configured",message:"Cần thêm GOOGLE_SERVICE_ACCOUNT_JSON vào Supabase → Edge Functions → Secrets và cấp Viewer cho service account trên thư mục 08. READ&SIGN."},503);

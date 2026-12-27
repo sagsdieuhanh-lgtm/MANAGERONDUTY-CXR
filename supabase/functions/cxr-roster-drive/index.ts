@@ -1,3 +1,5 @@
+import * as XLSX from "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs";
+import { parseRosterSheets } from "./roster-source.mjs";
 function encodeJwt(data:unknown) {
   return btoa(JSON.stringify(data)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
 }
@@ -36,12 +38,20 @@ Deno.serve(async req=>{
  const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Cache-Control":"no-store"}
  if(req.method==="OPTIONS")return new Response("ok",{headers})
  try{
-  const body=await req.json().catch(()=>({}));const leave=body?.source==="leave";
-  const check=await fetch(Deno.env.get("SUPABASE_URL")+"/rest/v1/rpc/cxr_roster_api",{method:"POST",headers:{apikey:Deno.env.get("SUPABASE_ANON_KEY")!,Authorization:req.headers.get("Authorization")||"", "Content-Type":"application/json"},body:JSON.stringify({op:leave?"leave-drive-id":"check"})})
+  const body=await req.json().catch(()=>({}));const leave=body?.source==="leave";const roster=body?.source==="schedule";
+  const check=await fetch(Deno.env.get("SUPABASE_URL")+"/rest/v1/rpc/cxr_roster_api",{method:"POST",headers:{apikey:Deno.env.get("SUPABASE_ANON_KEY")!,Authorization:req.headers.get("Authorization")||"", "Content-Type":"application/json"},body:JSON.stringify({op:leave?"leave-drive-id":roster?"read":"check"})})
   if(req.method!=="POST"||!check.ok)return new Response("Forbidden",{headers,status:403})
-  const allowed=await check.json();if(leave?!/^[A-Za-z0-9_-]{20,100}$/.test(typeof allowed==="string"?allowed:""):allowed!==true)return new Response("Forbidden",{headers,status:403})
-  const res=await fetch("https://www.googleapis.com/drive/v3/files/"+(leave?allowed:"1HiGwd7SSObfSPTQaerp7ZeTJwJOioeGj")+"?alt=media&supportsAllDrives=true",{headers:{Authorization:"Bearer "+await googleAccessToken()}})
+  const allowed=await check.json();if(leave?!/^[A-Za-z0-9_-]{20,100}$/.test(typeof allowed==="string"?allowed:""):roster?!Array.isArray(allowed?.groups):allowed!==true)return new Response("Forbidden",{headers,status:403})
+  const res=await fetch("https://www.googleapis.com/drive/v3/files/"+(leave?allowed:"1UbYPIdbINJs3r_GBh_fAczqSc60r2D8m")+"?alt=media&supportsAllDrives=true",{headers:{Authorization:"Bearer "+await googleAccessToken()}})
   if(!res.ok)return new Response("Drive unavailable",{headers,status:424})
+  if(roster){
+   const wb=XLSX.read(await res.arrayBuffer(),{type:"array",cellDates:true});
+   const sheets=[["Lịch Làm 2026","2025-07-01","2026-12-31"],["Lịch Làm 2027","2027-01-01","2027-12-31"]].map(([name,start,end])=>{
+    if(!wb.Sheets[name])throw Error("Thiếu trang "+name);
+    return {rows:XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:false,dateNF:"dd/mm/yyyy"}),start,end};
+   });
+   return Response.json({...parseRosterSheets(sheets),checked_at:new Date().toISOString()},{headers});
+  }
   return new Response(res.body,{headers:{...headers,"Content-Type":"application/octet-stream"}})
  }catch{return new Response("Drive unavailable",{headers,status:502})}
 })

@@ -1,7 +1,7 @@
 export default async function library(R){
  const {el,esc,fmt,normal,safeUrl,note,request,rest,edge,admin,shell}=R;
  const screen=shell("library","Thư viện <em>văn bản</em>","Tìm nhanh văn bản nghiệp vụ và mở tài liệu gốc hoặc tệp đính kèm.");
- screen.innerHTML='<section class="card library-search"><div class="library-search-top"><h2>Tìm kiếm văn bản</h2><button type="button" id="library-reload" class="btn sm">↻ Làm mới</button></div><label for="query" class="library-label">Tên, số hiệu, hãng, đơn vị ban hành</label><input id="query" class="search" type="search" placeholder="Nhập từ khóa (có dấu hoặc không dấu)…" autocomplete="off"><div class="library-filters"><label>Nhóm / Hãng<select id="group"><option value="">Tất cả nhóm</option></select></label><label>Năm<select id="year"><option value="">Tất cả năm</option></select></label><label>Định dạng<select id="format"><option value="">Tất cả định dạng</option><option value="pdf">PDF</option><option value="word">WORD</option><option value="excel">EXCEL</option><option value="other">KHÁC</option></select></label><label>Sắp xếp<select id="sort"><option value="recent">Mới cập nhật</option><option value="name">Tên A–Z</option></select></label><button id="clear-filters" type="button" class="btn">Xóa bộ lọc</button></div><div class="library-counts"><span><strong id="cnt-total">—</strong> văn bản</span><span><strong id="cnt-group">—</strong> nhóm / hãng</span><span><strong id="cnt-att">—</strong> tệp đính kèm</span></div></section>'+
+ screen.innerHTML='<section class="card library-search"><div class="library-search-top"><h2>Tìm kiếm văn bản</h2><button type="button" id="library-reload" class="btn sm">↻ Làm mới</button></div><label for="query" class="library-label">Tên, số hiệu, hãng, đơn vị ban hành</label><input id="query" class="search" type="search" placeholder="Nhập từ khóa (có dấu hoặc không dấu)…" autocomplete="off"><div class="library-filters"><label>Nhóm / Hãng<select id="group"><option value="">Tất cả nhóm</option></select></label><label>Năm<select id="year"><option value="">Tất cả năm</option></select></label><label>Định dạng<select id="format"><option value="">Tất cả định dạng</option><option value="pdf">PDF</option><option value="word">WORD</option><option value="excel">EXCEL</option><option value="other">KHÁC</option></select></label><label>Sắp xếp<select id="sort"><option value="recent">Mới cập nhật</option><option value="name">Tên A–Z</option></select></label><button id="clear-filters" type="button" class="btn">Xóa bộ lọc</button></div><p id="library-freshness" class="hint" role="status"></p><div class="library-counts"><span><strong id="cnt-total">—</strong> văn bản</span><span><strong id="cnt-group">—</strong> nhóm / hãng</span><span><strong id="cnt-att">—</strong> tệp đính kèm</span></div></section>'+
  '<div class="columns library-columns"><section class="card library-results"><div class="inline"><h2>Kết quả tra cứu</h2><span id="result-count" role="status" class="hint push">Đang tải…</span></div><div id="doc-list"><div class="empty">Đang tải danh mục văn bản…</div></div><button id="more" class="btn full" hidden>HIỂN THỊ THÊM</button></section><div class="stack"><section class="card" id="doc-detail"><div class="empty"><strong>Chi tiết văn bản</strong>Chọn Chi tiết để xem thông tin và tệp đính kèm.</div></section>'+
  (admin()?'<details class="card library-admin"><summary>Quản lý nguồn văn bản · ADMIN</summary><p class="hint">Cập nhật danh mục từ Google Drive.</p><div class="inline"><button class="btn" id="sync-status">KIỂM TRA KẾT NỐI</button><button class="btn primary" id="sync-run">ĐỒNG BỘ NGAY</button></div><div id="sync-info" class="hint"></div></details>':'')+'</div></div>';
  el("library-reload").onclick=()=>{if(!state.uploading)R.reload();};
@@ -92,6 +92,20 @@ export default async function library(R){
   el("clear-filters").onclick=()=>{for(const id of ["query","group","year","format"])el(id).value="";el("sort").value="recent";state.shown=70;drawList();el("query").focus();};
   el("more").onclick=()=>{state.shown+=70;drawList();};
   drawList();
+  // On entry / reload, read fresh Drive metadata without granting admin writes.
+  const freshness=el("library-freshness");freshness.textContent="Đang kiểm tra Google Drive…";
+  try{
+   const fresh=await request("/functions/v1/sagscxr-rns-sync?action=latest");
+   if(!Array.isArray(fresh.documents)||(!fresh.documents.length&&all.length))throw Error("Nguồn chưa trả về danh mục");
+   const old=new Map(all.map(x=>[x.drive_file_id,x]));
+   const merged=new Map(old);
+   for(const doc of fresh.documents){if(!doc?.drive_file_id||!doc.title)throw Error("Metadata không hợp lệ");merged.set(doc.drive_file_id,{...old.get(doc.drive_file_id),...doc});}
+   if(!screen.isConnected)return;
+   state.docs=[...merged.values()].sort((a,b)=>String(b.drive_modified_at||"").localeCompare(String(a.drive_modified_at||"")));
+   renderStats();
+   for(const [id,key] of [["group","group_code"],["year","folder_year"]]){const select=el(id),v=select.value;select.options.length=1;options(id,[...new Set(state.docs.map(x=>x[key]).filter(Boolean))]);select.value=v;}
+   drawList();freshness.textContent="Đã kiểm tra Drive · "+fmt(fresh.checked_at)+(fresh.documents.length<all.length?" · Giữ danh mục cũ chưa xác minh":"");
+  }catch(e){if(screen.isConnected)freshness.textContent="Chưa cập nhật Drive; đang xem danh mục đã lưu.";}
   // Details and attachments are loaded only when explicitly selected.
   try{const count=await rest("sags_docs_attachments","select=id&deleted_at=is.null&limit=1000");el("cnt-att").textContent=count.length===1000?"1000+":count.length;}catch{el("cnt-att").textContent="—";}
   if(admin()){

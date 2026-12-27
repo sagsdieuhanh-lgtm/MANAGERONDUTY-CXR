@@ -79,9 +79,9 @@
  const zone=b=>[31,32,33,34,35,36,37,51,52,53,54,55].includes(Number(b))?'K1':
   Number(b)>=38&&Number(b)<=42?'K2':Number(b)>=56&&Number(b)<=71?'K3':'?';
  const MAIN_NAV=['report','analysis','viber-report','quick-shift-report','night-report','shuttle','ereport','radio-custody','work-roster','data-storage','read-sign','admin'];
- const RNS_NATIVE='./rns/native.js?v=3.79';
+ const RNS_NATIVE='./rns/native.js?v=2.20';
  const BTGD_ROUTES=['overview','sources','DH','KTS','PVHK','KHO','QA_IT','analysis','report','norms'];
- let mounted=false,view='home-dashboard',state=null,loading=false, saving=false,serial=0, initialized=false,stateDay='';
+ let renderedView='',mounted=false,view='home-dashboard',state=null,loading=false, saving=false,serial=0, initialized=false,stateDay='';
  function hasReport(k){
    if(!user())return false;
    if(role()==='ADMIN')return true;
@@ -765,9 +765,9 @@
    f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.82&r=2.16&embedded=1&ledger=215';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
- function renderReadSign(){
+ function renderReadSign(entered=false){
    const host=$('v300Page'),uid=user()?.id;if(!host||!uid)return;
-   const prior=$('managerRnsNative');if(prior?.dataset.owner===uid&&host.contains(prior))return;
+   const prior=$('managerRnsNative');if(prior?.dataset.owner===uid&&host.contains(prior)){if(!entered||(typeof managerPendingWrites!=='undefined'&&managerPendingWrites))return;prior.remove();}
    const initial='library';
    host.innerHTML='<div id="managerRnsNative" class="manager-rns"><p id="managerRnsAccess" class="rns-status" role="status">Đang kiểm tra quyền…</p></div>';
    const native=$('managerRnsNative');native.dataset.owner=uid;
@@ -829,6 +829,7 @@
  }
  function render(){
    if(!mounted)return;
+   const entered=renderedView!==view;renderedView=view;
 
    parkNative();
    const nav=$('v300Nav');
@@ -843,10 +844,10 @@
    const quick=view==='quick-shift-report'&&canOpen(view),host=$('v368QuickHost'),page=$('v300Page');if(host){host.hidden=!quick;host.style.display=quick?'block':'none';if(!canOpen('quick-shift-report'))host.replaceChildren();}if(page){page.hidden=quick;page.closest('.v300-main')?.setAttribute('data-v380-view',view);page.dataset.v370Mode=Object.keys(tagUnit).includes(view)?'input':BTGD_ROUTES.includes(view)?'btgd':view;}if(quick)return renderQuick();
    if(view!=='radio-custody'||!canOpen(view))$('managerRadioFrame')?.remove();
    if(view==='work-roster'&&canOpen(view)){
-     if(page.firstElementChild?.dataset.rosterUid===user().id)return;
+     if(page.firstElementChild?.dataset.rosterUid===user().id){if(entered)void page.firstElementChild.rosterRefresh?.();return;}
      const host=document.createElement('div');host.dataset.rosterUid=user().id;
      page.replaceChildren(host);
-     import('./cxr-roster.js?v=2.17').then(()=>{
+     import('./cxr-roster.js?v=2.20').then(()=>{
        if(host.isConnected&&host.dataset.rosterUid===user()?.id)root.CxrRoster.mount(host,db());
      }).catch(()=>host.textContent='Không tải được lịch làm việc.');
      return;
@@ -856,7 +857,7 @@
    if(view==='ereport'&&canOpen(view)){if(!root.SagsEreportV371){page.textContent='Không tải được module EREPORT. Tải lại trang để nhận phiên bản mới.';return}try{return root.SagsEreportV371.render()}catch(e){page.textContent='Không mở được EREPORT: '+e.message;return}}
    if(view==='data-storage'&&canOpen(view)){if(!root.SagsEreportV371){page.textContent='Không tải được module lưu dữ liệu.';return}try{return root.SagsEreportV371.render()}catch(e){page.textContent='Không mở được kho dữ liệu: '+e.message;return}}
    if(view==='radio-custody'&&canOpen(view))return renderRadio();
-   if(view==='read-sign'&&canOpen(view))return renderReadSign();
+   if(view==='read-sign'&&canOpen(view))return renderReadSign(entered);
    if(view==='viber-report'&&canOpen(view))return renderViberReport();
    if(view==='night-report'&&canOpen(view)){const uid=user().id;if(!root.SagsNightReportV557){page.textContent='Không tải được BÁO CÁO ĐÊM. Vui lòng cập nhật ứng dụng.';return}return root.SagsNightReportV557.mount(page,{userId:uid,fullName:managerAccountFullName(user()),db:db(),booking:readViberBooking,airlines:readViberAirlines,allowed:()=>view==='night-report'&&user()?.id===uid&&canOpen('night-report')})}
    if(!state||stateDay!==date()){
@@ -919,7 +920,7 @@
      node.querySelector('#rosterAccess')?.remove();
      const el=document.createElement('div');el.id='rosterAccess';el.className='panel';
      node.prepend(el);
-     import('./cxr-roster.js?v=2.17').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
+     import('./cxr-roster.js?v=2.20').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
    }
    $('v300Page').replaceChildren(node);
    node.classList.remove('hidden');

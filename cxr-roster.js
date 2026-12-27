@@ -202,7 +202,7 @@ function daysFor(data,y){
 }
 function mount(host,db){
  const el=host.attachShadow({mode:'open'});let now=today();
- let date=now,q='',sort=0,monthly=false,data,groups,year,days,editing=false,busy=false,view='schedule',reading=false,requestEpoch=0;
+ let date=now,q='',sort=0,monthly=false,data,liveGroups,driveChecked,groups,year,days,editing=false,busy=false,view='schedule',reading=false,requestEpoch=0;
  el.innerHTML=`<style>${style}
 [hidden]{display:none!important}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin-top:12px}
 .person{text-align:left;padding:14px;border-radius:14px}.person small{float:right;color:inherit}.person>span{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;margin-top:14px}.person b{display:block;font-size:19px;margin-top:4px}
@@ -294,8 +294,8 @@ function mount(host,db){
   year=date.slice(0,4);days=daysFor(data,year);
   $('date').value=date;
   $('period').textContent=(monthly?'Tháng '+date.slice(5,7)+'/':'Năm ')+year+' ⇄';
-  $('stamp').textContent=data.synced?'Cập nhật '+new Date(data.synced).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có lịch';
-  groups=data.groups.map((g,i)=>g?.rows?{cb:i===0,items:g.rows.map(r=>effective({...g,days},r,data.closed)(year,monthly||view==='leave'?date.slice(0,7):'',data.grants[year]?.[r[0]],now,data.leaveSources))}:null).filter(Boolean);
+  $('stamp').textContent=view==='schedule'&&driveChecked?'Drive · kiểm tra '+new Date(driveChecked).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):data.synced?'Cập nhật '+new Date(data.synced).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có lịch';
+  groups=(view==='schedule'&&liveGroups?liveGroups:data.groups).map((g,i)=>g?.rows?{cb:i===0,items:g.rows.map(r=>effective({...g,days},r,data.closed)(year,monthly||view==='leave'?date.slice(0,7):'',data.grants[year]?.[r[0]],now,data.leaveSources))}:null).filter(Boolean);
   const simple=view==='leave';
   $('month').hidden=!simple;
   for(const id of ['date','period'])$(id).hidden=simple;
@@ -358,9 +358,9 @@ function mount(host,db){
  function sync(file){
   run(async()=>{
    if(!file){
-    const res=await db.functions.invoke('cxr-roster-drive',{body:{}});
-    if(res.error||!res.data?.arrayBuffer)throw Error('Drive chưa trả về lịch. Kiểm tra quyền đọc file của tài khoản dịch vụ hoặc chọn Nhập Excel.');
-    file=res.data;
+    const fresh=await fetchDrive();
+    if(!confirm('Cập nhật lịch đã công bố từ Google Drive? Giữ nguyên hạn mức phép. Số cột ngày lỗi: '+(fresh.warnings?.length||0)))return;
+    return rpc(db,'sync',{rev:data.rev,groups:fresh.groups});
    }
    if(!root.XLSX)await new Promise((ok,no)=>{
     const s=document.createElement('script');s.onload=ok;s.onerror=()=>no(Error('Không tải được SheetJS'));s.src='https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';document.head.append(s);
@@ -374,24 +374,29 @@ function mount(host,db){
   });
  }
  function move(d){if(!busy&&!editing&&d){date=d;draw()}}
- $('schedule').onclick=()=>{if(!editing){view='schedule';draw()}};$('leave').onclick=()=>{if(!editing){view='leave';draw()}};$('refresh').onclick=()=>{if(!editing)run(()=>rpc(db,'read'))};$('prev').onclick=()=>move(add(date,-7));$('next').onclick=()=>move(add(date,7));$('today').onclick=()=>move(today());
+ $('schedule').onclick=()=>{if(!editing){view='schedule';draw()}};$('leave').onclick=()=>{if(!editing){view='leave';draw()}};$('refresh').onclick=()=>{if(!editing)refreshOnEntry()};$('prev').onclick=()=>move(add(date,-7));$('next').onclick=()=>move(add(date,7));$('today').onclick=()=>move(today());
  $('date').onchange=e=>move(e.target.value);$('period').onclick=()=>{if(!busy&&!editing){monthly=!monthly;draw()}};
  $('search').oninput=e=>{if(!busy&&!editing){q=e.target.value.trim().toUpperCase();draw()}};
- // Refresh the published snapshot, never overwrite a pending import, open detail or a user's edits.
- async function refreshPublished(){
-  if(!host.isConnected||document.visibilityState==='hidden'||busy||editing||reading||!data||$('leaveDialog').open||el.activeElement?.matches('input,select,textarea'))return;
-  const epoch=requestEpoch;reading=true;
-  try{const next=await rpc(db,'read');
-   if(!host.isConnected||document.visibilityState==='hidden'||epoch!==requestEpoch||busy||editing||$('leaveDialog').open||el.activeElement?.matches('input,select,textarea'))return;
-   if(next&&(next.rev!==data.rev||next.manager!==data.manager||next.leaveAdmin!==data.leaveAdmin||today()!==now)){
-    const pos=[...el.querySelectorAll('.scroll')].map(n=>[n.scrollLeft,n.scrollTop]);
-    data=next;draw();el.querySelectorAll('.scroll').forEach((n,i)=>{if(pos[i]){n.scrollLeft=pos[i][0];n.scrollTop=pos[i][1]}});
-   }
-  }catch{}finally{reading=false}
+ async function fetchDrive(){
+  const res=await db.functions.invoke('cxr-roster-drive',{body:{source:'schedule'}});
+  const fresh=res.data;
+  if(res.error||!Array.isArray(fresh?.groups)||fresh.groups.length!==2||!fresh.groups.every(g=>Array.isArray(g.dates)&&g.dates.length&&Array.isArray(g.rows)&&g.rows.length))throw Error('Chưa đọc được lịch Google Drive.');
+  return fresh;
  }
- const poll=setInterval(()=>{if(!host.isConnected){clearInterval(poll);return}return refreshPublished()},30000);
- controls();run(()=>rpc(db,'read'));
+ async function refreshOnEntry(){
+  if(busy||editing||reading)return;
+  reading=true;
+  try{
+   await run(()=>rpc(db,'read'));
+   if(!host.isConnected||!data)return;
+   $('msg').textContent='Đang kiểm tra lịch mới từ Google Drive…';
+   const epoch=requestEpoch,fresh=await fetchDrive();
+   if(!host.isConnected||epoch!==requestEpoch||editing||busy)return;
+   liveGroups=fresh.groups;driveChecked=fresh.checked_at;draw();$('msg').textContent=fresh.warnings?.length?'Bỏ trống '+fresh.warnings.length+' cột có ngày ghi sai ở nguồn.':'';
+  }catch(e){if(host.isConnected)$('msg').textContent=e.message+' Đang hiển thị lịch gần nhất đã tải.';}
+  finally{reading=false;}
+ }
+ host.rosterRefresh=refreshOnEntry;controls();refreshOnEntry();
 }
 root.CxrRoster={mount,admin};
 })(globalThis);
-
