@@ -917,10 +917,10 @@
    if(role()!=='ADMIN')return;
    const uid=user()?.id,el=document.createElement('section');
    el.id='alcoholV221Status';el.className='panel';
-   el.innerHTML='<h3>AUTO PDF NỒNG ĐỘ CỒN</h3><p><strong>Chưa kích hoạt xuất biên bản thật</strong> · 08:30 ca S / 18:30 ca T (giờ Việt Nam)</p><p>Kiểm tra điều kiện mỗi 5 phút, tối đa 3 lượt bổ sung. Không tự ký hoặc tạo kết quả đo.</p><button type="button" id="alcoholV221Refresh">LÀM MỚI TRẠNG THÁI</button><div id="alcoholV221Rows" role="status">Đang đọc trạng thái máy chủ…</div>';
+   el.innerHTML='<h3>AUTO PDF NỒNG ĐỘ CỒN</h3><p><strong>Chưa kích hoạt xuất biên bản thật</strong> · 08:30 ca S / 18:30 ca C/T (giờ Việt Nam)</p><p>Kiểm tra điều kiện mỗi 5 phút, tối đa 3 lượt bổ sung. Không tự ký hoặc tạo kết quả đo.</p><button type="button" id="alcoholV221Refresh">LÀM MỚI TRẠNG THÁI</button><div id="alcoholV221Rows" role="status">Đang đọc trạng thái máy chủ…</div>';
    node.prepend(el);
    const out=el.querySelector('#alcoholV221Rows');
-   const labels={VERIFIED_MEASUREMENTS:'Nguồn kết quả đo thực tế',SIGNATURE_AUTHORIZATION:'Quyền chữ ký theo từng ca',ROSTER_ID_MAPPING:'Đối chiếu mã người làm và mã ca',DRIVE_WRITE_PERMISSION:'Quyền ghi và kiểm tra lại tệp Drive',CLEAN_PDF_TEMPLATE:'Mẫu PDF sạch, chưa điền kết quả/chữ ký'};
+   const labels={VERIFIED_MEASUREMENTS:'Nguồn kết quả đo thực tế',SIGNATURE_AUTHORIZATION:'Quyền chữ ký theo từng ca',ROSTER_ID_MAPPING:'Đối chiếu mã 7 người làm (C/T đều là ca tối)',DRIVE_WRITE_PERMISSION:'Quyền ghi và kiểm tra lại tệp Drive',CLEAN_PDF_TEMPLATE:'Mẫu PDF sạch, chưa điền kết quả/chữ ký'};
    const refresh=async()=>{
      if(role()!=='ADMIN'||user()?.id!==uid||!el.isConnected)return;
      out.textContent='Đang đọc trạng thái máy chủ…';
