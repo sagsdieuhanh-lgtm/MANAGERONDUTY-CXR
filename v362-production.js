@@ -168,7 +168,7 @@
   const added=airlineOverrides(report.current.extraAirlines||[]),separate=added.filter(x=>x.group==='AIRLINE'),international=added.filter(x=>x.group==='PAXQT');
   const intlLines=['DV, 3U, N4, EO, WE, RF, HY, TR, VZ, B2, KA, C6, UQ, LO'];for(const x of international){const last=intlLines.length-1;if(intlLines[last].length+4>62)intlLines.push(x.code);else intlLines[last]+=', '+x.code;}
   const compareExtra=Math.max(0,separate.length-2)*14,tableExtra=25*separate.length+20*(intlLines.length-1);
-  const W=887,H=963+tableExtra+compareExtra,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
+  const W=887,H=938+tableExtra+compareExtra,cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;
   const c=cv.getContext('2d');c.scale(2,2);
   const P={blue:'#5B9BD5',orange:'#ED7D31',green:'#92D050',yellow:'#FFFF00',gray:'#858585',line:'#000000',light:'#DDEBF7'};
   c.fillStyle='#fff';c.fillRect(0,0,W,H);
@@ -189,7 +189,7 @@
   ['Chuyến đến:',now.a,'Chuyến đi:',now.d].forEach((v,i)=>cell(v,X[i+1],25,width(i+1),21,i%2?P.yellow:'#fff',true));
   cell('QUỐC NỘI',451,46,205,22,P.blue,true);cell('QUỐC TẾ',656,46,231,22,P.orange,true);
   ['ĐẾN','ĐI','ĐẾN','ĐI'].forEach((v,i)=>cell(v,X[i+1],68,width(i+1),25,i%2?'#fff':P.green,true));
-  const rows=[['Tổng số chuyến bay chở khách quốc tế: AK, FD, BX, LJ, TW, KE,','PAXQT',42+20*(intlLines.length-1)],['Tổng số chuyến bay VJ khai thác :','VJ',25],['Chuyến bay 9G:','9G',25],['Chuyến bay VU:','VU',25],['Tổng số chuyến bay QH khai thác :','QH',25],...separate.map(x=>['Chuyến bay '+x.code+' – '+x.name+':',x.code,25]),['CHT SVC:','CHT',25],['Freighter/Cargo: JG'+(added.filter(x=>x.group==='CGO').length?', '+added.filter(x=>x.group==='CGO').map(x=>x.code).join(', '):''),'CGO',25],['TỔNG CỘNG',null,26]];
+  const rows=[['Tổng số chuyến bay chở khách quốc tế: AK, FD, BX, LJ, TW, KE,','PAXQT',42+20*(intlLines.length-1)],['Tổng số chuyến bay VJ khai thác :','VJ',25],['Chuyến bay 9G:','9G',25],['Chuyến bay VU:','VU',25],...separate.map(x=>['Chuyến bay '+x.code+' – '+x.name+':',x.code,25]),['CHT SVC:','CHT',25],['Freighter/Cargo: JG'+(added.filter(x=>x.group==='CGO').length?', '+added.filter(x=>x.group==='CGO').map(x=>x.code).join(', '):''),'CGO',25],['TỔNG CỘNG',null,26]];
   let y=93;
   for(const [label,key,hh] of rows){
    if(key==='PAXQT'){rect(0,y,451,hh,'#fff');text(label,3,y+11,14,true,'left','#111',445);intlLines.forEach((line,i)=>text(line,3,y+31+i*20,14,true,'left','#111',445));}
