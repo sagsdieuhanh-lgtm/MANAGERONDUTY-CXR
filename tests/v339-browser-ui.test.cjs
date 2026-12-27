@@ -245,6 +245,15 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
            const layout=await page.evaluate(()=>{const panel=document.querySelector('.er386'),nav=panel.querySelector('.er401-nav'),dates=panel.querySelector('.er20-days'),b=[...nav.querySelectorAll('button')].filter(n=>n.getClientRects().length).map(n=>n.getBoundingClientRect()),p=panel.getBoundingClientRect();return {duplicate:getComputedStyle(document.querySelector('.v300-tools')).display,columns:getComputedStyle(nav).gridTemplateColumns.split(' ').length,dates:getComputedStyle(dates).gridTemplateColumns.split(' ').length,fit:b.every(r=>r.left>=p.left-1&&r.right<=p.right+1&&r.height>=43),sameRow:Math.abs(b[0].top-b[1].top)<2,width:document.documentElement.scrollWidth,win:innerWidth}});assert.equal(layout.duplicate,'none');assert.equal(layout.columns,2);assert.equal(layout.dates,3);assert.ok(layout.fit&&layout.sameRow&&layout.width<=layout.win+3,'Mobile EREPORT grid '+JSON.stringify(layout));
          }
          if(route==='viber-report'){
+           const d1=await page.evaluate(()=>new Date(Date.now()+7*3600000+86400000).toISOString().slice(0,10));
+           assert.equal(await page.locator('#viberServiceDate').inputValue(),d1);
+           const common=await page.locator('#day').inputValue();
+           await page.locator('#viberServiceDate').fill('2027-01-02');
+           await page.locator('#viberServiceDate').dispatchEvent('change');
+           assert.equal(await page.locator('#viberServiceDate').inputValue(),'2027-01-02');
+           assert.equal(await page.locator('#day').inputValue(),common);
+           assert.match(await page.locator('#v367ProductionMessage').inputValue(),/02\/01\/2027/);
+           await page.locator('#viberServiceDate').fill(d1);await page.locator('#viberServiceDate').dispatchEvent('change');
            await page.getByText('Bổ sung hãng hàng không',{exact:true}).click();
            const code=page.locator('#v62AirlineCode'),name=page.locator('#v62AirlineName');
            await code.fill('zz');await name.fill('New airline');await page.locator('#v62AirlineSave').click();await page.getByText('ZZ – New airline · PAX quốc tế',{exact:true}).waitFor();
