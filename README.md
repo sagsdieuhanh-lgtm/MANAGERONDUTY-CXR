@@ -1,3 +1,8 @@
+## V2.21 · Viber D+1 và theo dõi AUTO PDF nồng độ cồn
+
+- Viber mặc định ngày mai (giờ Việt Nam) mỗi lần mở tab; có thể chọn ngày khác riêng cho Viber. Không khôi phục dòng QH.
+- ADMIN: theo dõi điều kiện AUTO PDF 08:30 S / 18:30 T; tối đa ba lượt kiểm tra bổ sung cách 5 phút. **Chỉ theo dõi điều kiện, chưa tự xuất/ký/upload PDF.** Xem HDSD và `server/manager-alcohol-readiness-v221.sql`.
+
 ## V2.20 · Kho báo cáo, lịch làm việc và tra cứu văn bản
 
 Bản sửa V2.20: tích hợp AUTO ZALO V1.3.4; xem HDSD.md để biết cách cài, điều kiện triển khai và các phần chưa xác minh.
