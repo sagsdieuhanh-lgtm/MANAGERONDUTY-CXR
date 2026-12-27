@@ -63,9 +63,9 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
    if(label==='desktop'){
     const png=await page.evaluate(async()=>{
       const logo=new Image();logo.src='./assets/logo-sags.png';await logo.decode();
-      const api=window.SagsShuttleExport._test,rows=api.normalize([],[],'2026-12-06');
-      const art=await api.loadPremiumArt(true);if(!art?.naturalWidth)throw Error('Missing approved Christmas tree artwork');
-      const canvas=api.draw({date:'2026-12-06',rows},logo,'christmas',art);
+      const api=window.SagsShuttleExport._test,rows=api.normalize([],[],'2027-01-28');
+      const art=await api.loadPremiumArt();if(!art?.header?.naturalWidth||!art?.footer?.naturalWidth)throw Error('Missing approved Tet artwork');
+      const canvas=api.draw({date:'2027-01-28',rows},logo,'tet2027',art);
       const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('PNG failed')),'image/png'));
       if(blob.type!=='image/png')throw Error('Unexpected image type');
       const url=URL.createObjectURL(blob);try{const image=new Image();image.src=url;await image.decode();return {w:image.naturalWidth,h:image.naturalHeight,size:blob.size,bytes:Array.from(new Uint8Array(await blob.arrayBuffer()))};}finally{URL.revokeObjectURL(url);}

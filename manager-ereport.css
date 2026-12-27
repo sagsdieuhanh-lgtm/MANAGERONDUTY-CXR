@@ -901,3 +901,6 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) dialog.er392-sheet[open]:
  @media(max-height:500px){& .er23-pad{grid-template-columns:repeat(6,minmax(0,1fr))}& .er392-head h2{display:none!important}}
 }
 }
+
+/* V2.17: native numeric entry on both iOS and Android; avoid Safari focus zoom. */
+@media(max-width:900px){.er392-time input[data-er549-time]{font-size:16px!important}}

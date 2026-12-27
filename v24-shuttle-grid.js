@@ -16,7 +16,127 @@
  const readMinute=(s,next)=>model().parseClock(s,next);
  const timeVN=t=>t?new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Chưa xác nhận';
  let rows=[],lines=[],activeDate='',loadedDate='',sequence=0,ready=false,viewRole=null;
- const effectiveRows=()=>model().qaItDefaults(loadedDate===activeDate?activeDate:'',rows,lines);
+ const effectiveRows=()=>{const p=overlayValues();return model().qaItDefaults(activeDate,p.rows,p.lines);};
+ // One durable entry per account/date/field. Never send a stale whole-table snapshot.
+ const currentDate=()=>root.SagsWorkspaceV300?.shuttleDay?.()||$('day')?.value;
+ const account=()=>typeof me!=='undefined'&&me?.id;
+ const roleNow=()=>typeof unit==='undefined'?viewRole:unit;
+ const prefix=()=> 'sags:shuttle:v217:'+account()+':';
+ const draftMap=new Map();
+ let queueOwner='',timer=null,inFlight=null,lastError='';
+ function loadPending(){
+   const owner=account();if(!owner)return [];
+   if(queueOwner!==owner){draftMap.clear();queueOwner=owner;}
+   try{for(let i=0;i<localStorage.length;i++){const id=localStorage.key(i);if(id?.startsWith(prefix())&&!draftMap.has(id)){const p=JSON.parse(localStorage.getItem(id));if(p?.owner===owner)draftMap.set(id,p);}}}catch{}
+   return [...draftMap.values()];
+ }
+ function savePending(p){
+   draftMap.set(p.id,p);
+   try{localStorage.setItem(p.id,JSON.stringify(p));return true}catch{return false}
+ }
+ function removePending(p){if(draftMap.get(p.id)!==p)return;draftMap.delete(p.id);try{localStorage.removeItem(p.id)}catch{}}
+ function statusPending(text,error=false){
+   for(const el of document.querySelectorAll('.v24-mount .v24-status')){el.textContent=text;el.style.color=error?'#A64036':'#17735D';}
+ }
+ function overlayValues(){
+   let valueRows=rows.slice(),extraLines=lines.slice();
+   for(const p of loadPending().filter(p=>p.date===activeDate&&p.role===roleNow())){
+     if(p.kind==='reason'){extraLines=extraLines.map(x=>partKey(x)===p.key?{...x,reason:p.value}:x);continue}
+     valueRows=valueRows.filter(x=>!(x.unit===p.unit&&partKey(x)===p.key));
+     if(/^\d+$/.test(p.value)&&Number(p.value)<=500)valueRows.push({...p.record,quantity:Number(p.value),pending:true});
+   }
+   return {rows:valueRows,lines:extraLines};
+ }
+ function captureEdit(el){
+   const who=roleNow(),owner=account(),date=activeDate;
+   if(!owner||!date||date!==currentDate()||!allowedRoles.has(who))return;
+   loadPending();
+   const kind=el.matches('[data-v28-reason]')?'reason':'quantity';
+   const key=kind==='reason'?el.dataset.v28Reason:el.closest('[data-v24-key]')?.dataset.v24Key;
+   if(!key)return;
+   const [direction,m,l]=key.split('|'),departure_min=Number(m),line_no=Number(l),which=el.dataset.v24Value;
+   if(kind==='quantity'&&!editable(who,which))return;
+   const old=kind==='reason'?lines.find(x=>partKey(x)===key):rows.find(x=>x.unit===which&&partKey(x)===key);
+   if(kind==='reason'&&(!old||(!['DH','ADMIN'].includes(who)&&old.created_by!==owner)))return;
+   const id=prefix()+date+':'+kind+':'+key+':'+(which||'');
+   const prev=draftMap.get(id),value=el.value.trim();
+   const record={service_date:date,direction,departure_min,line_no,...(which?{unit:which}:{})};
+   const base=kind==='reason'?old?.reason??null:old?.quantity??null;
+   if(el.validity?.badInput){statusPending('Số người chưa hợp lệ.',true);return;}
+   const p={id,owner,role:who,date,kind,key,unit:which,record,value,base:prev&&!prev.conflict?prev.base:base,baseStamp:prev&&!prev.conflict?prev.baseStamp:old?.confirmed_at??null,known:loadedDate===date||prev?.known};
+   if(!prev&&kind==='quantity'&&String(effectiveRows().find(x=>x.unit===which&&partKey(x)===key)?.quantity??'')===value)return;
+   const persisted=savePending(p);lastError='';
+   statusPending(persisted?'Đã lưu trên máy · Chờ đồng bộ…':'Chưa lưu được trên máy · Giữ trang mở để đồng bộ',!persisted);
+   clearTimeout(timer);timer=setTimeout(()=>void flushPending(),1000);
+ }
+ async function applyPending(p){
+   const who=roleNow();if(account()!==p.owner||p.role!==who)throw Error('Tài khoản hoặc quyền đã thay đổi.');
+   const {direction,departure_min,line_no}=p.record;
+   const where=q=>q.eq('service_date',p.date).eq('direction',direction).eq('departure_min',departure_min).eq('line_no',line_no);
+   if(p.kind==='reason'){
+     if(!p.value||p.value.length>220)throw Error('Lý do xe bổ sung phải gồm 1–220 ký tự.');
+     const result=await where(sb.from('ops_shift_transport_rows').select('reason,created_by')).maybeSingle();
+     if(result.error)throw result.error;
+     if(!result.data)throw Error('Dòng xe bổ sung không còn tồn tại.');
+     if(!['ADMIN','DH'].includes(who)&&result.data.created_by!==p.owner)throw Error('Không có quyền sửa lý do.');
+     if(result.data.reason===p.value)return;
+     if(!p.known||result.data.reason!==p.base){p.conflict=true;throw Error('Lý do đã thay đổi trên máy chủ; kiểm tra và nhập lại.')}
+     const written=await sb.rpc('ops_set_shuttle_reason',{p_date:p.date,p_direction:direction,p_minute:departure_min,p_line:line_no,p_reason:p.value});
+     if(written.error)throw written.error;return;
+   }
+   if(!editable(who,p.unit))throw Error('Không có quyền sửa bộ phận này.');
+   if(p.value!==''&&(!/^\d+$/.test(p.value)||Number(p.value)>500))throw Error('Số người phải là số nguyên 0–500.');
+   const value=p.value===''?null:Number(p.value), table='ops_shift_transport_v2';
+   const q=x=>where(x).eq('unit',p.unit);
+   const read=await q(sb.from(table).select('quantity,confirmed_at')).maybeSingle();
+   if(read.error)throw read.error;
+   const remote=read.data?.quantity??null,stamp=read.data?.confirmed_at??null;
+   if(remote===value)return;
+   if((!p.known&&remote!==null)||remote!==p.base||(p.baseStamp&&stamp!==p.baseStamp)){p.conflict=true;throw Error('Số liệu đã thay đổi trên máy chủ; kiểm tra và nhập lại.')}
+   const payload={...p.record,quantity:value,confirmed_at:new Date().toISOString(),is_custom:line_no>0||!model().isDefault(direction,departure_min),confirmed_by:p.owner};
+   let write;
+   if(!read.data){if(value===null)return;write=sb.from(table).insert(payload);}
+   else{
+     write=q(value===null?sb.from(table).delete():sb.from(table).update(payload)).eq('quantity',remote);
+     if(stamp)write=write.eq('confirmed_at',stamp);
+   }
+   const result=await write.select('quantity,confirmed_at').maybeSingle();
+   if(result.error)throw result.error;
+   if(!result.data){p.conflict=true;throw Error('Có cập nhật đồng thời; kiểm tra và nhập lại.')}
+ }
+ async function flushPending(){
+   if(inFlight)return inFlight;
+   const owner=account(),who=roleNow();
+   if(!owner||!allowedRoles.has(who)||typeof sb==='undefined'||!sb)return false;
+   const pending=loadPending().filter(p=>p.role===who);
+   if(!pending.length)return true;
+   inFlight=(async()=>{
+     let failed=false,changed=false;const dates=new Set();
+     for(const p of pending){
+       if(account()!==owner||roleNow()!==who){failed=true;break}
+       try{
+         await applyPending(p);changed=true;dates.add(p.date);
+         const newer=draftMap.get(p.id);
+         if(newer&&newer!==p){
+           newer.base=p.kind==='reason'?p.value:p.value===''?null:Number(p.value);newer.baseStamp=null;newer.known=true;savePending(newer);
+         }else removePending(p);
+       }catch(e){failed=true;lastError=e.message||String(e);if(p.conflict&&draftMap.get(p.id)===p)savePending(p);}
+     }
+     if(account()===owner&&(changed||pending.some(p=>p.conflict)))await refresh();
+     // Auto Zalo confirmation is only advanced when this department has entered
+     // every active shuttle slot. Individual partial edits never confirm a unit.
+     if(account()===owner&&['DH','ADMIN','PVHK','KTS'].includes(who)){
+       for(const date of dates){if(loadPending().some(p=>p.role===who&&p.date===date))continue;
+         try{const [a,b]=await Promise.all([sb.from('ops_shift_transport_v2').select('unit,direction,departure_min,line_no,quantity').eq('service_date',date),sb.from('ops_shift_transport_rows').select('direction,departure_min,line_no,reason').eq('service_date',date)]);if(a.error||b.error)continue;const field=who==='ADMIN'?'DH':who;const all=assemble(a.data||[],b.data||[],date);if(all.length&&all.every(r=>r.cells[V.indexOf(field)]))await recordShuttleSave(who,date,(n,x)=>sb.rpc(n,x));}catch(e){console.warn('Shuttle confirmation:',e.message);}
+       }
+     }
+     const remaining=loadPending().filter(p=>p.role===who);
+     statusPending(remaining.length?'Chưa đồng bộ '+remaining.length+' ô · '+(lastError||'Đang chờ'):'✓ Đã lưu và đồng bộ lên máy chủ',!!remaining.length);
+     return !failed&&!remaining.length;
+   })().catch(e=>{lastError=e.message;statusPending('Chưa đồng bộ · '+lastError,true);return false});
+   try{return await inFlight}finally{inFlight=null}
+ }
+
  function assemble(values,additional,day=''){
    values=model().qaItDefaults(day,values,additional);
    const slots=new Map();
@@ -33,7 +153,7 @@
    const sorted=model().order([...slots.values()]);
    return sorted.map(x=>{
      const cells=V.map(u=>values.find(v=>v.unit===u&&partKey(v)===partKey(x))||null);
-     const confirmed=cells.filter(Boolean).length;
+     const confirmed=cells.filter(c=>c&&!c.pending).length;
      return {...x,cells,confirmed,total:cells.reduce((sum,v)=>sum+(v?.quantity||0),0),
        missing:V.filter((_,i)=>!cells[i]),
        defaultTime:fixed.some(z=>z.direction===x.direction&&z.departure_min===x.departure_min)};
@@ -165,7 +285,7 @@
    }).join('');
    return '<section class="v24-direction" data-v24-direction="'+direction+'"><div class="v24-route-title"><div><b>'+route+'</b><small>'+what+'</small></div>'+
      '<div class="v24-route-number">'+directionRows.filter(x=>x.line_no===0).length+' giờ xe</div></div>'+
-     '<p class="v222-scroll-hint">Nhập số người tại cột phòng mình, sau đó lưu một lần cho cả hai chiều xe.</p>'+
+     '<p class="v222-scroll-hint">Tự lưu sau khi nhập số người.</p>'+
      '<div class="v24-table-scroll" role="region" aria-label="Bảng xe '+route+' theo giờ và đơn vị" tabindex="0"><table class="v24-table"><colgroup>'+
        '<col class="v222-col-time"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-unit"><col class="v222-col-total">'+
        '</colgroup><thead><tr><th scope="col">GIỜ CHẠY</th>'+
@@ -184,13 +304,14 @@
    return '<div class="v24-wrap v307-compact" data-v24-active="'+who+'" data-v307-render="clock-sorted"><div class="v24-heading">'+
      '<div><h2>QUÂN SỐ THEO GIỜ XE</h2></div>'+
      '<div class="v24-access">'+(editablePart?'NHẬP: '+activeField:'CHỈ XEM')+'</div></div>'+
-     makeGrid('NHA_CXR',assemble(effectiveRows(),lines),who)+makeGrid('CXR_NHA',assemble(effectiveRows(),lines),who)+
-     (editablePart?'<div class="v214-actions"><span>Lưu quân số và lý do xe bổ sung.</span><button type="button" class="primary" data-v24-save-all>LƯU TẤT CẢ THAY ĐỔI</button></div>':'')+
+     makeGrid('NHA_CXR',assemble(effectiveRows(),overlayValues().lines),who)+makeGrid('CXR_NHA',assemble(effectiveRows(),overlayValues().lines),who)+
+     (editablePart?'<div class="v214-actions"><span>Tự lưu · đồng bộ máy chủ</span><button type="button" class="primary" data-v24-save-all>LƯU / ĐỒNG BỘ</button></div>':'')+
      '<p class="v24-footer">MĐ = mặc định QA/IT: T2–T7 3 QA + 1 IT; CN 1 IT; xe 07:00 đi / 16:30 về; tất cả giờ khác mặc định 0. Dữ liệu đã lưu được ưu tiên. Ô trống là chưa xác nhận; 0 là xác nhận không có người. Tổng tạm tính ký hiệu ~ khi chưa đủ 4 phòng. Việc điều xe do Điều hành quyết định.</p>'+
      '<div class="v24-status" role="status"></div></div>';
  }
  function mount(){
    if(ready)return;ready=true;
+   root.addEventListener?.('online',()=>void flushPending());root.setInterval?.(()=>void flushPending(),30000);
    const placements=[
      ['DH','tab-home'],['KTS','tab-pvsd'],['PVHK','tab-pvhk'],
      ['QA','tab-qa-it'],['IT','tab-qa-it'],
@@ -204,7 +325,7 @@
      const div=document.createElement('div');div.className='v24-mount';div.id='v24-'+id;
      if(id==='tab-home')el.appendChild(div);else el.prepend(div);
      div.addEventListener('click',onClick);
-     div.addEventListener('input',onQuantityInput);
+     div.addEventListener('input',e=>{if(e.target.matches('input[data-v24-value],input[data-v28-reason]'))captureEdit(e.target);onQuantityInput(e);});
      div.addEventListener('keydown',onKeydown);
    });
  }
@@ -220,21 +341,22 @@
      // Preserve input being edited if a refresh occurs in another tab.
      if(div.contains(document.activeElement)&&document.activeElement?.matches('input[data-v24-value]'))continue;
      div.innerHTML=template(adjusted);
+     if(loadPending().some(p=>p.date===activeDate&&p.role===role))div.querySelector('.v24-status').textContent='Đã giữ nháp trên máy · Chờ đồng bộ';
    }
  }
  async function refresh(){
    if(typeof me==='undefined'||!me||typeof sb==='undefined'||!sb)return;
-   mount();const date=$('day')?.value;if(!date)return;
+   mount();const date=currentDate();if(!date)return;
    // Render the core table immediately. Missing network access/permissions
    // must never make the entire timetable and illustrated bus panel vanish.
-   if(activeDate!==date){rows=[];lines=[];loadedDate='';activeDate=date;}
+   const dateChanged=activeDate!==date;if(dateChanged){rows=[];lines=[];loadedDate='';activeDate=date;document.activeElement?.blur?.();}
    show();
-   const req=++sequence;
+   const req=++sequence;const owner=account();
    const [a,b]=await Promise.all([
      sb.from('ops_shift_transport_v2').select('unit,direction,departure_min,line_no,quantity,confirmed_at,is_custom,note').eq('service_date',date),
      sb.from('ops_shift_transport_rows').select('direction,departure_min,line_no,reason,created_by').eq('service_date',date)
    ]);
-   if(req!==sequence)return;
+   if(req!==sequence||owner!==account())return false;
    if(a.error||b.error){
      for(const status of document.querySelectorAll('.v24-mount .v24-status'))
        status.textContent='CHƯA TẢI ĐƯỢC SỐ NGƯỜI: '+(a.error||b.error).message+
@@ -244,6 +366,7 @@
    activeDate=date;loadedDate=date;rows=a.data||[];lines=b.data||[];
    show();
    window.SagsShuttleExport?.renderPreview?.();
+   return true;
  }
  const message=(box,s,isError=false)=>{
    const el=box?.closest('.v24-mount')?.querySelector('.v24-status')||box?.querySelector('.v24-status');if(!el)return;
@@ -302,39 +425,14 @@
    return result.data===true;
  }
  async function saveAll(wrap,who){
-   const date=$('day')?.value;
-   if(date!==activeDate||loadedDate!==date)throw Error('Chưa đồng bộ đúng ngày xe. Vui lòng tải lại trước khi lưu.');
-   const values=[...wrap.querySelectorAll('input[data-v24-value]')].map(el=>({
-     key:el.closest('[data-v24-key]')?.dataset.v24Key,unit:el.dataset.v24Value,value:el.value
-   }));
-   const edits=[...wrap.querySelectorAll('input[data-v28-reason]')].map(el=>({
-     key:el.dataset.v28Reason,value:el.value
-   }));
-   const work=collectChanges(values,edits,who,date,me.id);
-   const count=work.upserts.length+work.deletes.length+work.reasons.length;
-   if(!count){const recorded=await recordShuttleSave(who,date,(name,args)=>sb.rpc(name,args));message(wrap,recorded?'ĐÃ LƯU · Đã ghi nhận bộ phận cho AUTO ZALO.':'Không có thay đổi. Số liệu đã xác nhận trước đó được giữ nguyên.');return;}
-   // Validate all inputs before performing any write.
-   for(const rec of work.deletes){
-     const {error}=await sb.from('ops_shift_transport_v2').delete()
-       .eq('service_date',date).eq('unit',rec.unit).eq('direction',rec.direction)
-       .eq('departure_min',rec.departure_min).eq('line_no',rec.line_no);
-     if(error)throw Error('Không thể bỏ xác nhận lúc '+clock(rec.departure_min)+': '+error.message);
-   }
-   if(work.upserts.length){
-     const {error}=await sb.from('ops_shift_transport_v2').upsert(work.upserts,{
-       onConflict:'service_date,unit,direction,departure_min,line_no'
-     });
-     if(error)throw Error('Không lưu được số người: '+error.message);
-   }
-   for(const item of work.reasons){
-     const {error}=await sb.rpc('ops_set_shuttle_reason',{
-       p_date:date,p_direction:item.direction,p_minute:item.minute,p_line:item.line,p_reason:item.reason
-     });
-     if(error)throw Error('Đã lưu một phần số liệu, nhưng chưa lưu hết lý do xe bổ sung: '+error.message);
-   }
+   const date=currentDate();
+   if(date!==activeDate)throw Error('Ngày xe đã thay đổi.');
+   clearTimeout(timer);
+   const ok=await flushPending();
+   if(!ok||!await refresh()||loadedDate!==date||date!==currentDate())throw Error('Chưa xác nhận đồng bộ máy chủ. Dữ liệu chưa gửi vẫn được giữ trên máy.');
    await recordShuttleSave(who,date,(name,args)=>sb.rpc(name,args));
-   await refresh();
-   message(wrap,'ĐÃ LƯU: '+work.upserts.length+' ô số người, '+work.deletes.length+' ô bỏ xác nhận, '+work.reasons.length+' lý do xe bổ sung (cả hai chiều xe).');
+   message(wrap,'ĐÃ LƯU · Đã đồng bộ máy chủ');
+   alert('Đã lưu và đồng bộ lên máy chủ.');
  }
  function hasDeleteData(values,dir,minute,line){
    return values.some(x=>x.direction===dir&&Number(x.departure_min)===Number(minute)&&(Number(line)===0||Number(x.line_no||0)===Number(line)));
@@ -351,8 +449,8 @@
      if(b.hasAttribute('data-v24-save-all')){
        await saveAll(wrap,own);
      }else if(b.dataset.v27Delete){
-       if(activeDate!==$('day')?.value)throw Error('Ngày xe đã thay đổi. Vui lòng tải lại trước khi xóa.');
-       if(pendingDraft(wrap,own))throw Error('Bạn còn số liệu chưa lưu. Hãy bấm LƯU TẤT CẢ THAY ĐỔI trước khi xóa giờ xe.');
+       if(activeDate!==currentDate())throw Error('Ngày xe đã thay đổi. Vui lòng tải lại trước khi xóa.');
+       if(!await flushPending())throw Error('Còn dữ liệu chưa đồng bộ; hãy kiểm tra trạng thái trước khi xóa.');
        const [dir,min,line]=b.dataset.v27Delete.split('|');
        const isMain=Number(line)===0;
        if(isMain&&model().isDefault(dir,Number(min)))throw Error('Không được xóa mốc xe cố định.');
@@ -370,7 +468,7 @@
          }
          confirmation='XÓA';
        }else if(!confirm('XÁC NHẬN XÓA '+label+'?\nChưa có số người xác nhận. Mốc xe sẽ biến mất khỏi bảng và ảnh xuất.'))return;
-       if(date!==$('day')?.value)throw Error('Ngày xe đã thay đổi. Vui lòng tải lại trước khi xóa.');
+       if(date!==currentDate())throw Error('Ngày xe đã thay đổi. Vui lòng tải lại trước khi xóa.');
        const {error}=await sb.rpc('ops_remove_shuttle_addition',{
          p_date:date,p_direction:dir,p_minute:Number(min),p_line:Number(line),p_confirmation:confirmation
        });
@@ -385,7 +483,7 @@
        await refresh();
        message(e.currentTarget.querySelector('.v24-wrap')||wrap,'Đã xóa '+label+' khỏi bảng và ảnh xuất PNG/PDF.');
      }else if(b.dataset.v24Custom){
-       if(pendingDraft(wrap,own))throw Error('Bạn còn số liệu chưa lưu. Hãy bấm LƯU TẤT CẢ THAY ĐỔI trước khi thêm giờ xe.');
+       if(!await flushPending())throw Error('Còn dữ liệu chưa đồng bộ; hãy kiểm tra trạng thái trước khi thêm giờ xe.');
        const direction=b.dataset.v24Custom;
        const time=e.currentTarget.querySelector('[data-v24-time="'+direction+'"]')?.value;
        const next=!!e.currentTarget.querySelector('[data-v24-next="'+direction+'"]')?.checked;
@@ -396,7 +494,7 @@
        if(reason.length>220)throw Error('Lý do tối đa 220 ký tự.');
        const already=assemble(effectiveRows(),lines).some(x=>x.direction===direction&&x.departure_min===minute&&x.line_no===0);
        if(already)throw Error('Giờ xe này đã có trong bảng; vui lòng nhập tại dòng tương ứng.');
-       const date=$('day').value;
+       const date=currentDate();
        if(date!==activeDate||loadedDate!==date)throw Error('Chưa đồng bộ đúng ngày xe.');
        const {data:created,error}=await sb.rpc('ops_add_shuttle_slot',{p_date:date,p_direction:direction,p_minute:minute,p_reason:reason});
        if(error)throw Error(error.message);
@@ -406,7 +504,7 @@
        // that new times were appended at the end or require a manual reload.
        const inserted=e.currentTarget.querySelector('[data-v24-key="'+direction+'|'+minute+'|0"]');
        inserted?.scrollIntoView?.({behavior:'smooth',block:'center',inline:'nearest'});
-       message(e.currentTarget.querySelector('.v24-wrap')||wrap,'Đã chèn '+clock(minute)+' đúng thứ tự giờ trong chiều '+model().directionLabel[direction]+'. Nhập số người tại dòng mới và lưu tất cả thay đổi.');
+       message(e.currentTarget.querySelector('.v24-wrap')||wrap,'Đã chèn '+clock(minute)+' đúng thứ tự giờ trong chiều '+model().directionLabel[direction]+'. Nhập số người tại dòng mới; hệ thống sẽ tự lưu.');
      }
    }catch(error){message(e.currentTarget.querySelector('.v24-wrap')||wrap,'Không lưu được: '+error.message,true)}
    finally{busy=false;b.disabled=false}
@@ -420,15 +518,14 @@
    }
  }
 
- // Live estimate when a department edits headcount: never save to Supabase
- // until the existing LƯU TẤT CẢ THAY ĐỔI action is explicitly selected.
+ // Live provisional estimate; persistence is handled by the separate queue.
  function onQuantityInput(e){
    if(!e.target.matches('input[data-v24-value]'))return;
    const tr=e.target.closest('tr[data-v24-key]');
    const wrap=e.currentTarget.querySelector('.v24-wrap');
    if(!tr||!wrap)return;
    const key=tr.dataset.v24Key;
-   const stored=assemble(effectiveRows(),lines).find(x=>partKey(x)===key);
+   const stored=assemble(model().qaItDefaults(activeDate,rows,lines),lines).find(x=>partKey(x)===key);
    if(!stored)return;
    const cells=[...tr.querySelectorAll('td.v24-cell')];
    const counts=cells.map((cell,i)=>{
@@ -450,7 +547,7 @@
 
  }
  function setUnit(role){
-   viewRole=role;mount();show();refresh();
+   viewRole=role;mount();show();refresh();void flushPending();
  }
  root.SagsShuttleGridV24={setUnit,refresh,show,_test:{recordShuttleSave,assemble,fieldOf,editable,classify,proposal,vehicleGuide,vehicleSuggestions,collectChanges,pendingDraft,makeGrid,hasDeleteData,validDeleteConfirmation}};
 })(typeof window!=='undefined'?window:globalThis);

@@ -7,6 +7,9 @@
  const H=s=>String(s??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
  const num=x=>x==null||String(x).trim()===''?null:/^\d+$/.test(String(x))?Number(x):NaN;
  const date=()=> $('day')?.value||'';
+ const tomorrowVN=(now=Date.now())=>new Date(now+7*3600000+86400000).toISOString().slice(0,10);
+ function updateTetCountdown(){const el=$('shuttleTetCountdown');if(!el)return;const today=new Date(Date.now()+7*3600000).toISOString().slice(0,10);const days=Math.round((Date.parse('2027-02-06')-Date.parse(today))/86400000);el.textContent=days>0?'Còn '+days+' ngày đến Tết Đinh Mùi 2027':days===0?'Chúc mừng năm mới 2027':'Tết Đinh Mùi 2027';}
+
  const role=()=>typeof unit==='undefined'?'':unit;
  const user=()=>typeof me==='undefined'?null:me;
  const db=()=>typeof sb==='undefined'?null:sb;
@@ -133,7 +136,7 @@
      const app=$('app');if(!app)return false;
      const rootNode=document.createElement('div');rootNode.id='v300Root';
      rootNode.innerHTML=layout();app.prepend(rootNode);
-     root.SagsFestiveThemeV337?.refresh?.();
+
      const toolbar=$('managerCompat')?.querySelector(':scope > .panel.row.space');
      if(toolbar){$('v300DaySlot').appendChild(toolbar);}
      rootNode.addEventListener('click',handleClick);
@@ -166,9 +169,9 @@
    $('v300Nav').innerHTML=navigationHTML();
    // Restore the full-width workspace on every login, not only initial mount.
    document.body.classList.add('v300-ready');
-   root.SagsFestiveThemeV337?.refresh?.();
+
    view='home-dashboard';
-   if(location.hash==='#shuttle'&&canOpen('shuttle'))view='shuttle';
+   if(location.hash==='#shuttle'&&canOpen('shuttle')){view='shuttle';if($('shuttleServiceDate'))$('shuttleServiceDate').value=tomorrowVN();}
    if(location.hash==='#quick-shift-report'&&canOpen('quick-shift-report'))view='quick-shift-report';
    if(location.hash==='#read-sign'&&canOpen('read-sign'))view='read-sign';
    if(location.hash==='#data-storage'&&canOpen('data-storage'))view='data-storage';
@@ -755,7 +758,7 @@
    for(const node of [...page.querySelectorAll(':scope > [id^="tab-"]')]){node.classList.add('hidden');dock.appendChild(node)}
  }
  function quickContext(){return canOpen('quick-shift-report')&&db()?{db:db(),userId:user().id,reporter:managerAccountFullName(user()),beginWrite:()=>typeof managerBeginWrite==='function'?managerBeginWrite():()=>{}}:null;}
- function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.7&r=5.96&embedded=1&sync=212';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
+ function renderQuick(){const host=$('v368QuickHost');if(!host||!quickContext())return;let f=$('v368QuickFrame');if(!f||f.dataset.owner!==user().id){host.replaceChildren();f=document.createElement('iframe');f.id='v368QuickFrame';f.dataset.owner=user().id;f.title='Báo cáo nhanh ca trực';f.src='./bao-cao-nhanh-ca-truc.html?v=1.7&r=5.96&embedded=1&sync=217';f.style.cssText='width:100%;height:calc(100dvh - 145px);min-height:540px;border:0;background:#fff;border-radius:12px;display:block';host.append(f)}else{try{f.contentWindow.SagsQuickShiftCloud?.sync()}catch{}}}
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
@@ -826,10 +829,11 @@
  }
  function render(){
    if(!mounted)return;
-   if(view!=='shuttle')root.SagsShuttleFestiveV349?.leave?.();
+
    parkNative();
    const nav=$('v300Nav');
    const group=BTGD_ROUTES.includes(view)&&view!=='analysis'?'report':view;
+   const daySlot=$('v300DaySlot');if(daySlot)daySlot.hidden=view==='shuttle';
    nav.querySelectorAll('[data-v300-route]').forEach(x=>{const on=x.dataset.v300Route===group;x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});
    renderReportNav();
    const obj=NAV.find(x=>x[0]===view)||(view==='no-access'?['no-access','Chưa được cấp quyền',' ']:NAV[0]);
@@ -842,7 +846,7 @@
      if(page.firstElementChild?.dataset.rosterUid===user().id)return;
      const host=document.createElement('div');host.dataset.rosterUid=user().id;
      page.replaceChildren(host);
-     import('./cxr-roster.js?v=2.16').then(()=>{
+     import('./cxr-roster.js?v=2.17').then(()=>{
        if(host.isConnected&&host.dataset.rosterUid===user()?.id)root.CxrRoster.mount(host,db());
      }).catch(()=>host.textContent='Không tải được lịch làm việc.');
      return;
@@ -915,7 +919,7 @@
      node.querySelector('#rosterAccess')?.remove();
      const el=document.createElement('div');el.id='rosterAccess';el.className='panel';
      node.prepend(el);
-     import('./cxr-roster.js?v=2.16').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
+     import('./cxr-roster.js?v=2.17').then(()=>{if(el.isConnected&&role()==='ADMIN')root.CxrRoster.admin(el,db())});
    }
    $('v300Page').replaceChildren(node);
    node.classList.remove('hidden');
@@ -928,7 +932,10 @@
    if(k==='sources')root.SagsSecondUI?.refresh?.();
    if(k==='norms')root.SagsMinimumV231?.refresh('norms');
    if(k==='shuttle'){
-     root.SagsShuttleFestiveV349?.enter?.(node);
+     const picker=$('shuttleServiceDate');
+     if(!picker.value)picker.value=tomorrowVN();
+     picker.onchange=()=>{if(!picker.value)picker.value=tomorrowVN();root.SagsShuttleGridV24?.refresh?.();};
+     updateTetCountdown();
      // The old shuttle screen displayed exports only. V3.04 mounts the live
      // editable V24 matrix in the same tab and refreshes its confirmed data.
      root.SagsShuttleGridV24?.refresh?.();
@@ -1269,14 +1276,14 @@
    if(view==='read-sign'&&k!==view&&typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return status('Đang xử lý dữ liệu. Chưa chuyển màn hình.',true);
    if(saving)return status('Đang lưu dữ liệu phòng. Chưa chuyển màn hình.',true);
    const f=$('v368QuickFrame');if(view==='quick-shift-report'&&k!==view&&f?.contentWindow?.SagsQuickShiftCloud?.busy())return status('Đang lưu báo cáo ca trực. Chưa chuyển màn hình.',true);
-   const previous=view,erpEntryDay=date();view=k;try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}
+   const previous=view,erpEntryDay=date();view=k;if(k==='shuttle'&&previous!==k&&$('shuttleServiceDate'))$('shuttleServiceDate').value=tomorrowVN();try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}
    closeMobileMenu(false);
    if(k==='read-sign'||k==='quick-shift-report'||k==='data-storage'){if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}else if(['#quick-shift-report','#read-sign','#data-storage'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
    render();if(k==='ereport'&&previous!==k)root.SagsEreportV371?.enter?.(erpEntryDay);
    if(BTGD_ROUTES.includes(k)&&(!state||stateDay!==date()))void refresh();
    if(previous!==k)root.scrollTo?.({top:0,behavior:'instant'});
  }
- root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,_test:{zone,clock,canOpen}};
+ root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,shuttleDay:()=>view==='shuttle'?$('shuttleServiceDate')?.value:'',_test:{zone,clock,canOpen,tomorrowVN}};
  root.SagsWorkspaceV300.isSafeForUpdate=()=>mounted&&view==='home-dashboard'&&!saving;
  root.SagsWorkspaceV300.mountRnsOnly=mountRnsOnly;
  root.SagsWorkspaceV300.quickContext=quickContext;

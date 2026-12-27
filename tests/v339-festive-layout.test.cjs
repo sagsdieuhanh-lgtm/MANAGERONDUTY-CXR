@@ -49,7 +49,7 @@ assert.ok(work.includes("document.body.classList.add('v300-ready')"),
 assert.ok(css.includes('.v300-main[data-v380-view="overview"]:has(.v300-stats)'),'Dark variables only apply to overview');
 assert.ok(css.includes('max-width:1024px')&&css.includes('max-width:540px'),'Tablet and mobile header responsive');
 assert.ok(css.includes('flex-wrap:wrap!important'),'Header toolbar does not force horizontal overflow');
-assert.ok(exportJs.includes('?.currentSeason?.()'),'Demo export observes the actual theme toggle');
+assert.ok(exportJs.includes('exportSeason(input.date)')&&!index.includes('v349-shuttle-festive.js'),'Tet export follows service date; old festive scripts inactive');
 assert.ok(exportJs.includes('cardH=155,step=165'),'Cards leave a dedicated status footer');
 assert.ok(exportJs.includes('t(status,x+16,y+141,12,'),'Confirmation text stays below staff counts');
 assert.ok(exportJs.includes('t(label,x+col-16,y+141,12,'),'Coach suggestion has its own footer line');

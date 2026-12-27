@@ -53,7 +53,7 @@
  }
  async function fetchData(requestedDay){
    if(typeof sb==='undefined'||typeof me==='undefined'||!sb||!me)throw Error('Cần đăng nhập bằng tài khoản được cấp quyền Radar.');
-   const day=requestedDay||$('day')?.value;
+   const day=requestedDay||root.SagsWorkspaceV300?.shuttleDay?.()||$('day')?.value;
    if(!/^\d{4}-\d{2}-\d{2}$/.test(day))throw Error('Chưa chọn ngày khai thác.');
    const [dataResult,rowsResult]=await Promise.all([
      sb.from('ops_shift_transport_v2').select('service_date,unit,direction,departure_min,line_no,quantity,is_custom,note,confirmed_at').eq('service_date',day),
@@ -76,16 +76,9 @@
    return logoPromise;
  }
  let premiumArtPromise=null;
- function loadPremiumArt(force=false){
-   if(!force&&!exportSeason())return Promise.resolve(null);
-   if(!premiumArtPromise){
-     premiumArtPromise=new Promise(resolve=>{
-       const image=new Image();
-       image.onload=()=>resolve(image.naturalWidth>0?image:null);
-       image.onerror=()=>resolve(null);
-       image.src='./assets/holiday/tree-card-v356.webp';
-     });
-   }
+ function loadPremiumArt(legacy=false){
+   if(legacy)return new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(i);i.onerror=()=>resolve(null);i.src='./assets/holiday/tree-card-v356.webp';});
+   if(!premiumArtPromise){const load=path=>new Promise(resolve=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>resolve(null);image.src=path;});premiumArtPromise=Promise.all([load('./assets/holiday/tet-2027-header.webp'),load('./assets/holiday/tet-2027-footer.webp')]).then(([header,footer])=>({header,footer}));}
    return premiumArtPromise;
  }
  // V3.51 — Premium editorial holiday report. Operational text is always static.
@@ -201,22 +194,67 @@
    text('SAGS  /  CXR',W-M,bottom+55,13,P.muted,true,'right');
    return canvas;
  }
- // Seasonal export artwork is independent of the Manager workspace palette.
- function exportSeason(){
-   const date = new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10);
-   try {
-     if(root.localStorage?.getItem('sags:mod:festive:2026') === 'off') return '';
-   } catch {}
-   if(date >= '2026-11-27' && date <= '2026-12-26') return 'christmas';
-   if(date >= '2026-12-27' && date <= '2027-01-03') return 'newyear';
-   return '';
+ // Date calculations are civil dates in Vietnam, including the service date
+ // printed on the exported timetable. No hardcoded demonstration quantities.
+ const vnDate=(now=Date.now())=>new Date(now+7*3600000).toISOString().slice(0,10);
+ const tetDays=day=>Math.round((Date.parse('2027-02-06')-Date.parse(day))/86400000);
+ function exportSeason(day=vnDate()){
+   return day>='2026-12-27'&&day<='2027-02-14'?'tet2027':'';
  }
-
+ function drawTet(input,logo,art){
+   const W=1300,M=22,G=18,CW=(W-M*2-G)/2,top=485,step=148;
+   const rows=input.rows||[],go=rows.filter(x=>x.direction==='NHA_CXR'),back=rows.filter(x=>x.direction==='CXR_NHA');
+   if(Math.max(go.length,back.length)>65)throw Error('Quá nhiều mốc xe cho một ảnh.');
+   const bottom=top+Math.max(stackHeight(go,step),stackHeight(back,step))+12,H=bottom+312;
+   const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const c=canvas.getContext('2d');
+   if(!c)throw Error('Thiết bị không hỗ trợ xuất ảnh.');
+   const red='#A50914',dark='#710B12',gold='#FFD879',cream='#FFF8E7',light='#FFF2C9';
+   const box=(x,y,w,h,r,fill,stroke)=>{c.beginPath();c.moveTo(x+r,y);c.lineTo(x+w-r,y);c.quadraticCurveTo(x+w,y,x+w,y+r);c.lineTo(x+w,y+h-r);c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);c.lineTo(x+r,y+h);c.quadraticCurveTo(x,y+h,x,y+h-r);c.lineTo(x,y+r);c.quadraticCurveTo(x,y,x+r,y);c.closePath();c.fillStyle=fill;c.fill();if(stroke){c.strokeStyle=stroke;c.lineWidth=2;c.stroke();}};
+   const t=(value,x,y,size,color=dark,bold=true,align='left',max)=>{c.font=(bold?'700 ':'400 ')+size+'px Arial, sans-serif';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';if(max)c.fillText(String(value),x,y,max);else c.fillText(String(value),x,y);};
+   c.fillStyle='#A50C19';c.fillRect(0,0,W,H);
+   if(art?.header?.naturalWidth)c.drawImage(art.header,0,0,W,374);
+   else{box(14,14,W-28,350,20,red,gold);c.drawImage(logo,36,32,90,90);t('SAGS · CAM RANH CXR',147,78,36,cream);t('XE GIAO CA',W/2,198,99,gold,true,'center');t('TẾT ĐINH MÙI 2027',W/2,302,62,cream,true,'center');}
+   const weekday=new Intl.DateTimeFormat('vi-VN',{weekday:'long',timeZone:'UTC'}).format(new Date(input.date+'T00:00:00Z'));
+   box(280,375,W-560,55,26,light,gold);t('NGÀY '+name(input.date)+' · '+weekday.toUpperCase(),W/2,403,29,dark,true,'center',W-590);
+   function route(x,title,items){
+     box(x,442,CW,bottom-442,24,cream,gold);
+     box(x+2,442,CW-4,43,20,red,gold);t(title,x+CW/2,463,27,'#FFF6DC',true,'center',CW-28);
+     drawStack(items,x+10,top,step,card);
+   }
+   function card(v,x,y){
+     const w=CW-20,th=130,extra=reasonExtra(v),timeW=178,rx=x+timeW+12,rw=w-timeW-12;
+     box(x,y+4,w,th+extra,16,'#FFFCF3','#EAC78F');
+     box(x+6,y+10,timeW-3,th-12,16,'#FFE19A','#DDA34B');
+     t(model().clock(v.departure_min),x+timeW/2,y+47,48,red,true,'center',timeW-12);
+     if(model().isNextDay(v.departure_min))t('NGÀY HÔM SAU',x+timeW/2,y+81,14,dark,true,'center');
+     if(isExtra(v))t(v.line_no?'XE '+(v.line_no+1):'GIỜ BỔ SUNG',x+timeW/2,y+105,13,dark,true,'center');
+     const any=v.confirmed>0,complete=v.confirmed===4;
+     t('TỔNG: '+(any?(complete?'':'~')+v.total:'—')+' NGƯỜI',rx+5,y+23,21,red,true,'left',rw-10);
+     const cw=(rw-8)/4;
+     for(let i=0;i<4;i++){const xx=rx+4+i*cw,u=v.units[i];box(xx+1,y+40,cw-2,31,5,'#F9C7B9');t(UNIT_LABELS[i],xx+cw/2,y+55,15,dark,true,'center',cw-5);t(u?String(u.quantity)+(u.rule_default?' MĐ':''):'—',xx+cw/2,y+90,23,dark,true,'center',cw-6);}
+     const plan=complete?model().suggestVehicles(v.total):null;
+     t(complete?(plan?.label||'ĐỦ 4/4 PHÒNG'):'CHỜ '+(4-v.confirmed)+' ĐƠN VỊ',rx+5,y+115,13,complete?'#176448':'#9C481C',true,'left',rw-10);
+     reasonLines(v).forEach((line,i)=>t(line,x+12,y+th+13+i*21,17,dark,false,'left',w-24));
+   }
+   route(M,'NHA TRANG → CAM RANH',go);
+   route(M+CW+G,'CAM RANH → NHA TRANG',back);
+   const days=tetDays(input.date),count=days>0?String(days).padStart(2,'0'):days===0?'00':'TẾT';
+   box(M,bottom+17,W-M*2,125,22,red,gold);
+   t('ĐẾM NGƯỢC TẾT ÂM LỊCH 2027',M+22,bottom+48,23,cream,true,'left',395);
+   t(days>0?'CÒN':days===0?'HÔM NAY':'CHÚC MỪNG',M+22,bottom+95,27,gold);
+   box(452,bottom+30,194,98,13,'#FFDB75','#FFF0BB');t(count,549,bottom+79,72,red,true,'center',175);
+   t(days>0?'NGÀY ĐẾN TẾT':days===0?'MÙNG 1 TẾT':'NĂM MỚI',668,bottom+79,27,cream,true,'left',260);
+   box(974,bottom+30,276,98,13,light,gold);t('MÙNG 1 TẾT',1112,bottom+53,22,red,true,'center');t('06/02/2027 · THỨ BẢY',1112,bottom+91,19,red,true,'center',254);
+   t('MĐ: QA/IT mặc định · ~: Tổng tạm tính · Điều hành xác nhận phương án xe.',W/2,bottom+158,16,cream,false,'center',W-50);
+   if(art?.footer?.naturalWidth)c.drawImage(art.footer,0,bottom+180,W,132);
+   return canvas;
+ }
  function draw(input,logo,overrideSeason,art){
    // V3.34: exactly the same event/window toggle as E-REPORT. Normal mode is intact.
-   const season=overrideSeason||root.SagsFestiveThemeV337?.currentSeason?.()||'';
+   const season=overrideSeason===undefined?exportSeason(input.date):overrideSeason;
    const festive=season==='christmas'||season==='newyear';
    if(!logo||!logo.naturalWidth)throw Error('Chưa có logo SAGS để xuất bảng xe giao ca.');
+   if(season==='tet2027')return drawTet(input,logo,art);
    if(festive)return drawHoliday(input,logo,season,art);
    const rows=input.rows||[];
    const go=rows.filter(x=>x.direction==='NHA_CXR');
@@ -345,7 +383,7 @@
  }
  // Standalone visual preview. Intentionally uses DEMO values, never live database data.
  async function previewSeasonalSample(){
-   const [logo,art]=await Promise.all([loadLogo(),loadPremiumArt(true)]);
+   const [logo,art]=await Promise.all([loadLogo(),loadPremiumArt()]);
    const modelApi=model();
    if(!modelApi)throw Error('Chưa tải được mô hình giờ xe.');
    const base=modelApi.defaults.map(x=>({...x,line_no:0,units:[null,null,null,null],
@@ -374,19 +412,19 @@
    const screen=document.createElement('div');
    screen.id='sagsFestiveDemoV334';screen.className='sags-festive-preview-wrap';
    screen.setAttribute('role','dialog');screen.setAttribute('aria-modal','true');
-   screen.setAttribute('aria-label','Bản xem trước ảnh xe giao ca mùa lễ hội');
+   screen.setAttribute('aria-label','Bản xem trước ảnh xe giao ca Tết Đinh Mùi 2027');
    const panel=document.createElement('div');panel.className='sags-festive-preview-panel';
    const head=document.createElement('div');head.className='sags-festive-preview-head';
-   const title=document.createElement('h2');title.textContent='🚌 XEM TRƯỚC · ẢNH XE GIAO CA MÙA LỄ HỘI';
+   const title=document.createElement('h2');title.textContent='🚌 XEM TRƯỚC · ẢNH XE GIAO CA TẾT ĐINH MÙI 2027';
    const close=document.createElement('button');close.type='button';close.textContent='ĐÓNG ✕';
    close.onclick=()=>screen.remove();
    head.append(title,close);panel.appendChild(head);
    const note=document.createElement('p');
-   note.textContent='Ảnh minh họa giao diện lễ hội. Tất cả quân số trong ảnh là dữ liệu mẫu, KHÔNG lấy từ hệ thống.';
+   note.textContent='Ảnh minh họa giao diện Tết. Tất cả quân số trong ảnh là dữ liệu mẫu, KHÔNG lấy từ hệ thống.';
    panel.appendChild(note);
    const scroll=document.createElement('div');scroll.className='sags-festive-preview-scroll';
    const img=document.createElement('img');
-   img.className='sags-festive-preview-image';img.alt='Ảnh xe giao ca Giáng sinh mẫu, không phải số liệu thực tế.';
+   img.className='sags-festive-preview-image';img.alt='Ảnh xe giao ca Tết mẫu, không phải số liệu thực tế.';
    img.src=imageCanvas.toDataURL('image/png');
    scroll.appendChild(img);panel.appendChild(scroll);screen.appendChild(panel);
    screen.addEventListener('click',event=>{if(event.target===screen)screen.remove()});
@@ -425,14 +463,15 @@
    if(status)status.textContent='Đang tạo '+type.toUpperCase()+'…';
    try{
      const [data,logo,art]=await Promise.all([fetchData(),loadLogo(),loadPremiumArt()]);
-     const img=draw(data,logo,exportSeason(),art),base='SAGS_CXR_XE_GIAO_CA_'+data.date.replaceAll('-','');
+     const img=draw(data,logo,exportSeason(data.date),art),base='SAGS_CXR_XE_GIAO_CA_'+data.date.replaceAll('-','');
      if(type==='png'){
        const blob=await canvasPng(img);
-       if(data.date!==$('day')?.value)throw Error('Ngày khai thác đã thay đổi. Vui lòng tải lại ảnh.');
+       if(data.date!==(root.SagsWorkspaceV300?.shuttleDay?.()||$('day')?.value))throw Error('Ngày khai thác đã thay đổi. Vui lòng tải lại ảnh.');
        savePng(blob,base+'.png');
        if(status)status.textContent='Đã tạo PNG xe giao ca ('+Math.round(blob.size/1024)+' KB). File: '+base+'.png';return;
      }
      if(type!=='pdf')throw Error('Định dạng không hợp lệ.');
+     if(data.date!==(root.SagsWorkspaceV300?.shuttleDay?.()||$('day')?.value))throw Error('Ngày xe đã thay đổi.');
      if(root.SagsOfficeExportV29?.exportCanvasPdf){const result=root.SagsOfficeExportV29.exportCanvasPdf(img,base+'.pdf');if(status)status.textContent='Đã tạo PDF xe giao ca ('+Math.round(result.bytes/1024)+' KB, '+result.pages+' trang).';return;}
      const jsPDF=await pdfLib();
      const single=img.height<=2000;
@@ -464,15 +503,18 @@
 
  function escapeHTML(x){return String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));}
 
+ let previewSequence=0;
  async function renderPreview(){
+   const seq=++previewSequence;
    const el=$('v21ShuttlePreview');if(!el)return;
    el.innerHTML='<p class="v21-report-loading">Đang tạo ảnh xem trước từ dữ liệu đã xác nhận…</p>';
    try{
      const [data,logo,art]=await Promise.all([fetchData(),loadLogo(),loadPremiumArt()]);
-     const canvas=draw(data,logo,exportSeason(),art);
+     const canvas=draw(data,logo,exportSeason(data.date),art);
      const image=document.createElement('img');
      image.alt='Bảng tổng hợp xe giao ca đúng bản xuất PNG/PDF, gồm ĐH, PVHK, PVSĐ, QA & IT.';
      const blob=await canvasPng(canvas);
+     if(seq!==previewSequence||data.date!==(root.SagsWorkspaceV300?.shuttleDay?.()||$('day')?.value))return;
      const url=URL.createObjectURL(blob);image.src=url;
      image.onload=()=>URL.revokeObjectURL(url);
      image.onerror=()=>URL.revokeObjectURL(url);
@@ -480,6 +522,7 @@
      const wrap=document.createElement('div');wrap.className='v23-preview-container';wrap.appendChild(image);
      el.replaceChildren(wrap);
    }catch(e){
+     if(seq!==previewSequence)return;
      const p=document.createElement('p');p.className='v21-report-loading';
      p.textContent='Không tạo được bản xem trước: '+e.message;el.replaceChildren(p);
    }
@@ -490,6 +533,6 @@
      b.dataset.v21Bound='1';b.onclick=()=>exportFile(b.dataset.v21Export);
    });
  }
- async function buildAutoPng(data){const [logo,art]=await Promise.all([loadLogo(),loadPremiumArt()]);const canvas=draw(data,logo,exportSeason(),art);return canvasPng(canvas)}
- root.SagsShuttleExport={exportFile,bind,renderPreview,previewSeasonalSample,fetchData,buildAutoPng,_test:{normalize,draw,drawHoliday,loadPremiumArt,reasonLines,reasonExtra}};
+ async function buildAutoPng(data){const [logo,art]=await Promise.all([loadLogo(),loadPremiumArt()]);const canvas=draw(data,logo,exportSeason(data.date),art);return canvasPng(canvas)}
+ root.SagsShuttleExport={exportFile,bind,renderPreview,previewSeasonalSample,fetchData,buildAutoPng,_test:{normalize,draw,drawHoliday,drawTet,tetDays,exportSeason,loadPremiumArt,reasonLines,reasonExtra}};
 })(typeof window!=='undefined'?window:globalThis);
