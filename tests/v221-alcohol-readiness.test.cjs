@@ -10,8 +10,8 @@ const rows=[{code:'OTHER',shift:'S',eligible:true},{code:'ID2',shift:'S',eligibl
 assert.equal(selectInspector(rows,'S',map).code,'ID3');
 assert.equal(selectInspector(rows,'S',{}),null);
 assert.equal(selectInspector([...rows,rows[0]],'S',map),null);
-assert.equal(selectInspector([{code:'ID0',shift:'C',eligible:true}],'T',map),null);
-assert.equal(selectInspector([{code:'ID0',shift:'C',eligible:true}],'T',map,{acceptC:true}).code,'ID0');
+assert.equal(selectInspector([{code:'ID0',shift:'C',eligible:true}] ,'T',map,{acceptC:false}),null);
+assert.equal(selectInspector([{code:'ID0',shift:'C',eligible:true}] ,'T',map).code,'ID0');
 const folders=[{id:'j',name:'Tháng 01',mimeType:'application/vnd.google-apps.folder'},{id:'d',name:'Tháng 12',mimeType:'application/vnd.google-apps.folder'}];
 assert.equal(resolveMonth('2027-01-01',2027,folders),'j');
 assert.equal(resolveMonth('2026-12-31',2027,folders),null);
