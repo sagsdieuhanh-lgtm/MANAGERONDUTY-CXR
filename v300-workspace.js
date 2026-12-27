@@ -912,6 +912,31 @@
    optional.appendChild(summary);optional.appendChild(invite);node.appendChild(optional);
    node.dataset.v324AdminPrepared='1';
  }
+ async function mountAlcoholStatus(node){
+   node.querySelector('#alcoholV221Status')?.remove();
+   if(role()!=='ADMIN')return;
+   const uid=user()?.id,el=document.createElement('section');
+   el.id='alcoholV221Status';el.className='panel';
+   el.innerHTML='<h3>AUTO PDF NỒNG ĐỘ CỒN</h3><p><strong>Chưa kích hoạt xuất biên bản thật</strong> · 08:30 ca S / 18:30 ca T (giờ Việt Nam)</p><p>Kiểm tra điều kiện mỗi 5 phút, tối đa 3 lượt bổ sung. Không tự ký hoặc tạo kết quả đo.</p><button type="button" id="alcoholV221Refresh">LÀM MỚI TRẠNG THÁI</button><div id="alcoholV221Rows" role="status">Đang đọc trạng thái máy chủ…</div>';
+   node.prepend(el);
+   const out=el.querySelector('#alcoholV221Rows');
+   const labels={VERIFIED_MEASUREMENTS:'Nguồn kết quả đo thực tế',SIGNATURE_AUTHORIZATION:'Quyền chữ ký theo từng ca',ROSTER_ID_MAPPING:'Đối chiếu mã người làm và mã ca',DRIVE_WRITE_PERMISSION:'Quyền ghi và kiểm tra lại tệp Drive',CLEAN_PDF_TEMPLATE:'Mẫu PDF sạch, chưa điền kết quả/chữ ký'};
+   const refresh=async()=>{
+     if(role()!=='ADMIN'||user()?.id!==uid||!el.isConnected)return;
+     out.textContent='Đang đọc trạng thái máy chủ…';
+     try{
+       const {data,error}=await db().rpc('manager_alcohol_v221_status');
+       if(!el.isConnected||role()!=='ADMIN'||user()?.id!==uid)return;
+       if(error||data?.mode!=='READINESS_ONLY'||data?.official_enabled!==false)throw Error('Chưa xác minh được chế độ máy chủ');
+       const blockers=Array.isArray(data.blockers)?data.blockers:[];
+       const checks=Array.isArray(data.checks)?data.checks:[];
+       out.innerHTML='<p><strong>Đang theo dõi điều kiện; chưa upload.</strong></p><p>Chưa xác nhận: '+blockers.map(b=>H(labels[b]||b)).join(' · ')+'</p>'+
+        (checks.length?'<ul>'+checks.map(c=>'<li>'+H(c.service_date)+' · '+H(c.shift)+' · Lượt kiểm tra '+H(Number(c.slot)+1)+'/4 · CHẶN (thiếu nguồn)</li>').join('')+'</ul>':'<p>Chưa đến lịch kiểm tra hoặc chưa có nhật ký.</p>');
+     }catch{if(el.isConnected&&role()==='ADMIN'&&user()?.id===uid)out.textContent='Không đọc được trạng thái máy chủ. Không xác nhận đã chạy hoặc đã gửi.';}
+   };
+   el.querySelector('#alcoholV221Refresh').onclick=refresh;
+   await refresh();
+ }
  function attachLegacy(k){
    const target={sources:'tab-sources',norms:'tab-norms',shuttle:'tab-shuttle-report',admin:'tab-admin'}[k];
    const node=$(target);
@@ -930,7 +955,7 @@
    if(k==='admin'){
      const setup=node.querySelector('#shuttleZaloSetup');
      if(setup)setup.hidden=role()!=='ADMIN';
-     if(role()==='ADMIN')void root.SagsShuttleZaloWeb?.bind();
+     if(role()==='ADMIN'){void root.SagsShuttleZaloWeb?.bind();void mountAlcoholStatus(node);}
    }
    if(k==='sources')root.SagsSecondUI?.refresh?.();
    if(k==='norms')root.SagsMinimumV231?.refresh('norms');
