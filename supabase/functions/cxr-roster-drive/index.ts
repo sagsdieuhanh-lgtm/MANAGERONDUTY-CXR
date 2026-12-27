@@ -1,4 +1,4 @@
-import * as XLSX from "npm:@e965/xlsx@0.20.3";
+import { readRosterWorkbook } from "./roster-workbook.mjs";
 import { parseRosterSheets } from "./roster-source.mjs";
 function encodeJwt(data:unknown) {
   return btoa(JSON.stringify(data)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
@@ -52,20 +52,7 @@ async function downloadDriveFile(id:string,token:string){
  }
  throw new DriveFailure("DRIVE_TEMPORARY",503);
 }
-// The first official table ends at row 36 in both sheets. Do not materialize
-// the hundreds of replicated/format-only rows below it (Edge memory limit).
-function readScheduleWorkbook(bytes:ArrayBuffer){
- const specs=[["Lịch Làm 2026","2025-07-01","2026-12-31"],["Lịch Làm 2027","2027-01-01","2027-12-31"]];
- const wb=XLSX.read(bytes,{type:"array",cellDates:true,sheets:specs.map(s=>s[0]),sheetRows:40,dense:true,cellStyles:false,cellHTML:false,cellFormula:false});
- const sheets=specs.map(([name,start,end])=>{
-  if(!wb.Sheets[name])throw Error("Thiếu trang "+name);
-  const rows=XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:false,dateNF:"dd/mm/yyyy",range:{s:{r:0,c:0},e:{r:39,c:719}}}) as unknown[][];
-  const split=rows.findIndex(r=>String(r[0]??"").trim().toUpperCase()==="HỌ VÀ TÊN");
-  if(split<4||!rows.slice(2,split).some(r=>/^TỔNG/i.test(String(r[0]??"").trim()))||!rows.slice(split+2).some(r=>/^TỔNG/i.test(String(r[0]??"").trim())))throw Error("Bảng lịch chính vượt vùng đọc an toàn hoặc thiếu dòng tổng");
-  return {rows,start,end};
- });
- return parseRosterSheets(sheets);
-}
+async function readScheduleWorkbook(bytes:ArrayBuffer){return parseRosterSheets(await readRosterWorkbook(bytes));}
 Deno.serve(async req=>{
  const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Cache-Control":"no-store"}
  if(req.method==="OPTIONS")return new Response("ok",{headers})
@@ -81,7 +68,7 @@ Deno.serve(async req=>{
   const token=await googleAccessToken(sa);
   const res=await downloadDriveFile(leave?allowed:"1UbYPIdbINJs3r_GBh_fAczqSc60r2D8m",token);
   if(roster){
-   return Response.json({...readScheduleWorkbook(await res.arrayBuffer()),checked_at:new Date().toISOString()},{headers});
+   return Response.json({...await readScheduleWorkbook(await res.arrayBuffer()),checked_at:new Date().toISOString()},{headers});
   }
   return new Response(res.body,{headers:{...headers,"Content-Type":"application/octet-stream"}})
  }catch(err){
