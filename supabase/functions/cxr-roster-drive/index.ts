@@ -1,4 +1,4 @@
-import * as XLSX from "https://cdn.sheetjs.com/xlsx-0.20.3/package/xlsx.mjs";
+import * as XLSX from "npm:@e965/xlsx@0.20.3";
 import { parseRosterSheets } from "./roster-source.mjs";
 function encodeJwt(data:unknown) {
   return btoa(JSON.stringify(data)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
