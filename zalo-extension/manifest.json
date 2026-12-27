@@ -1,12 +1,13 @@
 {
   "manifest_version": 3,
   "name": "SAGS AUTO ZALO · Xe giao ca",
-  "version": "1.3.2",
+  "version": "1.3.4",
   "description": "AUTO ZALO PNG chạy nền, xác nhận và khóa gửi trên Supabase.",
   "permissions": [
     "storage",
     "alarms",
-    "offscreen"
+    "offscreen",
+    "scripting"
   ],
   "host_permissions": [
     "https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/*",
