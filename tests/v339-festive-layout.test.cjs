@@ -61,9 +61,9 @@ assert.ok(css.includes('.v300-main[data-v380-view="overview"]:has(.v300-stats) .
 assert.ok(js.includes("document.querySelectorAll('.sags-festive-banner,.sags-festive-login-greet')"));
 assert.ok(!js.includes("header.insertAdjacentElement('afterend'"));
 assert.ok(!js.includes("greet.appendChild("));
-assert.ok(exportJs.includes("SagsFestiveThemeV337"));
+assert.ok(!exportJs.includes("SagsFestiveThemeV337")&&exportJs.includes("drawTet"));
 assert.ok(!exportJs.includes("SagsFestiveThemeV334"));
-assert.ok(work.includes("SagsFestiveThemeV337?.refresh?.()"));
+assert.ok(!work.includes("SagsFestiveThemeV337?.refresh?.()")&&!work.includes("SagsShuttleFestiveV349?.enter"));
 for(const file of [
  'assets/holiday/apron.webp','assets/holiday/apron-detail.webp',
  'assets/holiday/mobile.webp','assets/holiday/banner.webp',

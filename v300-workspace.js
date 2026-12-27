@@ -1283,7 +1283,8 @@
    if(BTGD_ROUTES.includes(k)&&(!state||stateDay!==date()))void refresh();
    if(previous!==k)root.scrollTo?.({top:0,behavior:'instant'});
  }
- root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,shuttleDay:()=>view==='shuttle'?$('shuttleServiceDate')?.value:'',_test:{zone,clock,canOpen,tomorrowVN}};
+ root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,_test:{zone,clock,canOpen,tomorrowVN}};
+ root.SagsWorkspaceV300.shuttleDay=()=>view==='shuttle'?$('shuttleServiceDate')?.value:'';
  root.SagsWorkspaceV300.isSafeForUpdate=()=>mounted&&view==='home-dashboard'&&!saving;
  root.SagsWorkspaceV300.mountRnsOnly=mountRnsOnly;
  root.SagsWorkspaceV300.quickContext=quickContext;

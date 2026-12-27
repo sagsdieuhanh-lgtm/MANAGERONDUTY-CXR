@@ -16,7 +16,7 @@
  const readMinute=(s,next)=>model().parseClock(s,next);
  const timeVN=t=>t?new Date(t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'Chưa xác nhận';
  let rows=[],lines=[],activeDate='',loadedDate='',sequence=0,ready=false,viewRole=null;
- const effectiveRows=()=>{const p=overlayValues();return model().qaItDefaults(activeDate,p.rows,p.lines);};
+ const effectiveRows=()=>{const p=overlayValues();return model().qaItDefaults(loadedDate===activeDate?activeDate:'',p.rows,p.lines);};
  // One durable entry per account/date/field. Never send a stale whole-table snapshot.
  const currentDate=()=>root.SagsWorkspaceV300?.shuttleDay?.()||$('day')?.value;
  const account=()=>typeof me!=='undefined'&&me?.id;
@@ -34,7 +34,11 @@
    draftMap.set(p.id,p);
    try{localStorage.setItem(p.id,JSON.stringify(p));return true}catch{return false}
  }
- function removePending(p){if(draftMap.get(p.id)!==p)return;draftMap.delete(p.id);try{localStorage.removeItem(p.id)}catch{}}
+ function removePending(p){
+   if(draftMap.get(p.id)!==p)return;
+   draftMap.delete(p.id);
+   try{const saved=JSON.parse(localStorage.getItem(p.id));if(saved&&saved.editId!==p.editId){draftMap.set(p.id,saved);return;}localStorage.removeItem(p.id)}catch{}
+ }
  function statusPending(text,error=false){
    for(const el of document.querySelectorAll('.v24-mount .v24-status')){el.textContent=text;el.style.color=error?'#A64036':'#17735D';}
  }
@@ -63,7 +67,7 @@
    const record={service_date:date,direction,departure_min,line_no,...(which?{unit:which}:{})};
    const base=kind==='reason'?old?.reason??null:old?.quantity??null;
    if(el.validity?.badInput){statusPending('Số người chưa hợp lệ.',true);return;}
-   const p={id,owner,role:who,date,kind,key,unit:which,record,value,base:prev&&!prev.conflict?prev.base:base,baseStamp:prev&&!prev.conflict?prev.baseStamp:old?.confirmed_at??null,known:loadedDate===date||prev?.known};
+   const p={id,editId:typeof crypto!=='undefined'&&crypto.randomUUID?crypto.randomUUID():Date.now()+'-'+Math.random(),owner,role:who,date,kind,key,unit:which,record,value,base:prev&&!prev.conflict?prev.base:base,baseStamp:prev&&!prev.conflict?prev.baseStamp:old?.confirmed_at??null,known:loadedDate===date||prev?.known};
    if(!prev&&kind==='quantity'&&String(effectiveRows().find(x=>x.unit===which&&partKey(x)===key)?.quantity??'')===value)return;
    const persisted=savePending(p);lastError='';
    statusPending(persisted?'Đã lưu trên máy · Chờ đồng bộ…':'Chưa lưu được trên máy · Giữ trang mở để đồng bộ',!persisted);
@@ -120,7 +124,7 @@
          if(newer&&newer!==p){
            newer.base=p.kind==='reason'?p.value:p.value===''?null:Number(p.value);newer.baseStamp=null;newer.known=true;savePending(newer);
          }else removePending(p);
-       }catch(e){failed=true;lastError=e.message||String(e);if(p.conflict&&draftMap.get(p.id)===p)savePending(p);}
+       }catch(e){failed=true;lastError=e.message||String(e);if(p.conflict&&draftMap.get(p.id)===p){try{const saved=JSON.parse(localStorage.getItem(p.id));if(!saved||saved.editId===p.editId)savePending(p);else draftMap.set(p.id,saved)}catch{savePending(p)}}}
      }
      if(account()===owner&&(changed||pending.some(p=>p.conflict)))await refresh();
      // Auto Zalo confirmation is only advanced when this department has entered
