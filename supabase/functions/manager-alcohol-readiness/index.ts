@@ -1,7 +1,8 @@
-// Cron-only, read-only diagnostics. NO PDF creation, signing, or Drive writes.
+// Cron-only diagnostics + temporary watermarked draft. NO official PDF, signing or Drive writes.
 import { readRosterWorkbook } from "./roster-workbook.mjs";
 import { parseRosterSheets } from "./roster-source.mjs";
 import { candidateFor, monthFolder } from "./plan.mjs";
+import { renderDraft } from "./draft.mjs";
 const ROOT="1rhs7pALpsE94DrFuGQgS9pn1fK1oEA_B";
 const ROSTER="1UbYPIdbINJs3r_GBh_fAczqSc60r2D8m";
 const API="https://www.googleapis.com/drive/v3/files";
@@ -55,6 +56,19 @@ Deno.serve(async(req)=>{
    }
   }
  }catch{if(driveState==="NOT_CHECKED")driveState="CHECK_FAILED"}
+ if(rosterState==="CANDIDATE"&&code){
+  let draftState="DRAFT_UNAVAILABLE",draftPdf=null;
+  try{
+   const source=await fetch("https://sagsdieuhanh-lgtm.github.io/MANAGERONDUTY-CXR/forms/alcohol-draft/"+p.shift+".pdf",{cache:"no-store",signal:AbortSignal.timeout(15000)});
+   if(!source.ok)throw Error("TEMPLATE_UNAVAILABLE");
+   const template=new Uint8Array(await source.arrayBuffer());if(template.length>1048576)throw Error("TEMPLATE_SIZE");
+   const lib=await import("npm:pdf-lib@1.17.1");
+   const bytes=await renderDraft(template,{date:p.date,shift:p.shift,code},lib);if(bytes.length>1048576)throw Error("DRAFT_SIZE");
+   let raw="";for(let i=0;i<bytes.length;i+=16384)raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+   draftPdf=btoa(raw);draftState="DRAFT_READY";
+  }catch{}
+  try{if(await rpc("manager_alcohol_v223_save_draft",{...args,p_code:code,p_state:draftState,p_pdf:draftPdf})!==true)throw Error("DRAFT_REJECTED")}catch{}
+ }
  try{if(await rpc("manager_alcohol_v223_finish",{...args,p_roster:rosterState,p_code:code,p_drive:driveState})!==true)throw Error("FINISH_REJECTED")}catch{return new Response("Check failed",{status:502})}
  return Response.json({ok:true,mode:"READINESS_ONLY",official_enabled:false});
 });

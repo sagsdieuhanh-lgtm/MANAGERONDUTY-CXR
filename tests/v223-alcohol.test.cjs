@@ -2,6 +2,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs');
 (async()=>{
  const {CODES,candidateFor,monthFolder}=await import('../supabase/functions/manager-alcohol-readiness/plan.mjs');
+ const {renderDraft}=await import('../supabase/functions/manager-alcohol-readiness/draft.mjs');
  const {archiveApproved,sha256,archiveName}=await import('../server/manager-alcohol-archive-v223.mjs');
  const dates=['2027-01-01'],date=dates[0],make=values=>({groups:[{dates,rows:CODES.map((c,i)=>[c,[values[i]]])}],warnings:[]});
  assert.equal(candidateFor(make(['NT','S','C','S','NT','F','']),date,'S').code,CODES[1]);
@@ -35,5 +36,7 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  assert.match(sql,/token_hash=null/);assert.match(sql,/where not is_test/);assert.match(sql,/grant execute on function public.manager_alcohol_v223_claim.*to service_role/);
  const edge=fs.readFileSync('supabase/functions/manager-alcohol-readiness/index.ts','utf8');assert.match(edge,/drive.readonly/);assert.doesNotMatch(edge,/\/upload\/drive|drive\.files\.create/);
  for(const shift of ['S','T']){const pdf=fs.readFileSync('forms/alcohol-draft/'+shift+'.pdf');assert.equal(pdf.subarray(0,5).toString(),'%PDF-');assert.ok(pdf.length>20000)}
+ const template=fs.readFileSync('forms/alcohol-draft/S.pdf');let renders=0;const mockLib={PDFDocument:{load:async()=>({getPageCount:()=>2,embedFont:async()=>({}),getPages:()=>Array.from({length:2},()=>({getWidth:()=>595,getHeight:()=>842,drawText:(v)=>{assert.match(v,/PLAN 2027-01-01.*DRAFT ONLY/);renders++}})),setTitle:()=>{},setSubject:()=>{},save:async()=>template})},StandardFonts:{HelveticaBold:'HelveticaBold'},rgb:()=>({})};await renderDraft(template,{date,shift:'S',code:CODES[0]},mockLib);assert.equal(renders,2);await assert.rejects(()=>renderDraft(template,{date,shift:'T',code:CODES[0]},mockLib),/TEMPLATE_MISMATCH/);
+ const draftSql=fs.readFileSync('server/manager-alcohol-drafts-v223.sql','utf8');assert.match(draftSql,/primary key\(service_date,shift,is_test\)/);assert.match(draftSql,/not d.is_test/);assert.match(draftSql,/interval '7 days'/);
  console.log('PASS V2.23 live roster selection, ambiguity, year/month safety, PDF approval/sha256, lost-upload idempotency, duplicates, locked scheduler and draft templates');
 })().catch(e=>{console.error(e);process.exitCode=1});

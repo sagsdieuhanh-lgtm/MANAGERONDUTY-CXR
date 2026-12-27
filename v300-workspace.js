@@ -917,11 +917,11 @@
    if(role()!=='ADMIN')return;
    const uid=user()?.id,el=document.createElement('section');
    el.id='alcoholV221Status';el.className='panel';
-   el.innerHTML='<h3>AUTO PDF NỒNG ĐỘ CỒN</h3><p><strong>Đang chạy kiểm tra nguồn; khóa xuất biên bản thật.</strong> · 08:30 S / 18:30 C/T (giờ Việt Nam)</p><div class="row"><a href="./forms/alcohol-draft/S.pdf" download="MAU_NHAP_NONG_DO_CON_SANG.pdf">MẪU NHÁP SÁNG (PDF)</a><a href="./forms/alcohol-draft/T.pdf" download="MAU_NHAP_NONG_DO_CON_TOI.pdf">MẪU NHÁP TỐI (PDF)</a><button type="button" id="alcoholV221Refresh">LÀM MỚI TRẠNG THÁI</button></div><p>Mẫu nháp không có kết quả đo, dấu Đạt hoặc chữ ký. Không phải biên bản đã kiểm tra.</p><div id="alcoholV221Rows" role="status">Đang đọc trạng thái máy chủ…</div>';
+   el.innerHTML='<h3>AUTO PDF NỒNG ĐỘ CỒN</h3><p><strong>Đang chạy kiểm tra nguồn; khóa xuất biên bản thật.</strong> · 08:30 S / 18:30 C/T (giờ Việt Nam)</p><div class="row"><a href="./forms/alcohol-draft/S.pdf" download="MAU_NHAP_NONG_DO_CON_SANG.pdf">MẪU NHÁP SÁNG (PDF)</a><a href="./forms/alcohol-draft/T.pdf" download="MAU_NHAP_NONG_DO_CON_TOI.pdf">MẪU NHÁP TỐI (PDF)</a><button type="button" id="alcoholV221Refresh">LÀM MỚI TRẠNG THÁI</button></div><p>Máy chủ chuẩn bị nháp theo ngày/ca và mã dự kiến; nháp chỉ lưu tạm 7 ngày. Không có kết quả đo, dấu Đạt hoặc chữ ký. Không phải biên bản đã kiểm tra.</p><div id="alcoholV221Rows" role="status">Đang đọc trạng thái máy chủ…</div>';
    node.prepend(el);
    const out=el.querySelector('#alcoholV221Rows');
    const labels={VERIFIED_MEASUREMENTS:'Nguồn kết quả đo thực tế',SIGNATURE_AUTHORIZATION:'Quyền chữ ký theo từng ca',ROSTER_ID_MAPPING:'Xác nhận mã và họ tên 7 cán bộ',DRIVE_WRITE_PERMISSION:'Quyền ghi và xác minh Drive',CLEAN_PDF_TEMPLATE:'Mẫu PDF sạch',OFFICIAL_TEMPLATE_APPROVAL:'Duyệt mẫu chính thức'};
-   const states={CANDIDATE:'Có mã người trực dự kiến',ROSTER_INCOMPLETE:'Lịch thiếu mã ca trước người đủ điều kiện',ROSTER_WARNING:'Cảnh báo cột ngày',ROSTER_MAPPING_REQUIRED:'Danh sách cán bộ không khớp',NO_ELIGIBLE:'Không có người trực đủ điều kiện',DATE_UNAVAILABLE:'Ngày không có trong lịch',ROSTER_ACCESS:'Không đọc được Drive lịch',ROSTER_UNAVAILABLE:'Chưa đọc được lịch',ROSTER_INVALID:'Lịch không hợp lệ',DRIVE_ACCESS:'Máy chủ chưa có quyền truy cập nơi lưu',YEAR_NOT_CONFIGURED:'Chưa cấu hình thư mục năm',MONTH_FOUND_WRITER_UNVERIFIED:'Đã thấy thư mục tháng, chưa có quyền ghi',MONTH_UNAVAILABLE:'Không xác minh được thư mục tháng',CHECK_FAILED:'Kiểm tra Drive thất bại',NOT_CHECKED:'Chưa kiểm tra Drive',PENDING:'Đang chờ',RUNNING:'Đang kiểm tra',BLOCKED:'Khóa xuất chính thức',DISPATCH_FAILED:'Lỗi gọi máy chủ',TIMEOUT:'Chưa có kết quả máy chủ'};
+   const states={CANDIDATE:'Có mã người trực dự kiến',ROSTER_INCOMPLETE:'Lịch thiếu mã ca trước người đủ điều kiện',ROSTER_WARNING:'Cảnh báo cột ngày',ROSTER_MAPPING_REQUIRED:'Danh sách cán bộ không khớp',NO_ELIGIBLE:'Không có người trực đủ điều kiện',DATE_UNAVAILABLE:'Ngày không có trong lịch',ROSTER_ACCESS:'Không đọc được Drive lịch',ROSTER_UNAVAILABLE:'Chưa đọc được lịch',ROSTER_INVALID:'Lịch không hợp lệ',DRIVE_ACCESS:'Máy chủ chưa có quyền truy cập nơi lưu',YEAR_NOT_CONFIGURED:'Chưa cấu hình thư mục năm',MONTH_FOUND_WRITER_UNVERIFIED:'Đã thấy thư mục tháng, chưa có quyền ghi',MONTH_UNAVAILABLE:'Không xác minh được thư mục tháng',CHECK_FAILED:'Kiểm tra Drive thất bại',NOT_CHECKED:'Chưa kiểm tra Drive',PENDING:'Đang chờ',RUNNING:'Đang kiểm tra',BLOCKED:'Khóa xuất chính thức',DISPATCH_FAILED:'Lỗi gọi máy chủ',TIMEOUT:'Chưa có kết quả máy chủ',DRAFT_READY:'Có PDF nháp',DRAFT_UNAVAILABLE:'Chưa tạo được PDF nháp'};
    const refresh=async()=>{
      if(role()!=='ADMIN'||user()?.id!==uid||!el.isConnected)return;
      out.textContent='Đang đọc trạng thái máy chủ…';
@@ -932,10 +932,22 @@
        if(data?.mode!=='READINESS_ONLY'||data?.official_enabled!==false)throw Error('Chưa xác minh chế độ máy chủ');
        const blockers=Array.isArray(data.blockers)?data.blockers:[],checks=Array.isArray(data.checks)?data.checks:[];
        out.innerHTML='<p><strong>Chưa upload báo cáo chính thức.</strong> Thiếu: '+blockers.map(b=>H(labels[b]||b)).join(' · ')+'</p>'+
-        (checks.length?'<div style="overflow:auto"><table><thead><tr><th>Ngày / ca</th><th>Lượt</th><th>Lịch Drive</th><th>Drive lưu trữ</th><th>Trạng thái</th></tr></thead><tbody>'+checks.map(c=>'<tr><td>'+H(c.service_date)+' · '+H(c.shift)+'</td><td>'+H(Number(c.slot)+1)+'/4</td><td>'+H(states[c.roster_state]||c.roster_state||'—')+(c.candidate_code?' · '+H(c.candidate_code):'')+'</td><td>'+H(states[c.drive_state]||c.drive_state||'—')+'</td><td>'+H(states[c.status]||c.status)+'</td></tr>').join('')+'</tbody></table></div>':'<p>Chưa đến lượt chạy V2.23. Các lượt TEST không tính báo cáo thật.</p>');
+        (checks.length?'<div style="overflow:auto"><table><thead><tr><th>Ngày / ca</th><th>Lượt</th><th>Lịch Drive</th><th>Drive lưu trữ</th><th>Trạng thái</th><th>PDF NHÁP</th></tr></thead><tbody>'+checks.map(c=>'<tr><td>'+H(c.service_date)+' · '+H(c.shift)+'</td><td>'+H(Number(c.slot)+1)+'/4</td><td>'+H(states[c.roster_state]||c.roster_state||'—')+(c.candidate_code?' · '+H(c.candidate_code):'')+'</td><td>'+H(states[c.drive_state]||c.drive_state||'—')+'</td><td>'+H(states[c.status]||c.status)+'</td><td>'+((c.draft_state==='DRAFT_READY'&&c.status==='BLOCKED'&&!checks.some(n=>n.service_date===c.service_date&&n.shift===c.shift&&Number(n.slot)>Number(c.slot)))?'<button type="button" class="alcoholDraftDownload" data-date="'+H(c.service_date)+'" data-shift="'+H(c.shift)+'">TẢI NHÁP</button>':H(states[c.draft_state]||'—'))+'</td></tr>').join('')+'</tbody></table></div>':'<p>Chưa đến lượt chạy V2.23. Các lượt TEST không tính báo cáo thật.</p>');
      }catch{if(el.isConnected&&role()==='ADMIN'&&user()?.id===uid)out.textContent='Không đọc được trạng thái máy chủ. Không xác nhận đã chạy hoặc đã gửi.';}
    };
    el.querySelector('#alcoholV221Refresh').onclick=refresh;
+   out.addEventListener('click',async e=>{
+     const b=e.target.closest('button.alcoholDraftDownload');if(!b||b.disabled||role()!=='ADMIN'||user()?.id!==uid)return;
+     const date=b.dataset.date,shift=b.dataset.shift;if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!['S','T'].includes(shift))return;
+     b.disabled=true;try{
+       const {data,error}=await db().rpc('manager_alcohol_v223_download_draft',{p_date:date,p_shift:shift});
+       if(error||data?.mode!=='DRAFT_ONLY'||typeof data.base64!=='string'||data.base64.length>1398104||role()!=='ADMIN'||user()?.id!==uid||!el.isConnected)throw Error('Nháp không còn sẵn sàng');
+       const bytes=Uint8Array.from(atob(data.base64),c=>c.charCodeAt(0));
+       const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');
+       if(hash!==data.sha256||role()!=='ADMIN'||user()?.id!==uid||!el.isConnected)throw Error('Không xác minh được tệp nháp');
+       const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),a=document.createElement('a');a.href=url;a.download='NHAP_'+date+'_'+(shift==='S'?'SANG':'TOI')+'.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
+     }catch{if(el.isConnected&&user()?.id===uid&&role()==='ADMIN')b.textContent='CHƯA TẢI ĐƯỢC';}finally{b.disabled=false}
+   });
    await refresh();
  }
  function attachLegacy(k){
