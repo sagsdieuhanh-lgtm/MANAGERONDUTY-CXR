@@ -141,7 +141,16 @@ function effective(g,r,closed){
  return (...args)=>({...stats({...g,dates,closed},[r[0],dates.map(d=>map[d])],...args),actualMap:map,map:Object.fromEntries(g.dates.map((d,i)=>[d,r[1][i]]))});
 }
 
-if(typeof module!=='undefined'){module.exports={compareMonth,effective,parse,stats,normalize,leaveStats,parseLeave};return}
+function driveErrorText(code,status,email,admin){
+ const detail=status===424?' (HTTP 424)':'';
+ if(code==='DRIVE_ACCESS')return 'Google Drive từ chối quyền đọc lịch'+detail+'. ADMIN cấp quyền Viewer cho tài khoản dịch vụ'+(admin&&typeof email==='string'&&/^[a-z0-9._+-]+@[a-z0-9.-]+\.gserviceaccount\.com$/i.test(email)?' '+email:'')+'.';
+ if(code==='DRIVE_TEMPORARY')return 'Google Drive tạm thời bận; đã thử lại. Mở lại lịch để kiểm tra.';
+ if(code==='DRIVE_PROCESSING')return 'Máy chủ chưa xử lý được nguồn lịch Drive. ADMIN kiểm tra cấu hình hoặc mẫu Excel.';
+ if(status===403||status===401)return 'Phiên đăng nhập hoặc quyền MANAGER không hợp lệ. Kiểm tra lại tài khoản.';
+ if(status===424)return 'Máy chủ không đọc được file Google Drive (HTTP 424). ADMIN kiểm tra quyền Viewer.';
+ return 'Chưa đọc được lịch Google Drive.';
+}
+if(typeof module!=='undefined'){module.exports={compareMonth,effective,parse,stats,normalize,leaveStats,parseLeave,driveErrorText};return}
 
 const rpc=async(db,op,payload={})=>{
  const {data,error}=await db.rpc('cxr_roster_api',{op,payload});
@@ -202,7 +211,7 @@ function daysFor(data,y){
 }
 function mount(host,db){
  const el=host.attachShadow({mode:'open'});let now=today();
- let date=now,q='',sort=0,monthly=false,data,liveGroups,driveChecked,groups,year,days,editing=false,busy=false,view='schedule',reading=false,requestEpoch=0;
+ let date=now,q='',sort=0,monthly=false,data,liveGroups,driveChecked,driveState='published',groups,year,days,editing=false,busy=false,view='schedule',reading=false,requestEpoch=0;
  el.innerHTML=`<style>${style}
 [hidden]{display:none!important}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin-top:12px}
 .person{text-align:left;padding:14px;border-radius:14px}.person small{float:right;color:inherit}.person>span{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;margin-top:14px}.person b{display:block;font-size:19px;margin-top:4px}
@@ -288,13 +297,19 @@ function mount(host,db){
   });
  }
 
+ function updateStamp(){
+  const stamp=$('stamp');if(!stamp||!data)return;
+  const format=v=>v&&Number.isFinite(Date.parse(v))?new Date(v).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'chưa rõ thời điểm';
+  if(view==='schedule'&&liveGroups&&driveChecked)stamp.textContent=(driveState==='fresh'?'Drive · đã đọc lúc ':driveState==='loading'?'Drive · đang kiểm tra; lần thành công ':'Drive · lịch lưu tạm; lần thành công ')+format(driveChecked);
+  else stamp.textContent=(view==='schedule'&&driveState==='loading'?'Đang kiểm tra Drive · ':'')+(data.synced?'Lịch công bố · '+format(data.synced):'Chưa có lịch công bố');
+ }
  function draw(){
   if(!data)return;
   const current=today();if(date===now)date=current;now=current;
   year=date.slice(0,4);days=daysFor(data,year);
   $('date').value=date;
   $('period').textContent=(monthly?'Tháng '+date.slice(5,7)+'/':'Năm ')+year+' ⇄';
-  $('stamp').textContent=view==='schedule'&&driveChecked?'Drive · kiểm tra '+new Date(driveChecked).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):data.synced?'Cập nhật '+new Date(data.synced).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh'}):'Chưa có lịch';
+  updateStamp();
   groups=(view==='schedule'&&liveGroups?liveGroups:data.groups).map((g,i)=>g?.rows?{cb:i===0,items:g.rows.map(r=>effective({...g,days},r,data.closed)(year,monthly||view==='leave'?date.slice(0,7):'',data.grants[year]?.[r[0]],now,data.leaveSources))}:null).filter(Boolean);
   const simple=view==='leave';
   $('month').hidden=!simple;
@@ -374,27 +389,36 @@ function mount(host,db){
   });
  }
  function move(d){if(!busy&&!editing&&d){date=d;draw()}}
- $('schedule').onclick=()=>{if(!editing){view='schedule';draw()}};$('leave').onclick=()=>{if(!editing){view='leave';draw()}};$('refresh').onclick=()=>{if(!editing)refreshOnEntry()};$('prev').onclick=()=>move(add(date,-7));$('next').onclick=()=>move(add(date,7));$('today').onclick=()=>move(today());
+ $('schedule').onclick=()=>{if(!editing){view='schedule';draw();void refreshOnEntry()}};$('leave').onclick=()=>{if(!editing){view='leave';draw()}};$('refresh').onclick=()=>{if(!editing)refreshOnEntry()};$('prev').onclick=()=>move(add(date,-7));$('next').onclick=()=>move(add(date,7));$('today').onclick=()=>move(today());
  $('date').onchange=e=>move(e.target.value);$('period').onclick=()=>{if(!busy&&!editing){monthly=!monthly;draw()}};
  $('search').oninput=e=>{if(!busy&&!editing){q=e.target.value.trim().toUpperCase();draw()}};
  async function fetchDrive(){
   const res=await db.functions.invoke('cxr-roster-drive',{body:{source:'schedule'}});
   const fresh=res.data;
-  if(res.error||!Array.isArray(fresh?.groups)||fresh.groups.length!==2||!fresh.groups.every(g=>Array.isArray(g.dates)&&g.dates.length&&Array.isArray(g.rows)&&g.rows.length))throw Error('Chưa đọc được lịch Google Drive.');
+  if(res.error){
+   const status=res.error.context?.status;let details={};
+   try{details=await res.error.context?.json()||{}}catch{}
+   throw Error(driveErrorText(details.code,status,details.service_account,data?.leaveAdmin===true));
+  }
+  if(!Array.isArray(fresh?.groups)||fresh.groups.length!==2||!fresh.groups.every(g=>Array.isArray(g.dates)&&g.dates.length&&Array.isArray(g.rows)&&g.rows.length)||!Number.isFinite(Date.parse(fresh.checked_at)))throw Error('Dữ liệu lịch Google Drive không hợp lệ.');
   return fresh;
  }
  async function refreshOnEntry(){
   if(busy||editing||reading)return;
-  reading=true;
+  reading=true;driveState='loading';updateStamp();let epoch=requestEpoch;
   try{
-   await run(()=>rpc(db,'read'));
+   await run(()=>rpc(db,'read'));epoch=requestEpoch;
    if(!host.isConnected||!data)return;
    $('msg').textContent='Đang kiểm tra lịch mới từ Google Drive…';
-   const epoch=requestEpoch,fresh=await fetchDrive();
+   const fresh=await fetchDrive();
    if(!host.isConnected||epoch!==requestEpoch||editing||busy)return;
-   liveGroups=fresh.groups;driveChecked=fresh.checked_at;draw();$('msg').textContent=fresh.warnings?.length?'Bỏ trống '+fresh.warnings.length+' cột có ngày ghi sai ở nguồn.':'';
-  }catch(e){if(host.isConnected)$('msg').textContent=e.message+' Đang hiển thị lịch gần nhất đã tải.';}
-  finally{reading=false;}
+   liveGroups=fresh.groups;driveChecked=fresh.checked_at;driveState='fresh';draw();$('msg').textContent=fresh.warnings?.length?'Bỏ trống '+fresh.warnings.length+' cột có ngày ghi sai ở nguồn.':'Đã đọc lịch mới nhất từ Google Drive.';
+  }catch(e){if(host.isConnected&&epoch===requestEpoch&&!editing&&!busy){
+   driveState='stale';
+   if(liveGroups&&data?.synced&&Date.parse(data.synced)>Date.parse(driveChecked)){liveGroups=null;driveChecked=null;}
+   draw();$('msg').textContent=e.message+(liveGroups?' Đang hiển thị lịch Drive lưu tạm.':' Đang hiển thị lịch công bố gần nhất.');
+  }}
+  finally{reading=false;if(driveState==='loading'){driveState='stale';updateStamp();}}
  }
  host.rosterRefresh=refreshOnEntry;controls();refreshOnEntry();
 }
