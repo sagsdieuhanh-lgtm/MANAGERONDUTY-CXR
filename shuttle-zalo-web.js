@@ -14,14 +14,14 @@
  let owner='',busy=false,lastStatus='',timer=null;
  const ctx=()=>typeof me!=='undefined'&&me?.id&&typeof sb!=='undefined'&&sb&&typeof unit!=='undefined'&&unit==='ADMIN'?{id:me.id}:null;
  const status=s=>{lastStatus=s;const n=$('shuttleZaloStatus');if(n)n.textContent=s};
- function bridge(op,payload,timeout=5000){return new Promise((resolve,reject)=>{const id=crypto.randomUUID(),origin=location.origin;let timer;function end(){clearTimeout(timer);root.removeEventListener('message',receive)}function receive(e){if(e.source===root&&e.origin===origin&&e.data?.channel==='SAGS-ZALO-WEB-RESPONSE'&&e.data.id===id){end();const r=e.data.response;r?.ok?resolve(r):reject(Error(r?.error||'Tiện ích chưa sẵn sàng'))}}root.addEventListener('message',receive);timer=setTimeout(()=>{end();reject(Error('Không nhận được phản hồi tiện ích Zalo Web V1.3.4'))},timeout);root.postMessage({channel:'SAGS-ZALO-WEB-REQUEST',id,op,payload},origin)})}
+ function bridge(op,payload,timeout=5000){return new Promise((resolve,reject)=>{const id=crypto.randomUUID(),origin=location.origin;let timer;function end(){clearTimeout(timer);root.removeEventListener('message',receive)}function receive(e){if(e.source===root&&e.origin===origin&&e.data?.channel==='SAGS-ZALO-WEB-RESPONSE'&&e.data.id===id){end();const r=e.data.response;r?.ok?resolve(r):reject(Error(r?.error||'Tiện ích chưa sẵn sàng'))}}root.addEventListener('message',receive);timer=setTimeout(()=>{end();reject(Error('Không nhận được phản hồi tiện ích Zalo Web V1.3.5'))},timeout);root.postMessage({channel:'SAGS-ZALO-WEB-REQUEST',id,op,payload},origin)})}
  async function admin(action,more={}){const r=await sb.rpc('ops_zalo_admin_v585',{p_action:action,...more});if(r.error)throw Error(r.error.message);return r.data}
  const hex=bytes=>Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
  async function save(){const c=ctx();if(!c||busy)return;busy=true;try{
  const next=config({group:$('shuttleZaloGroup').value,delay:$('shuttleZaloDelay').value,enabled:$('shuttleZaloEnable').checked});if(!next)throw Error('Tên nhóm và thời gian 1–120 phút phải hợp lệ.');
  if(!next.enabled){const disabledHash=hex(crypto.getRandomValues(new Uint8Array(32)));await admin('save',{p_group:next.group,p_delay:next.delay,p_enabled:false,p_hash:disabledHash});status('Đã lưu cấu hình và tắt gửi tự động trên Supabase.');return}
  if(!confirm('Bật AUTO ZALO gửi PNG thật vào nhóm '+next.group+'? Chỉ bật sau khi kiểm tra nhóm trên máy gửi.'))return;
- const pre=await bridge('preflight',{group:next.group},15000);if(pre.version!=='1.3.4')throw Error('Cài AUTO ZALO V1.3.4 trước khi cấp thiết bị.');if(!pre.ready)throw Error(pre.note||'Chưa xác minh nhóm.');
+ const pre=await bridge('preflight',{group:next.group},15000);if(pre.version!=='1.3.5')throw Error('Cài AUTO ZALO V1.3.5 trước khi cấp thiết bị.');if(!pre.ready)throw Error(pre.note||'Chưa xác minh nhóm.');
  const token=hex(crypto.getRandomValues(new Uint8Array(32))),hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
  if(ctx()?.id!==c.id)throw Error('Tài khoản đã đổi.');
  // Provision with a credential not yet valid. Only then enable server; failed pairing cannot start a send.

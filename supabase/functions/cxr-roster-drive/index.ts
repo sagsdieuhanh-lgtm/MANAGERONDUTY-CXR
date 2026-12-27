@@ -1,4 +1,4 @@
-import * as XLSX from "npm:@e965/xlsx@0.20.3";
+import { readRosterWorkbook } from "./roster-workbook.mjs";
 import { parseRosterSheets } from "./roster-source.mjs";
 function encodeJwt(data:unknown) {
   return btoa(JSON.stringify(data)).replaceAll("+","-").replaceAll("/","_").replaceAll("=","");
@@ -8,12 +8,15 @@ function pemToBytes(pem:string) {
   const decoded=atob(b64);
   return Uint8Array.from(decoded,c=>c.charCodeAt(0));
 }
-async function googleAccessToken() {
+function readServiceAccount() {
   const str=Deno.env.get("GOOGLE_SERVICE_ACCOUNT_JSON");
   if(!str) throw new Error("Chưa cấu hình GOOGLE_SERVICE_ACCOUNT_JSON trong Supabase Edge Function Secrets");
   let sa:any;
   try {sa=JSON.parse(str);}catch {throw new Error("GOOGLE_SERVICE_ACCOUNT_JSON không phải JSON hợp lệ");}
   if(!sa?.private_key || !sa?.client_email || !sa?.token_uri) throw new Error("Thiếu private_key, client_email hoặc token_uri trong Google Service Account JSON");
+  return sa;
+}
+async function googleAccessToken(sa:any) {
   const now=Math.floor(Date.now()/1000);
   const claim={iss:sa.client_email,scope:"https://www.googleapis.com/auth/drive.readonly",aud:sa.token_uri,iat:now,exp:now+3500};
   const input=encodeJwt({alg:"RS256",typ:"JWT"})+"."+encodeJwt(claim);
@@ -34,25 +37,49 @@ async function requestJson(url:string, options:RequestInit,_label:string){
  if(!res.ok)throw Error('OAuth')
  return res.json()
 }
+class DriveFailure extends Error { constructor(public code:string,public upstream:number){super(code)} }
+const retryable=(status:number)=>[429,500,502,503,504].includes(status);
+async function downloadDriveFile(id:string,token:string){
+ const url="https://www.googleapis.com/drive/v3/files/"+id+"?alt=media&supportsAllDrives=true";
+ for(let attempt=0;attempt<2;attempt++){
+  const res=await fetch(url,{headers:{Authorization:"Bearer "+token},signal:AbortSignal.timeout(15000)});
+  if(res.ok)return res;
+  let reason="";try{const json=await res.json();reason=json?.error?.errors?.[0]?.reason||"";}catch{}
+  const transient=retryable(res.status)||["rateLimitExceeded","userRateLimitExceeded"].includes(reason);
+  if(transient&&attempt===0){await new Promise(resolve=>setTimeout(resolve,500));continue;}
+  const code=transient?"DRIVE_TEMPORARY":[401,403,404].includes(res.status)?"DRIVE_ACCESS":"DRIVE_DOWNLOAD";
+  throw new DriveFailure(code,res.status);
+ }
+ throw new DriveFailure("DRIVE_TEMPORARY",503);
+}
+async function readScheduleWorkbook(bytes:ArrayBuffer){return parseRosterSheets(await readRosterWorkbook(bytes));}
 Deno.serve(async req=>{
  const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization, apikey, content-type, x-client-info","Cache-Control":"no-store"}
  if(req.method==="OPTIONS")return new Response("ok",{headers})
+ let roster=false,admin=false,identity="";
  try{
-  const body=await req.json().catch(()=>({}));const leave=body?.source==="leave";const roster=body?.source==="schedule";
+  const body=await req.json().catch(()=>({}));const leave=body?.source==="leave";roster=body?.source==="schedule";
   const check=await fetch(Deno.env.get("SUPABASE_URL")+"/rest/v1/rpc/cxr_roster_api",{method:"POST",headers:{apikey:Deno.env.get("SUPABASE_ANON_KEY")!,Authorization:req.headers.get("Authorization")||"", "Content-Type":"application/json"},body:JSON.stringify({op:leave?"leave-drive-id":roster?"read":"check"})})
   if(req.method!=="POST"||!check.ok)return new Response("Forbidden",{headers,status:403})
   const allowed=await check.json();if(leave?!/^[A-Za-z0-9_-]{20,100}$/.test(typeof allowed==="string"?allowed:""):roster?!Array.isArray(allowed?.groups):allowed!==true)return new Response("Forbidden",{headers,status:403})
-  const res=await fetch("https://www.googleapis.com/drive/v3/files/"+(leave?allowed:"1UbYPIdbINJs3r_GBh_fAczqSc60r2D8m")+"?alt=media&supportsAllDrives=true",{headers:{Authorization:"Bearer "+await googleAccessToken()}})
-  if(!res.ok)return new Response("Drive unavailable",{headers,status:424})
+  admin=roster&&allowed?.leaveAdmin===true;
+  const sa=readServiceAccount();
+  if(admin&&typeof sa.client_email==="string"&&/^[a-z0-9._+-]+@[a-z0-9.-]+\.gserviceaccount\.com$/i.test(sa.client_email))identity=sa.client_email;
+  const token=await googleAccessToken(sa);
+  const res=await downloadDriveFile(leave?allowed:"1UbYPIdbINJs3r_GBh_fAczqSc60r2D8m",token);
   if(roster){
-   const wb=XLSX.read(await res.arrayBuffer(),{type:"array",cellDates:true});
-   const sheets=[["Lịch Làm 2026","2025-07-01","2026-12-31"],["Lịch Làm 2027","2027-01-01","2027-12-31"]].map(([name,start,end])=>{
-    if(!wb.Sheets[name])throw Error("Thiếu trang "+name);
-    return {rows:XLSX.utils.sheet_to_json(wb.Sheets[name],{header:1,defval:"",raw:false,dateNF:"dd/mm/yyyy"}),start,end};
-   });
-   return Response.json({...parseRosterSheets(sheets),checked_at:new Date().toISOString()},{headers});
+   return Response.json({...await readScheduleWorkbook(await res.arrayBuffer()),checked_at:new Date().toISOString()},{headers});
   }
   return new Response(res.body,{headers:{...headers,"Content-Type":"application/octet-stream"}})
- }catch{return new Response("Drive unavailable",{headers,status:502})}
+ }catch(err){
+  if(err instanceof DriveFailure){
+   console.warn("cxr-roster-drive upstream failure",err.code,err.upstream);
+   if(admin&&identity&&err.code==="DRIVE_ACCESS")console.info("cxr-roster-drive restricted ADMIN diagnosis; Viewer identity:",identity);
+   if(roster)return Response.json({code:err.code,upstream_status:err.upstream,...(admin&&identity&&err.code==="DRIVE_ACCESS"?{service_account:identity}:{})},{headers,status:424});
+   return new Response("Drive unavailable",{headers,status:424});
+  }
+  console.warn("cxr-roster-drive processing failed");
+  return roster?Response.json({code:"DRIVE_PROCESSING"},{headers,status:502}):new Response("Drive unavailable",{headers,status:502});
+ }
 })
 
