@@ -1,3 +1,11 @@
+## V2.20 · Bản sửa đang kiểm thử
+- Ảnh Viber: chỉ bỏ hàng QH, giữ phép tính tổng và dữ liệu lịch bay.
+- Kho báo cáo: mở JSON báo cáo nhanh V32 trực tiếp, đọc kết luận cũ/mới, file FULL thiếu bảng mới chỉ xem phần hiện có; không ghi đè dữ liệu sống.
+- Lịch làm việc: khi mở tab, hiển thị bản công bố rồi đọc Drive file LỊCH LÀM VIỆC PĐH.xlsx (2026/2027). Cột ngày không khớp bỏ trống và cảnh báo. Chỉ cán bộ được xác nhận công bố. Công & phép vẫn theo lịch đã công bố để không đổi số liệu đã chốt.
+- Tra cứu văn bản: khi mở tab hoặc Làm mới, kiểm tra metadata Drive bằng quyền đọc của thành viên RnS, không cấp quyền ADMIN. Nếu lỗi giữ danh mục đã lưu. Không xóa bản ghi bị thiếu khi quét.
+- Triển khai: cần deploy hai Edge Function `cxr-roster-drive` và `sagscxr-rns-sync`, kiểm tra Google Service Account đọc đúng file/thư mục. Không cấp quyền chỉnh sửa Drive. Kiểm tra với tài khoản viewer trước khi release.
+- AUTO ZALO và PDF nồng độ cồn chưa nằm trong bản sửa này; không đánh dấu gửi/kiểm tra nếu chưa xác minh thực tế.
+
 ## V2.19 · Nhập lịch ARRIVAL/DEPARTURE và chuẩn hóa ảnh Tết
 
 - **E-REPORT – Đổ ROSTER:** nhận DAILY_ROSTER hoặc báo cáo Excel ARRIVAL / DEPARTURE theo cấu trúc cột, kể cả sheet được đổi tên. Kiểm tra ngày khai thác, giữ chuyến có ## (kể cả số hiệu dạng đăng bạ) và giờ cộng ngày. File lịch một hướng không có ĐH/LD/LS: chỉ bổ sung chuyến và ô kế hoạch trống, giữ nguyên phân công, cặp chuyến, mã hồ sơ và các chuyến có sẵn; không đổi lịch gốc. Nếu chưa có phân công, hiển thị tất cả chuyến; không tự gán người. Nhập đúng ngày trên file và bấm LƯU ROSTER.
