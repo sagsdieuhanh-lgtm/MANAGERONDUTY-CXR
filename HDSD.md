@@ -1,8 +1,10 @@
 ## V2.22 · Khắc phục / chẩn đoán Google Drive lịch làm việc
 
+- Sự cố 27/12/2026: POST HTTP 424, file nguồn chỉ còn quyền owner. Đã cấp lại Viewer cho đúng tài khoản dịch vụ `sagscxr-rns-reader@sagscxr-rns.iam.gserviceaccount.com`; Google xác nhận Reader, file vẫn riêng tư. Không thay đổi chủ sở hữu hoặc cấp quyền ghi. Nếu đổi file nguồn, cấp Viewer cho tài khoản này.
+
 - Nguồn `LỊCH LÀM VIỆC PĐH.xlsx`: hai sheet lịch 2026/2027. Supabase RPC xác minh tài khoản MANAGER; Edge Function `cxr-roster-drive` đọc Drive bằng service account, chỉ scope đọc. HTTP 424 trước khi đọc workbook nghĩa là Drive từ chối hoặc không cấp nội dung. ADMIN cấp Viewer đúng tài khoản dịch vụ; không bật Anyone with link, không cấp Editor.
 - Khi vào LỊCH LÀM hoặc quay lại từ CÔNG & PHÉP, tự gọi đọc lịch. Trạng thái phân biệt đã đọc Drive, lịch Drive lưu tạm và lịch công bố. Nếu thất bại, giữ dữ liệu gần nhất hợp lệ, hiển thị mốc thời gian thật; không báo đã cập nhật. Nếu lịch công bố mới hơn cache Drive, ưu tiên lịch công bố. Lỗi tạm thời 429/5xx thử lại một lần; lỗi quyền không retry vô hạn. ADMIN mới nhận định danh email service account khi Drive từ chối; không cung cấp khóa hoặc token.
-- Không tự công bố lịch Drive cho công & phép; không đổi FC, bỏ trừ phép, quyền nhập, dữ liệu lễ/Tết hoặc tháng đã chốt. Không thay đổi lịch nghỉ lễ.
+- Không tự công bố lịch Drive cho công & phép; không đổi FC, quy tắc trừ phép, quyền nhập, dữ liệu lễ/Tết hoặc tháng đã chốt. Không thay đổi lịch nghỉ lễ.
 - Kiểm tra: quyền Viewer đúng tài khoản, mở tab có kết quả Drive thành công, so sánh dữ liệu mới với file nguồn. Nếu chưa cấp quyền, không xác nhận lỗi đã hết. Phiên browser phải đăng nhập tài khoản hợp lệ.
 
 ## V2.21 · Viber D+1 / AUTO PDF nồng độ cồn (chưa kích hoạt xuất thật)
