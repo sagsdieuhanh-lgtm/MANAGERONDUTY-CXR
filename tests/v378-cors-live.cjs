@@ -11,4 +11,10 @@ const allowed=['https://sagsdieuhanh-lgtm.github.io','https://sagsdieuhanh-gif.g
    console.log('PASS LIVE CORS',slug,origin);
   }
  }
+ for(const origin of allowed){
+  const res=await fetch(base+'cxr-roster-drive',{method:'OPTIONS',headers:{Origin:origin,'Access-Control-Request-Method':'POST','Access-Control-Request-Headers':'authorization,apikey,content-type,x-client-info'},signal:AbortSignal.timeout(12000)});
+  assert.ok(res.ok,'Roster preflight HTTP '+res.status);
+  assert.ok([origin,'*'].includes(res.headers.get('access-control-allow-origin')),'Roster CORS');
+  console.log('PASS LIVE CORS cxr-roster-drive',origin);
+ }
 })().catch(e=>{console.error(e.message);process.exitCode=1});
