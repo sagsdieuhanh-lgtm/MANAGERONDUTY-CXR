@@ -30,3 +30,6 @@ permission only. The two cached Supabase test drafts were uploaded and verified 
 The ADMIN status read uses the separate, restricted TEST receipt RPC. An official archive worker is deliberately not wired. Do not enable production upload until approval requirements are resolved. Official
 archive has no verified measurement source or authorized signatures yet; the
 V2.23 approval gate remains locked. No official archive files are created.
+
+## V2.25 routing preflight (not a release)
+Add `RoutingV225.gs` without replacing Code.gs. Run `inspectOfficialArchiveV225` read-only, then `testArchiveRoutingV225` twice. No trigger. For results and outstanding approvals see `HDSD_ALCOHOL_V2.25.md` at the repository root.
