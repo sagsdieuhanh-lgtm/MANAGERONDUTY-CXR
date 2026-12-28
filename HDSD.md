@@ -1,3 +1,10 @@
+## V2.24 · Google Apps Script — kết nối TEST đã xác minh
+
+- Google Apps Script chạy bằng tài khoản chủ kho, không dùng Service Account để ghi. Hai PDF nháp TEST từ Supabase (ca S/T, dữ liệu ngày thử 01/01/2027) đã upload thật vào thư mục TEST riêng, xác minh SHA-256, MIME, kích cỡ, đúng thư mục, ghi nhận ID vào sổ máy chủ. Chạy lại không còn việc, không tạo trùng. Hai mẫu TEST trước đó vẫn riêng trong thư mục TEST.
+- ADMIN → Quản trị hệ thống → AUTO PDF NỒNG ĐỘ CỒN: hiển thị nhật ký TEST tách riêng, trạng thái từng ca và lượt. Kết quả TEST không xác nhận đã lưu biên bản chính thức.
+- Giữ lịch đọc nguồn 08:30 / 18:30 ICT và 3 lượt bổ sung cách 5 phút. Ngày 28/12/2026, cả hai ca đã chạy đủ bốn lượt, tạo nháp, không ghi vào kho chính thức. Luồng upload TEST có giới hạn bốn lần claim (5 phút/lượt); chưa chạy thử lỗi thực tế/trigger tự động. Không bật trigger TEST vô hạn sau khi hết việc.
+- Chính thức vẫn bị khóa do thiếu nguồn kết quả đo thật, quyền chữ ký theo ca, phê duyệt mẫu và xác minh đường dẫn kho chính thức. Không thay đổi quyền Drive, không dùng mẫu nháp thay báo cáo thật. Chưa có worker upload chính thức. Xem `apps-script/alcohol/README.md` và SQL `server/manager-alcohol-admin-test-v224.sql`.
+
 ## V2.23 · AUTO NỒNG ĐỘ CỒN (kiểm tra lịch thật và mẫu nháp)
 
 - Supabase chạy 08:30 S và 18:30 C/T, kiểm tra lại 5/10/15 phút; mỗi ngày/ca/lượt có khóa duy nhất. Edge Function chỉ đọc lịch Drive trực tiếp, chọn mã đầu tiên S hoặc C/T trong 7 mã cán bộ, không chọn từ cache. Bỏ qua phát hành thật khi ngày/cột/nhân sự chưa xác minh; ô trống trước người dự kiến thì báo thiếu lịch. Mã dự kiến không phải xác nhận người đã kiểm tra hoặc ký.
