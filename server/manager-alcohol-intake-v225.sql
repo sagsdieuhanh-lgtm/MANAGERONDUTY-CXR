@@ -26,7 +26,7 @@ revoke all on manager_alcohol_private.intake_members_v225,manager_alcohol_privat
 create or replace function manager_alcohol_private.submit_intake_v225(
  p_request_id uuid,p_date date,p_shift text,p_source_ref text,p_readings jsonb)
 returns jsonb language plpgsql security definer set search_path='' as $$
-declare actor uuid:=auth.uid(); code text; item jsonb; measured timestamptz; n numeric; receipt manager_alcohol_private.intake_v225%rowtype;
+declare actor uuid:=auth.uid(); code text; item jsonb; measured timestamptz; final_day date; n numeric; receipt manager_alcohol_private.intake_v225%rowtype;
 begin
  if actor is null or coalesce(auth.jwt()->>'is_anonymous','false')<>'false' then raise exception 'UNAUTHORIZED' using errcode='42501'; end if;
  select m.personnel_code into code from manager_alcohol_private.intake_members_v225 m
@@ -36,6 +36,8 @@ begin
  or p_shift is null or p_shift not in ('S','T') or p_source_ref is null or length(btrim(p_source_ref)) not between 3 and 300
  or p_readings is null or jsonb_typeof(p_readings)<>'array' then raise exception 'INVALID_INTAKE'; end if;
  if jsonb_array_length(p_readings) not between 1 and 150 or octet_length(p_readings::text)>100000 then raise exception 'INVALID_INTAKE'; end if;
+ final_day:=p_date;
+ if p_shift='T' then final_day:=p_date+1; end if;
  for item in select value from jsonb_array_elements(p_readings) loop
   if jsonb_typeof(item)<>'object' or jsonb_typeof(item->'subject_code') is distinct from 'string'
   or length(btrim(item->>'subject_code')) not between 1 and 80
@@ -47,7 +49,7 @@ begin
   then raise exception 'INVALID_READING'; end if;
   if (select count(*) from jsonb_object_keys(item))<>4 then raise exception 'INVALID_READING'; end if;
   measured:=(item->>'measured_at')::timestamptz; n:=(item->>'value')::numeric;
-  if n<0 or measured>now() or (measured at time zone 'Asia/Ho_Chi_Minh')::date not between p_date and p_date+case when p_shift='T' then 1 else 0 end then raise exception 'INVALID_READING'; end if;
+  if n<0 or measured>now() or (measured at time zone 'Asia/Ho_Chi_Minh')::date not between p_date and final_day then raise exception 'INVALID_READING'; end if;
  end loop;
  insert into manager_alcohol_private.intake_v225(user_id,request_id,personnel_code,service_date,shift,source_ref,readings)
  values(actor,p_request_id,code,p_date,p_shift,btrim(p_source_ref),p_readings) on conflict(user_id,request_id) do nothing;
