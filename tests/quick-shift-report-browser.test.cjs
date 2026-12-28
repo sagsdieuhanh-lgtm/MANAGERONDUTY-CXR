@@ -10,7 +10,7 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  const ctx=await browser.newContext({viewport,acceptDownloads:true,locale:'vi-VN',timezoneId:'Asia/Ho_Chi_Minh'});
  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(String(e)));
  await p.goto('http://127.0.0.1:'+server.address().port+'/bao-cao-nhanh-ca-truc.html');
- assert.ok((await p.locator('header').innerText()).includes('V1.7'));
+ assert.ok((await p.locator('header').innerText()).includes('V1.8'));
  await p.evaluate(()=>{let r=blank();r.date='2026-12-09';r.reporter='QA - DỮ LIỆU MÔ PHỎNG';load(r)});
  assert.equal(await p.evaluate(()=>current.items.filter(x=>x.status).length+current.criteria.filter(x=>x.result).length),0,'No automatic positive confirmation');
  await p.locator('[data-fast-kind="item"][data-fast-index="1"] .fast-option.exception').click();
@@ -54,3 +54,4 @@ try{browser=await chromium.launch({executablePath:cmd,headless:true,args:['--no-
  }
  console.log('V1.4 actual Chromium PNG-only download and exact preview: desktop and mobile PASS');
 }finally{if(browser)await browser.close();server.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+
