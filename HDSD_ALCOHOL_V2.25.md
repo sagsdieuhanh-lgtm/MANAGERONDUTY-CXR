@@ -8,7 +8,7 @@
 - Mẫu S/T gốc đã định danh trong Drive riêng, không trích chữ ký hoặc sao chép kết quả đo từ ngày cũ.
 
 ## Nguồn phải bổ sung trước khi nghiệm thu V2.25
-1. Bộ chữ ký được chính chủ cho phép dùng **riêng cho biên bản nồng độ cồn**, mã người ký đối chiếu lịch làm (NGHIACD, KIENNT, LONGNG, HUYND, THANGDT, DUCHM, CUONGNV). Xác nhận ánh xạ mã/tên và phạm vi ủy quyền.
+1. Đã nhận đủ 7 ảnh nguồn, đọc tên trên ảnh và đối chiếu 7 mã lịch làm. Ảnh gốc giữ riêng tư, không commit, không tách nét để ký thay. Cần xác thực chính chủ và phạm vi ủy quyền riêng cho biên bản nồng độ cồn; chưa coi việc nhận ảnh là quyền ký tự động.
 2. Nguồn dữ liệu đo thực tế theo ngày/ca, ai đo/xác nhận, giá trị/đơn vị đúng mẫu, cách phân biệt thiếu dữ liệu và kết quả bằng 0.
 3. Xác nhận mẫu PDF sạch đã được duyệt, tọa độ trường/ký trên cả hai mẫu. Không tái sử dụng chữ ký từ biên bản đã ký cũ.
 4. Xác nhận kho năm khác nếu cần (ID đã chốt là folder 2027). Không tạo hoặc ghi năm khác tự động.
@@ -16,3 +16,11 @@
 
 ## Kiểm thử tự động
 `node tests/v225-alcohol-routing.test.cjs` kiểm tra 12 tháng, ngày sai, nhầm năm/ID, trùng tên tháng, nhầm parent, thư mục đã trash và tách TEST. Giữ nguyên các bộ test V2.24. Mọi tài liệu TEST phải có chữ TEST/DRAFT, không để trong kho chính thức.
+
+
+## Chốt kiểm soát hồ sơ V2.25
+- Module server-only `server/manager-alcohol-evidence-v225.mjs` bổ sung tiền kiểm bắt buộc cho archive worker: lời khai boolean không đủ. Thiếu adapter bằng chứng tin cậy, hồ sơ đo đã xác minh, quyền còn hiệu lực hoặc phê duyệt chính xác ngày/ca/người ký/hash PDF thì dừng trước mọi thao tác Drive.
+- Adapter phải đọc kho hạn chế truy cập từ máy chủ; không chuyển đối tượng do trình duyệt gửi thành hồ sơ đã duyệt. Bản này chưa có adapter production vì chưa có dữ liệu kiểm tra và quyền xác thực; không gọi từ cron. Việc xác thực chính chủ có thể thực hiện trên máy tính nội bộ, không cần điện thoại hoặc máy scan. Phiếu điện tử đã duyệt phải gắn nguồn đo, mã nhân sự, ngày/ca, thời gian, đơn vị đo và hash tài liệu. Không tự điền giá trị khi chưa có nguồn.
+- Chữ ký được cấp phép và phê duyệt từng hồ sơ là hai việc riêng biệt. Không xác minh được một trong hai thì không ký hoặc lưu bản chính thức. Khi quyền thu hồi/hết hạn, phải dừng. Ảnh, dữ liệu đo, hash nguồn riêng tư không đưa vào trang công khai hoặc log ADMIN.
+- Giao diện ADMIN/cron LIVE hiện vẫn giữ nguyên chế độ readiness/draft; adapter thật phải lưu các trạng thái tiền kiểm, mã ngày/ca và ID phê duyệt vào nhật ký ADMIN hạn chế truy cập. Lỗi ghi nhật ký phải chặn upload. Chưa tích hợp nhật ký mới vào LIVE.
+- Chạy `node tests/v225-alcohol-evidence.test.cjs`: thiếu nguồn, sai ca/người/hồ sơ, hết hạn/thu hồi, sai hash PDF, lỗi audit, đảm bảo không gọi Drive. Chỉ fixture metadata trong bộ nhớ; không tạo biên bản giả và không ghi Drive thực.

@@ -1,6 +1,7 @@
 // Future archive worker core. Only a trusted, server-side approved record may call this.
 // V2.23 does not wire this to cron while source/signature/writer authorization is absent.
 import { CODES,monthFolder } from '../supabase/functions/manager-alcohol-readiness/plan.mjs';
+import { requireEvidence } from './manager-alcohol-evidence-v225.mjs';
 const ID=/^[A-Za-z0-9_-]{10,150}$/;
 const HASH=/^[a-f0-9]{64}$/;
 const ROOT_2027='1rhs7pALpsE94DrFuGQgS9pn1fK1oEA_B';
@@ -8,13 +9,14 @@ const error=code=>Object.assign(new Error(code),{code});
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 export async function sha256(bytes){return hex(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)))}
 export function archiveName(date,shift){return date.split('-').reverse().join('-')+'_'+(shift==='S'?'SANG':'TOI')+'.pdf'}
-export async function archiveApproved({officialEnabled,record,bytes,drive,ledger}){
+export async function archiveApproved({officialEnabled,record,bytes,drive,ledger,evidence}){
  // These fields MUST be sourced from a restricted server approval flow, never caller attestations.
  if(officialEnabled!==true||record?.measurementVerified!==true||record?.signatureAuthorized!==true||
   record?.signerCode!==record?.candidateCode||!CODES.includes(record?.candidateCode)||!['S','T'].includes(record?.shift)||
   !HASH.test(record?.pdfSha256||'')||!record?.approvalId)throw error('BLOCKED_APPROVAL');
  if(!(bytes instanceof Uint8Array)||bytes.length<100||bytes.length>10*1024*1024||new TextDecoder().decode(bytes.slice(0,5))!=='%PDF-'||
    !new TextDecoder().decode(bytes.slice(-1024)).includes('%%EOF')||await sha256(bytes)!==record.pdfSha256)throw error('PDF_MISMATCH');
+ await requireEvidence({record,evidence});
  if(!/^2027-\d{2}-\d{2}$/.test(record.date))throw error('YEAR_NOT_CONFIGURED');
  const root=await drive.get(ROOT_2027);
  if(root?.id!==ROOT_2027)throw error('ROOT_MISMATCH');
@@ -42,3 +44,4 @@ export async function archiveApproved({officialEnabled,record,bytes,drive,ledger
  await ledger.confirm(key,id,record.pdfSha256);
  return {state:'VERIFIED',id,name};
 }
+
