@@ -1300,3 +1300,11 @@ Menu bên trái chỉ còn 4 nhóm nghiệp vụ chính theo quyền: Báo cáo 
 - Trạng thái **ĐANG TỰ LƯU…** nghĩa là bản nháp đang chờ ghi cục bộ. Đợi **ĐÃ LƯU** trước khi đóng tab hoặc tắt máy. Không có thay đổi phân quyền, dữ liệu cũ hoặc quy trình hoàn tất offline/online.
 - Khi nhập và cuộn, ưu tiên ô HTML; Canvas độ phân giải gốc được dựng lại sau khi ngừng thao tác, hoặc ngay khi xuất PDF. PDF vẫn dùng đúng bitmap biểu mẫu và chữ ký; không hạ chất lượng hoặc đổi tọa độ.
 - Sau cập nhật, mở MANAGER khi có mạng một lần để bộ tài nguyên offline 5.99 sẵn sàng. Không xóa dữ liệu trang web/IndexedDB để cập nhật.
+
+
+
+## V2.24 hotfix (Báo cáo nhanh V1.8) – Khôi phục và xem báo cáo nhanh
+- Mở **Báo cáo nhanh → Lịch sử / IMPORT → IMPORT JSON**. Nhận cả JSON V32 và file FULL backup cùng tài khoản; giữ đủ từng phiên bản, bỏ qua bản trùng nội dung và thông báo dòng không hợp lệ. Bản lưu nằm trên trình duyệt của tài khoản đăng nhập, không sửa Supabase.
+- Chọn **Xem / sửa** ở BẢN LƯU TRÊN MÁY. Lưu tạo bản chỉnh sửa riêng, không ghi đè bản gốc, xuất JSON/PNG như trước. Xóa dữ liệu trình duyệt sẽ làm mất kho local, nên giữ JSON nguồn. Nhập V32 lên máy chủ là nút riêng có xác nhận và kiểm tra xung đột; FULL không ghi vào máy chủ.
+- Trong XUẤT – LƯU DỮ LIỆU, mở file FULL để truy soát: mặc định chọn ngày mới nhất có báo cáo nhanh, vẫn chọn được toàn bộ ngày khác. Khôi phục Ereport local là thao tác bổ sung riêng, không phải phục hồi toàn bộ Cloud; bản xem được mở ngay khi chọn FULL.
+- Kiểm thử private ngày 25–28/12/2026: 49/52/55/58 phiên bản, 214 lượt đọc, 58 phiên bản không trùng; không đưa file thật lên GitHub, không ghi dữ liệu LIVE. CI dùng fixture mô phỏng.
