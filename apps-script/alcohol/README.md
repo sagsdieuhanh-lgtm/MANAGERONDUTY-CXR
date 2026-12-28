@@ -26,8 +26,7 @@ the same IDs. Run again, confirm zero jobs and no duplicates.
 
 The clean template upload was independently checked twice on 28 Dec 2026:
 S 238284 bytes, T 237942 bytes, same IDs on retry. This verifies owner Drive write
-permission only. The complete Supabase upload and new consent are still pending.
-Do not merge/deploy the MANAGER website or activate production upload until the
-end-to-end verification, ADMIN status UI, and regression tests pass. Official
+permission only. The two cached Supabase test drafts were uploaded and verified on 28 Dec 2026: S 240512 bytes and T 240167 bytes. Both database receipts show one attempt and confirmed SHA-256/Drive ID; second run returned zero jobs. Drive listing verified only four private TEST files (two templates plus two generated drafts).
+The ADMIN status read uses the separate, restricted TEST receipt RPC. An official archive worker is deliberately not wired. Do not enable production upload until approval requirements are resolved. Official
 archive has no verified measurement source or authorized signatures yet; the
 V2.23 approval gate remains locked. No official archive files are created.
