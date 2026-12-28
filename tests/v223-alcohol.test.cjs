@@ -20,7 +20,15 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  let id='generated123456789',allocated=null,file=null,creates=0,generated=0,confirms=0,duplicate=false,lose=false;
  const drive={get:async k=>k===root.id?root:file,children:async()=>[folder],generateId:async()=>{generated++;return id},findExact:async()=>duplicate?[{id:'different_file'}]:file?[file]:[],create:async(meta,b)=>{creates++;file={...meta,trash:false,trashed:false,size:String(b.length),sha256Checksum:hash};if(lose)throw Error('connection lost')}};
  const ledger={reserve:async(_key,data,generate)=>allocated||(allocated={...data,id:await generate()}),confirm:async()=>{confirms++}};
- const req={officialEnabled:true,record,bytes,drive,ledger};
+ const verifiedAt='2020-01-01T00:00:00Z',sourceSha256='a'.repeat(64),signatureSourceSha256='b'.repeat(64);
+ // In-memory metadata only, no actual signature, measurement or real Drive operations.
+ const evidence={audit:async()=>{},resolve:async()=>({
+  roster:make(['S','NT','NT','NT','NT','NT','NT']),
+  measurement:{state:'VERIFIED',isTest:false,date,shift:'S',id:'fixture-measurement',verifiedBy:'fixture-verifier',sourceSha256,verifiedAt},
+  authorization:{state:'ACTIVE',isTest:false,revokedAt:null,id:'fixture-auth',signerCode:CODES[0],grantedBy:CODES[0],scope:'ALCOHOL_ARCHIVE',signatureSourceSha256,validFrom:verifiedAt,validUntil:'2099-01-01T00:00:00Z'},
+  approval:{state:'APPROVED',isTest:false,revokedAt:null,id:record.approvalId,date,shift:'S',signerCode:CODES[0],approvedBy:CODES[0],measurementId:'fixture-measurement',measurementSha256:sourceSha256,authorizationId:'fixture-auth',signatureSourceSha256,pdfSha256:hash,approvedAt:verifiedAt}
+ })};
+ const req={officialEnabled:true,record,bytes,drive,ledger,evidence};
  await assert.rejects(()=>archiveApproved({...req,officialEnabled:false}),/BLOCKED_APPROVAL/);
  await assert.rejects(()=>archiveApproved({...req,record:{...record,signatureAuthorized:false}}),/BLOCKED_APPROVAL/);
  await assert.rejects(()=>archiveApproved({...req,record:{...record,signerCode:CODES[1]}}),/BLOCKED_APPROVAL/);
@@ -40,3 +48,4 @@ const assert=require('node:assert/strict'),fs=require('node:fs');
  const draftSql=fs.readFileSync('server/manager-alcohol-drafts-v223.sql','utf8');assert.match(draftSql,/primary key\(service_date,shift,is_test\)/);assert.match(draftSql,/not d.is_test/);assert.match(draftSql,/interval '7 days'/);
  console.log('PASS V2.23 live roster selection, ambiguity, year/month safety, PDF approval/sha256, lost-upload idempotency, duplicates, locked scheduler and draft templates');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
