@@ -1303,7 +1303,7 @@ Menu bên trái chỉ còn 4 nhóm nghiệp vụ chính theo quyền: Báo cáo 
 
 
 
-## V2.24.1 – Khôi phục và xem báo cáo nhanh
+## V2.24 hotfix (Báo cáo nhanh V1.8) – Khôi phục và xem báo cáo nhanh
 - Mở **Báo cáo nhanh → Lịch sử / IMPORT → IMPORT JSON**. Nhận cả JSON V32 và file FULL backup cùng tài khoản; giữ đủ từng phiên bản, bỏ qua bản trùng nội dung và thông báo dòng không hợp lệ. Bản lưu nằm trên trình duyệt của tài khoản đăng nhập, không sửa Supabase.
 - Chọn **Xem / sửa** ở BẢN LƯU TRÊN MÁY. Lưu tạo bản chỉnh sửa riêng, không ghi đè bản gốc, xuất JSON/PNG như trước. Xóa dữ liệu trình duyệt sẽ làm mất kho local, nên giữ JSON nguồn. Nhập V32 lên máy chủ là nút riêng có xác nhận và kiểm tra xung đột; FULL không ghi vào máy chủ.
 - Trong XUẤT – LƯU DỮ LIỆU, mở file FULL để truy soát: mặc định chọn ngày mới nhất có báo cáo nhanh, vẫn chọn được toàn bộ ngày khác. Khôi phục Ereport local là thao tác bổ sung riêng, không phải phục hồi toàn bộ Cloud; bản xem được mở ngay khi chọn FULL.
