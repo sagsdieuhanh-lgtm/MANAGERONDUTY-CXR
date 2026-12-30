@@ -150,7 +150,7 @@ function driveErrorText(code,status,email,admin){
  if(status===424)return 'Máy chủ không đọc được file Google Drive (HTTP 424). ADMIN kiểm tra quyền Viewer.';
  return 'Chưa đọc được lịch Google Drive.';
 }
-if(typeof module!=='undefined'){module.exports={compareMonth,effective,parse,stats,normalize,leaveStats,parseLeave,driveErrorText};return}
+
 
 const rpc=async(db,op,payload={})=>{
  const {data,error}=await db.rpc('cxr_roster_api',{op,payload});
@@ -209,16 +209,149 @@ summary{cursor:pointer}details{margin:10px 0;font-size:13px}form{padding:12px;ba
 function daysFor(data,y){
  return data.holidays[y]||[y+'-01-01',y+'-04-30',y+'-05-01',y+'-09-02',...(y>=2026?[y+'-11-24']:[]),...({'2026':['2026-04-26'],'2027':['2027-04-16']}[y]||[])];
 }
+// AI roster V1.0: deterministic, read-only; never writes schedules or personnel records.
+const AI_VERSION='1.0';
+const LEVEL2=new Set(['DATVH','BANGTD','HUYENNT','HAINT2','DUYTK','PHUONGDD','HUYNDL','DUYNT1']);
+const aiShift=c=>/^(S|C)(\/COOR)?$/.test(c||'')?c[0]:null;
+const aiWork=c=>/^(X|S|C|SC|GÃY|CT|ĐT|HO|TC|HỌP|HỌC|VP|AUDIT|GB)(\/|$)/.test(c||'');
+const aiKnown=c=>aiWork(c)||['NT','F','FC','LE','NB','FĐB','ỐM'].includes(c);
+const range=(a,b)=>{const out=[];for(let d=a;d<=b;d=add(d,1))out.push(d);return out};
+function aiHolidays(year,configured){
+ const y=String(year),fixed=[y+'-01-01',y+'-04-30',y+'-05-01',y+'-09-02'];
+ if(y==='2026')fixed.push(y+'-04-26',y+'-11-24');
+ if(y==='2027')fixed.push(y+'-04-16',y+'-07-27',y+'-11-24');
+ // Tet options per BNV announcements (2026 first day 17 Feb; 2027 first day 6 Feb).
+ const starts={'2026':['2026-02-14','2026-02-15','2026-02-16'],'2027':['2027-02-03','2027-02-04','2027-02-05']}[y];
+ if(!starts)return {dates:fixed,complete:false};
+ const options=starts.map(d=>range(d,add(d,4))),cfg=new Set(configured||[]);
+ const chosen=options.filter(o=>o.every(d=>cfg.has(d)));
+ const adjacent=[y+'-09-01',y+'-09-03'].filter(d=>cfg.has(d));
+ const tet=chosen.length===1&&options.flat().filter(d=>cfg.has(d)).every(d=>chosen[0].includes(d))?chosen[0]:options[0].filter(d=>options.every(o=>o.includes(d)));
+ return {dates:[...new Set([...fixed,...tet,...(adjacent.length===1?adjacent:[])])].sort(),complete:tet.length===5&&adjacent.length===1};
+}
+function aiAnalyze(groups,data,selected,now,previous=null){
+ const year=selected.slice(0,4),month=selected.slice(0,7),start=month+'-01',end=iso(new Date(Date.UTC(+year,+month.slice(5),0))),dates=range(start,end);
+ const weekStart=add(selected,-((new Date(selected).getUTCDay()+6)%7)),week=range(weekStart,add(weekStart,6));
+ const holidays=aiHolidays(year,data.holidays?.[year]),issues=[],missing=new Set(),all=groups.flatMap(g=>g.items.filter(p=>tracksLeave(p.name))),seen=new Set();
+ const emit=(kind,key,message,priority=2)=>{const id=kind+':'+key;if(!seen.has(id)){seen.add(id);issues.push({id,kind,message,priority})}};
+ const roster=(p,d)=>p.map?.[d],actual=(p,d)=>d<now?p.actualMap?.[d]:roster(p,d);
+ const validMonth=p=>dates.every(d=>aiKnown(actual(p,d)));
+ const isFuture=d=>d>=now;
+ const future=dates.filter(isFuture);
+ const skill=p=>LEVEL2.has(p.name);
+ const fullDay=d=>all.length>0&&all.every(p=>aiKnown(roster(p,d)));
+ const shiftOf=(p,d)=>aiShift(roster(p,d));
+ const skillCount=(d,c)=>all.filter(p=>skill(p)&&shiftOf(p,d)===c).length;
+ const count=(d,c)=>all.filter(p=>shiftOf(p,d)===c).length;
+ if(!all.length)missing.add('chưa có nhân sự');
+ if(!holidays.complete)missing.add('chưa xác nhận đủ phương án LE của đơn vị '+year);
+ if(!all.every(validMonth))missing.add('lịch tháng còn ô thiếu hoặc chưa phân loại');
+ if(all.some(p=>p.leave?.f?.quota==null||p.leave?.fc?.quota==null))missing.add('thiếu nguồn quỹ F/FC');
+ if(all.some(p=>p.leave?.f?.months?.some(m=>m.month<now.slice(0,7)&&m.month.startsWith(year)&&!m.complete)))missing.add('lịch lũy kế năm chưa đầy đủ');
+ // A swap is only advisory: same team, skill class and standard shift; never touch F/FC or other codes.
+ const legal=(p,d,c)=>{const before=roster(p,add(d,-1)),after=roster(p,add(d,1));if(!aiKnown(before)||!aiKnown(after)||aiShift(before)==='C'&&c==='S'||c==='C'&&aiShift(after)==='S')return false;
+  if(c==='S'||c==='C'){let streak=1;for(const dir of [-1,1])for(let i=1;i<5&&shiftOf(p,add(d,i*dir))===c;i++)streak++;if(streak>=5)return false;}return true};
+ const ntCount=p=>dates.filter(d=>actual(p,d)==='NT').length;
+ const fCount=p=>dates.filter(d=>actual(p,d)==='F').length;
+ const candidate=(g,p,d,from,to)=>{
+  if(!isFuture(d)||!fullDay(d)||roster(p,d)!==from||!legal(p,d,to))return null;
+  return g.items.find(t=>t!==p&&tracksLeave(t.name)&&skill(t)===skill(p)&&roster(t,d)===to&&legal(t,d,from)&&['S','C'].every(c=>skillCount(d,c)>=2&&count(d,c)>0))||null;
+ };
+ for(const g of groups){
+  const people=g.items.filter(p=>tracksLeave(p.name));
+  for(const p of people){
+   const label=p.name,vals=dates.map(d=>actual(p,d)),nt=vals.filter(c=>c==='NT').length,f=vals.filter(c=>c==='F').length;
+   const sundays=dates.filter(d=>new Date(d).getUTCDay()===0).length;
+   if(validMonth(p)){
+    if(nt<1||nt>sundays+2)emit('NT',label,label+': '+nt+' NT tháng '+month.slice(5)+' (tối thiểu 1, tối đa '+(sundays+2)+'); rà soát ngày nghỉ.',1);
+    if(f>nt)emit('FNT',label,label+': '+f+' F / '+nt+' NT tháng '+month.slice(5)+'; đối chiếu còn '+(f-nt)+' NT tương ứng, không tự gán ngày.',1);
+   }
+   if(validMonth(p)){
+    const other=people.filter(t=>t!==p&&skill(t)===skill(p)&&validMonth(t)&&ntCount(t)>Math.max(nt+1,fCount(t),1)).sort((a,b)=>ntCount(b)-ntCount(a))[0];
+    if(other&&nt<Math.min(sundays+2,ntCount(other)-1)){
+     const d=future.find(d=>['S','C'].includes(roster(p,d))&&roster(other,d)==='NT'&&legal(p,d,'NT')&&legal(other,d,roster(p,d))&&fullDay(d)&&['S','C'].every(c=>skillCount(d,c)>=2));
+     if(d)emit('NT-swap',label,label+' / '+other.name+': cân nhắc đổi ca/NT '+md(d)+' để cân bằng '+nt+'/'+ntCount(other)+' NT, giữ quân số và cấp.',2);
+    }
+   }
+   const b=p.leave;
+   if(b?.f?.remaining<0)emit('F',label,label+': F dự kiến vượt '+(-b.f.remaining)+' ngày; rà soát nguồn phép và kế hoạch.',1);
+   if(b?.f?.discrepancy)emit('F-source',label,label+': F lệch nguồn hành chính/lịch hoặc thiếu lịch quá khứ; đối chiếu trước khi điều chỉnh.',1);
+   if(b?.fc?.remaining<0||b?.overdue)emit('FC',label,label+': '+(b.fc.remaining<0?'FC vượt '+(-b.fc.remaining)+' ngày':b.fc.remaining+' FC còn sau 30/06')+'; rà soát nguồn năm trước, không tự trừ/đổi mã.',1);
+   if(b?.fc?.discrepancy)emit('FC-source',label,label+': FC cần đối chiếu nguồn năm trước/lịch.',1);
+   if(p.times>4)emit('F-episodes',label,label+': lịch đã qua ghi nhận '+p.times+' lượt F/FC; rà soát giới hạn 4 lượt.',1);
+   let runs=0,prevDate='',inLeave=false;
+   const allYear=Object.keys({...p.actualMap,...p.map}).filter(d=>d.startsWith(year)).sort();
+   for(const d of allYear){const c=actual(p,d);if(add(d,-1)!==prevDate)inLeave=false;if(c==='F'||c==='FC'){if(!inLeave)runs++;inLeave=true}else if(c!=='NT')inLeave=false;prevDate=d}
+   if(runs>4&&p.times<=4)emit('F-forecast',label,label+': lịch cả năm đang có '+runs+' lượt F/FC đã ghi; kiểm tra kế hoạch trước khi vượt 4.',1);
+   const transitions=[],streaks=[];let len=0,lastShift=null;
+   for(const d of range(add(start,-4),end)){
+    const c=shiftOf(p,d),prev=shiftOf(p,add(d,-1));
+    if(d>=start&&prev==='C'&&c==='S')transitions.push(d);
+    if(c&&c===lastShift)len++;else len=c?1:0;
+    if(d>=start&&len===5)streaks.push(d);
+    lastShift=c;
+   }
+   if(transitions.length){const d=transitions.find(isFuture)||transitions[0],t=candidate(g,p,d,'S','C');emit('transition',label,label+': C → S ngày '+md(d)+(transitions.length>1?' (+'+(transitions.length-1)+' ngày)':'')+'; '+(t?'cân nhắc đổi S/C với '+t.name+' (cùng nhóm/cấp, kiểm tra ca liền kề).':'rà soát chuyển ca, chưa tìm được phương án đổi đủ điều kiện.'),0)}
+   if(streaks.length)emit('streak',label,label+': 5 ca cùng loại liên tiếp đến '+md(streaks[0])+'; cân nhắc phân bổ lại S/C.',2);
+   if(validMonth(p)){
+    const s=dates.filter(d=>aiShift(roster(p,d))==='S').length,c=dates.filter(d=>aiShift(roster(p,d))==='C').length;
+    // Compare only complete, comparable rows; no invented imbalance threshold.
+    const peers=people.filter(t=>t!==p&&skill(t)===skill(p)&&validMonth(t));
+    const counterpart=peers.find(t=>{const ts=dates.filter(d=>shiftOf(t,d)==='S').length,tc=dates.filter(d=>shiftOf(t,d)==='C').length;return s-c>1&&tc-ts>1});
+    if(counterpart){const d=future.find(d=>roster(p,d)==='S'&&roster(counterpart,d)==='C'&&candidate(g,p,d,'S','C')===counterpart);if(d)emit('shift-balance',label,label+' / '+counterpart.name+': cân nhắc đổi S/C '+md(d)+' để cân bằng ca; giữ số người và cấp mỗi ca.',2)}
+   }
+  }
+  // LE year-to-date: compare only same group and skill, complete common statutory days.
+  const past=holidays.dates.filter(d=>d<now),upcoming=holidays.dates.filter(d=>d>=now&&d.startsWith(month));
+  const eligible=people.filter(p=>past.length&&past.every(d=>aiWork(actual(p,d))||['LE','NT','F','FC','NB','FĐB'].includes(actual(p,d))));
+  if(past.length&&eligible.length<people.length)missing.add('lịch LE quá khứ thiếu ở một số người');
+  const hist=p=>past.filter(d=>aiWork(actual(p,d))).length;
+  if(past.length){
+   for(const d of holidays.complete?upcoming:[]){
+    if(!fullDay(d))continue;
+    for(const p of eligible.filter(p=>['S','C'].includes(roster(p,d)))){
+     const peers=eligible.filter(t=>skill(t)===skill(p)&&roster(t,d)==='LE'&&hist(p)>hist(t)&&legal(t,d,roster(p,d))&&legal(p,d,'LE'));
+     const t=peers.sort((a,b)=>hist(a)-hist(b))[0];
+     if(t&&skillCount(d,'S')>=2&&skillCount(d,'C')>=2){emit('LE-swap',d+':'+p.name,p.name+' ('+hist(p)+' LE làm) / '+t.name+' ('+hist(t)+' LE làm): cân nhắc đổi ca/nghỉ LE '+md(d)+' theo lịch lũy kế; giữ cơ cấu ca.',1);break}
+    }
+   }
+   // If no upcoming confirmed roster, provide prioritization only, not a fictitious date.
+   for(const level of [true,false]){
+    const comparable=eligible.filter(p=>skill(p)===level).sort((a,b)=>hist(b)-hist(a));
+    if(comparable.length>1&&hist(comparable[0])>hist(comparable.at(-1)))emit('LE-balance',String(g.cb)+level,comparable[0].name+' ('+hist(comparable[0])+' ngày làm LE) / '+comparable.at(-1).name+' ('+hist(comparable.at(-1))+' ngày): '+(holidays.complete?'ưu tiên người làm nhiều được nghỉ LE kế tiếp; đối chiếu công thực tế.':'chỉ tính ngày LE đã xác định; chưa đề xuất xếp nghỉ khi thiếu phương án lễ.'),2);
+   }
+  }
+ }
+ // Staffing: no invented total headcount minimum. Qualified minimum is the agreed 2/shift.
+ for(const d of [...new Set([...week.filter(isFuture),...future])].sort()){
+  if(!fullDay(d)){missing.add('thiếu lịch nhân lực kỳ xem');continue}
+  for(const c of ['S','C']){
+   const qualified=skillCount(d,c),n=count(d,c);
+   if(qualified<2)emit('staff',d+c,md(d)+' ca '+c+': xác định '+n+' người, '+qualified+'/2 cấp 2 theo mã S/C; kiểm tra phân công và bổ sung nếu thiếu.',0);
+  }
+  const leave=all.filter(p=>['F','FC','NT','LE'].includes(roster(p,d))).length;
+  if(leave&&['S','C'].some(c=>skillCount(d,c)<2))emit('concentration',d,md(d)+': '+leave+' người nghỉ theo lịch, ca thiếu cấp 2; rà soát phân bổ nghỉ.',1);
+ }
+ if(previous){
+  const maps=new Map(previous.flatMap(g=>g?.rows?.map(r=>[r[0],Object.fromEntries(g.dates.map((d,i)=>[d,r[1][i]]))])||[]));
+  let changes=0;
+  for(const p of all){const oldMap=maps.get(p.name);if(!oldMap)continue;for(const d of week)if(aiKnown(oldMap[d])&&aiKnown(roster(p,d))&&oldMap[d]!==roster(p,d))changes++}
+  if(changes)emit('change',weekStart,'Lịch tuần thay đổi '+changes+' ô so với lần đọc Drive trước; đã tính lại cảnh báo.',3);
+ }
+ return {issues:issues.sort((a,b)=>a.priority-b.priority||a.id.localeCompare(b.id)),missing:[...missing],version:AI_VERSION};
+}
+
+if(typeof module!=='undefined'){module.exports={compareMonth,effective,parse,stats,normalize,leaveStats,parseLeave,driveErrorText,aiAnalyze,aiHolidays};return}
 function mount(host,db){
  const el=host.attachShadow({mode:'open'});let now=today();
- let date=now,q='',sort=0,monthly=false,data,liveGroups,driveChecked,driveState='published',groups,year,days,editing=false,busy=false,view='schedule',reading=false,requestEpoch=0;
+ let date=now,q='',sort=0,monthly=false,data,liveGroups,previousGroups,driveChecked,driveState='published',groups,year,days,editing=false,busy=false,view='schedule',reading=false,requestEpoch=0;
  el.innerHTML=`<style>${style}
-[hidden]{display:none!important}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin-top:12px}
+[hidden]{display:none!important}.ai-roster{margin:10px 0;padding:10px 12px;border-radius:10px;background:#e8f2fa;color:#173450;font-size:13px;overflow-wrap:anywhere}.ai-roster ul{padding-left:18px;margin:5px 0 0;max-height:180px;overflow:auto}.ai-roster li{margin:3px 0;line-height:1.4}.ai-roster small{color:#536c82;display:block;margin-top:4px}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,275px),1fr));gap:10px;margin-top:12px}
 .person{text-align:left;padding:14px;border-radius:14px}.person small{float:right;color:inherit}.person>span{display:grid;grid-template-columns:repeat(5,1fr);text-align:center;font-size:12px;margin-top:14px}.person b{display:block;font-size:19px;margin-top:4px}
 #review article{padding:14px}#review article div{max-height:28vh;overflow:auto}#manage #actual,#review button{background:#125666;color:white;min-height:44px}#review #discard{background:#44556b}
 </style><main><header><div><small>SAGS CXR　/　ĐIỀU HÀNH</small><h2>Lịch làm việc</h2></div><small id="stamp"></small></header>
  <div class="tabs"><button id="schedule" class="active">LỊCH LÀM</button><button id="leave">CÔNG & PHÉP</button><button id="refresh">↻ Làm mới</button></div><nav><button id="prev" aria-label="Tuần trước">❮</button><input type="month" id="month" aria-label="Tháng công" hidden><input type="date" id="date" aria-label="Ngày trong tuần"><button id="next" aria-label="Tuần sau">❯</button><button id="today">Tuần này</button><input type="search" id="search" placeholder="Tìm nhân viên"><button id="period"></button></nav>
- <div id="manage"></div><output id="msg" role="status">Đang tải lịch…</output><div id="tables"></div><dialog id="leaveDialog" class="leave-detail"></dialog>
+ <div id="manage"></div><output id="msg" role="status">Đang tải lịch…</output><aside id="aiRoster" class="ai-roster" aria-live="polite" hidden></aside><div id="tables"></div><dialog id="leaveDialog" class="leave-detail"></dialog>
  <small>S · Sáng　 C · Chiều　 NT · Nghỉ tuần　 F · Phép năm　 FC · Phép cũ　 LE · Lễ　 NB · Nghỉ bù　 ★ · Ngày lễ</small>
  <details><summary>Cách đọc bảng</summary>Chọn ngày để xem tuần từ thứ Hai. Bấm % phép để sắp xếp. Công và nghỉ tính theo lịch đến hôm nay trong kỳ chọn. Số dư, lượt và tỷ lệ luôn tính theo năm của ngày chọn. Dấu — là thiếu dữ liệu hoặc chưa cấp phép. F trừ phép năm, FC trừ phép cũ. Các mã khác không trừ phép. Lịch chưa chốt chỉ dùng để đối chiếu.</details></main>`;
  const $=id=>el.getElementById(id);
@@ -318,6 +451,8 @@ function mount(host,db){
   for(const id of ['prev','next'])$(id).setAttribute('aria-label',(simple?'Tháng':'Tuần')+(id==='prev'?' trước':' sau'));
   $('prev').onclick=()=>move(add(date,-7));$('next').onclick=()=>move(add(date,7));
   $('manage').replaceChildren();
+  $('aiRoster').hidden=simple;
+  if(!simple){const box=$('aiRoster');try{const ai=aiAnalyze(groups,data,date,now,previousGroups);const stale=driveState!=='fresh';box.innerHTML='<b>AI PHÂN TÍCH & ĐỀ XUẤT</b>'+((stale||ai.missing.length)?'<small>'+esc([stale?'Đang dùng lịch công bố/lưu tạm; chưa xác minh lịch mới.':'',...ai.missing].filter(Boolean).join(' · '))+'</small>':'')+(ai.issues.length?'<ul>'+ai.issues.map(x=>'<li>'+esc(x.message)+'</li>').join('')+'</ul>':'<div>'+(!stale&&!ai.missing.length?'Lịch làm việc cân đối – Không có đề xuất điều chỉnh.':'Chưa đủ dữ liệu để kết luận cân đối.')+'</div>');}catch{box.textContent='AI PHÂN TÍCH & ĐỀ XUẤT · Chưa phân tích được dữ liệu lịch; bảng lịch vẫn dùng bình thường.';}}
   if(simple){$('schedule').classList.remove('active');$('leave').classList.add('active');return monthPanel()}
   $('tables').innerHTML=groups.map(table).join('')||'Chưa có lịch';$('schedule').classList.toggle('active',view==='schedule');$('leave').classList.toggle('active',view==='leave');el.querySelectorAll('.leave-open').forEach(b=>b.onclick=()=>openLeaveDetails(b.dataset.person));
   el.querySelectorAll('.ratio').forEach(b=>b.onclick=()=>{const x=b.closest('.scroll').scrollLeft;sort=sort===-1?1:sort?0:-1;draw();el.querySelectorAll('.scroll').forEach(n=>n.scrollLeft=x)});
@@ -412,7 +547,7 @@ function mount(host,db){
    $('msg').textContent='Đang kiểm tra lịch mới từ Google Drive…';
    const fresh=await fetchDrive();
    if(!host.isConnected||epoch!==requestEpoch||editing||busy)return;
-   liveGroups=fresh.groups;driveChecked=fresh.checked_at;driveState='fresh';draw();$('msg').textContent=fresh.warnings?.length?'Bỏ trống '+fresh.warnings.length+' cột có ngày ghi sai ở nguồn.':'Đã đọc lịch mới nhất từ Google Drive.';
+   previousGroups=liveGroups||null;liveGroups=fresh.groups;driveChecked=fresh.checked_at;driveState='fresh';draw();$('msg').textContent=fresh.warnings?.length?'Bỏ trống '+fresh.warnings.length+' cột có ngày ghi sai ở nguồn.':'Đã đọc lịch mới nhất từ Google Drive.';
   }catch(e){if(host.isConnected&&epoch===requestEpoch&&!editing&&!busy){
    driveState='stale';
    if(liveGroups&&data?.synced&&Date.parse(data.synced)>Date.parse(driveChecked)){liveGroups=null;driveChecked=null;}
@@ -422,5 +557,7 @@ function mount(host,db){
  }
  host.rosterRefresh=refreshOnEntry;controls();refreshOnEntry();
 }
-root.CxrRoster={mount,admin};
+root.CxrRoster={mount,admin,aiVersion:AI_VERSION};
+
 })(globalThis);
+
