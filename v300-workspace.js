@@ -177,6 +177,7 @@
    if(location.hash==='#quick-shift-report'&&canOpen('quick-shift-report'))view='quick-shift-report';
    if(location.hash==='#read-sign'&&canOpen('read-sign'))view='read-sign';
    if(location.hash==='#data-storage'&&canOpen('data-storage'))view='data-storage';
+   if(location.hash==='#admin'&&canOpen('admin'))view='admin';
    if(!canOpen(view))view=firstRoute();
    root.SagsEreportV371?.start();
    // Native tools are usable even while forecast data is loading; no old shell fallback.
@@ -764,7 +765,7 @@
  function renderRadio(){
    const page=$('v300Page');let f=$('managerRadioFrame');
    if(f&&f.dataset.owner===user().id)return;
-   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.82&r=2.16&embedded=1&ledger=215';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
+   f=document.createElement('iframe');f.id='managerRadioFrame';f.title='Ký nhận và quản lý bộ đàm';f.dataset.owner=user().id;f.allow="camera 'self'";f.src='./radio/index.html?v=5.82&r=2.17&embedded=1&ledger=215';f.style.cssText='display:block;width:100%;max-width:100%;height:calc(100dvh - 155px);min-height:400px;border:0;border-radius:12px;background:#edf2f6';
    page.replaceChildren(f);
  }
  function renderReadSign(entered=false){
@@ -1333,7 +1334,7 @@
    const f=$('v368QuickFrame');if(view==='quick-shift-report'&&k!==view&&f?.contentWindow?.SagsQuickShiftCloud?.busy())return status('Đang lưu báo cáo ca trực. Chưa chuyển màn hình.',true);
    const previous=view,erpEntryDay=date();view=k;if(k==='viber-report'&&previous!==k)viberSelectedDay=tomorrowVN();if(k==='shuttle'&&previous!==k&&$('shuttleServiceDate'))$('shuttleServiceDate').value=tomorrowVN();try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}
    closeMobileMenu(false);
-   if(k==='read-sign'||k==='quick-shift-report'||k==='data-storage'){if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}else if(['#quick-shift-report','#read-sign','#data-storage'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
+   if(k==='read-sign'||k==='quick-shift-report'||k==='data-storage'||k==='admin'){if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}else if(['#quick-shift-report','#read-sign','#data-storage','#admin'].includes(location.hash))history.replaceState(null,'',location.pathname+location.search);
    render();if(k==='ereport'&&previous!==k)root.SagsEreportV371?.enter?.(erpEntryDay);
    if(BTGD_ROUTES.includes(k)&&(!state||stateDay!==date()))void refresh();
    if(previous!==k)root.scrollTo?.({top:0,behavior:'instant'});

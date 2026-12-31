@@ -1,0 +1,24 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const source=fs.readFileSync('rns-admin.js','utf8');
+assert.match(source,/mobileAdmin.matches\?'<div class="paMobileList"/);
+assert.match(source,/manager_radio_permission_events/);
+const extract=source.slice(source.indexOf(' async function bulkRadio('),source.indexOf(' async function loadShared('));
+async function simulate({nonAdmin=false,cancel=false,stale=false,fail=false}={}){
+ const accounts=[{id:'a',radar_unit:'DH',rns_role:'viewer',radar_active:true,radio_manage_eligible:true,radio_manage:false,display_name:'Test A'},{id:'b',radar_unit:'KHO',rns_role:'viewer',radar_active:true,radio_manage_eligible:true,radio_manage:false,display_name:'Test B'},{id:'protected',radar_unit:'ADMIN',radar_active:true,radio_manage_eligible:true,radio_manage:false},{id:'rnsAdmin',radar_unit:'DH',rns_role:'admin',radar_active:true,radio_manage_eligible:true,radio_manage:false},{id:'locked',radar_unit:'DH',radar_active:false,radio_manage_eligible:true,radio_manage:false}];
+ const writes=[],messages=[],host={inert:false};
+ const state=new Map(accounts.map(a=>[a.id,{user_id:a.id,unit:a.radar_unit,granted:a.radio_manage}]));
+ if(stale)state.get('a').granted=true;
+ const context={unit:nonAdmin?'DH':'ADMIN',bulkBusy:false,accountBusy:false,sharedBusy:false,loaded:true,accounts,bulkTargets:new Set(accounts.map(a=>a.id)),confirm:()=>!cancel,$:()=>host,mark:(id,m,e)=>messages.push({m,e}),filter:()=>{},loadShared:async()=>{for(const a of accounts)a.radio_manage=state.get(a.id).granted},sb:{rpc:async(name,args)=>{if(name==='manager_radio_permission_list')return {data:[...state.values()]};assert.equal(name,'manager_radio_permission_set');writes.push(args.p_user);if(fail&&args.p_user==='b')return {error:new Error('fixture failure')};state.get(args.p_user).granted=args.p_granted;return {data:true}}}};
+ await vm.runInNewContext(extract+'\nbulkRadio(true)',context);
+ assert.equal(host.inert,false);
+ return {writes,messages};
+}
+(async()=>{
+ assert.deepEqual((await simulate({nonAdmin:true})).writes,[]);
+ assert.deepEqual((await simulate({cancel:true})).writes,[]);
+ const ok=await simulate();assert.deepEqual(ok.writes,['a','b']);assert.match(ok.messages.at(-1).m,/2\/2/);
+ const stale=await simulate({stale:true});assert.deepEqual(stale.writes,['b']);assert.match(stale.messages.at(-1).m,/1\/2/);
+ const partial=await simulate({fail:true});assert.deepEqual(partial.writes,['a','b']);assert.match(partial.messages.at(-1).m,/1\/2/);assert.equal(partial.messages.at(-1).e,true);
+ console.log('PASS permission center: admin guard, cancellation, protected targets, stale data, partial failure, verification and separate layouts');
+})().catch(e=>{console.error(e);process.exitCode=1});

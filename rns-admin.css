@@ -99,3 +99,22 @@
  #tab-admin .manager-admin-filters label,#tab-admin .manager-admin-filters button{min-width:0;max-width:100%}
  #tab-admin .manager-admin-tabs button{flex:1 1 45%;min-width:0;white-space:normal}
 }
+/* Permission center: desktop matrix or touch-first account cards. */
+.paBulk{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0 14px}
+.paBulk strong{margin-right:auto}
+.paBulk button{min-height:40px;font-size:12px}
+.paSelect{display:flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.paSelect input{width:20px;height:20px;margin:0;accent-color:#087c9e}
+.paMobileList{display:grid;gap:10px}
+.paMobileCard{min-width:0;border:1px solid var(--m-line,#a3b5c7);border-radius:14px;padding:14px;background:var(--m-card,transparent)}
+.paMobileCard .paCardHead{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+.paMobileCard .paCardHead>div{min-width:0;overflow-wrap:anywhere;display:grid;gap:4px}
+.paMobileCard .paCardHead>div>b{font-size:16px}
+.paMobileCard .paCardHead small{font-size:12px}
+.paMobileCard dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 12px;margin:12px 0;padding:10px 0;border-top:1px solid var(--m-line,#a3b5c7);border-bottom:1px solid var(--m-line,#a3b5c7)}
+.paMobileCard dt{font-weight:650}
+.paMobileCard dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.paMobileCard dd small{display:block}
+.paMobileCard .rnsAccountActions{display:grid!important;grid-template-columns:1fr 1fr;gap:8px}
+.paMobileCard .rnsAccountActions button{min-height:44px;white-space:normal}
+@media(max-width:850px),(pointer:coarse){.paBulk{display:grid;grid-template-columns:1fr 1fr}.paBulk strong{grid-column:1/-1}.paBulk button{min-height:44px;white-space:normal}}

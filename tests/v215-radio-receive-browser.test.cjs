@@ -9,7 +9,8 @@ const app=http.createServer((req,res)=>{const filename=new URL(req.url,'http://l
  try{
  browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
  for(const viewport of [{width:360,height:640},{width:1280,height:800}]){
- const ctx=await browser.newContext({viewport,permissions:['camera'],timezoneId:'Asia/Ho_Chi_Minh'});
+ const mobile=viewport.width<500;
+ const ctx=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile,permissions:['camera'],timezoneId:'Asia/Ho_Chi_Minh'});
  await ctx.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
  await ctx.addInitScript(()=>{
  const held='2026-12-22T18:15:00+07:00',old='2026-12-21T18:15:00+07:00',uid='mock-user';
@@ -26,6 +27,8 @@ const app=http.createServer((req,res)=>{const filename=new URL(req.url,'http://l
  const page=await ctx.newPage();page.clock.setFixedTime(new Date('2026-12-23T01:00:00+07:00'));
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin+'/radio/index.html');await page.locator('#work').waitFor({state:'visible'});
+ assert.equal(await page.locator('html').getAttribute('data-radio-layout'),mobile?'mobile':'pc');
+ assert.equal(await page.locator(mobile?'#more13 #manageTab':'#radioNav > #manageTab').count(),1);
  assert.equal(await page.locator('#freeCount').innerText(),'1');assert.equal(await page.locator('#heldCount').innerText(),'1');
  assert.equal(await page.locator('#pendingBox').getAttribute('open'),null);
  await page.locator('#pendingSummary').click();

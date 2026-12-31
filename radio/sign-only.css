@@ -195,3 +195,50 @@ body.print13 #book13 .matrix13{font-size:7pt}
 #signForm #submit:disabled{cursor:not-allowed;opacity:.55!important}
 @media screen and (max-width:480px){#pendingBox{padding-inline:8px}#receiveWarning{padding:7px 8px}#receiveWarning strong{font-size:13px}#receiveHolder{font-size:15px}#receiveDetail,#signForm .receive-ack{font-size:13px}}
 @media screen and (max-height:440px){#signForm{gap:5px}#receiveWarning{padding:4px 7px}#signForm .receive-ack{padding:4px 6px}#receiveWarning strong,#receiveDetail,#signForm .receive-ack{font-size:12px}}
+
+/* Radio V2.17 — distinct desktop console and mobile handover workspace.
+   No changes to device state, confirmation gates, camera or report print. */
+@media screen {
+ .radio-work-heading h2{font-size:17px;margin:0 0 10px}
+ .radio-permission-link{margin-top:14px;text-align:center}
+ .radio-permission-link a{color:var(--radio-accent);text-decoration:none;font-weight:700;display:block;padding:8px}
+ .hero h1{font-size:clamp(21px,3vw,30px);line-height:1.2;letter-spacing:-.025em}
+ .stats article{border-radius:15px;box-shadow:none}
+ .device,.stock-row{border-radius:13px}
+ .device-head strong,.stock-row>div>strong{font-size:19px;letter-spacing:.01em}
+ .device .actions button{min-height:44px}
+ #work .device[data-tone=held]{border-left:4px solid #147c9a}
+ #work .device[data-tone=free]{border-left:4px solid #168768}
+ #work .device[data-tone=late],#work .device[data-tone=lost]{border-left:4px solid #b45309}
+ html[data-radio-layout=pc] .shell{max-width:1440px;padding:22px 28px 48px}
+ html[data-radio-layout=pc] .radio-nav{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+ html[data-radio-layout=pc] .radio-nav button{min-height:42px;font-size:14px}
+ html[data-radio-layout=pc] #work{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(260px,1fr);gap:12px;align-items:start}
+ html[data-radio-layout=pc] #work>*{grid-column:1/-1}
+ html[data-radio-layout=pc] #work #devices{grid-column:1;grid-template-columns:1fr!important;gap:5px}
+ html[data-radio-layout=pc] #work #pendingBox{grid-column:2;grid-row:5 / span 2;margin:0}
+ html[data-radio-layout=pc] #pendingList{grid-template-columns:1fr!important}
+ html[data-radio-layout=pc] #devices .device{display:grid;grid-template-columns:minmax(100px,1fr) minmax(140px,1.4fr);align-items:center;gap:6px 14px;padding:12px;text-align:left;min-height:76px}
+ html[data-radio-layout=pc] #devices .device-head{grid-column:1;flex-wrap:wrap}
+ html[data-radio-layout=pc] #devices .device>.actions{grid-column:2;grid-row:1 / span 3;align-self:center}
+ html[data-radio-layout=pc] #devices .device>div:not(.device-head,.actions),html[data-radio-layout=pc] #devices .device>small{grid-column:1}
+ html[data-radio-layout=pc] #manageList,html[data-radio-layout=pc] #stockList{padding:0 16px;box-shadow:none}
+ html[data-radio-layout=pc] .stock-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;gap:14px;padding:12px 6px;border-radius:0}
+ html[data-radio-layout=pc] .stock-row>div:first-child{display:grid;grid-template-columns:minmax(75px,.65fr) minmax(105px,1fr) minmax(120px,1.5fr);gap:8px;align-items:center}
+ html[data-radio-layout=pc] .stock-row>div:first-child>small{grid-column:3}
+ html[data-radio-layout=pc] .manage-actions{max-width:none;justify-content:flex-end}
+ html[data-radio-layout=pc] .stock-row>.warn29,html[data-radio-layout=pc] .stock-row>small{grid-column:1}
+ html[data-radio-layout=mobile] .shell{padding:12px 12px 26px;max-width:640px}
+ html[data-radio-layout=mobile] #work{display:block}
+ html[data-radio-layout=mobile] #devices,html[data-radio-layout=mobile] #pendingList{display:grid;grid-template-columns:1fr!important;gap:10px}
+ html[data-radio-layout=mobile] .device{padding:15px;box-shadow:0 3px 12px #07223b10}
+ html[data-radio-layout=mobile] .device-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+ html[data-radio-layout=mobile] .radio-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
+ html[data-radio-layout=mobile] .radio-nav button{min-height:46px}
+ html[data-radio-layout=mobile] #manageList,html[data-radio-layout=mobile] #stockList{display:grid;gap:10px;padding:0;border:0;background:transparent;box-shadow:none}
+ html[data-radio-layout=mobile] .stock-row{display:grid;grid-template-columns:1fr;gap:10px;padding:14px;border:1px solid var(--radio-line);border-radius:14px;background:var(--radio-surface)}
+ html[data-radio-layout=mobile] .stock-row>div:first-child{display:grid;grid-template-columns:1fr auto;gap:6px}
+ html[data-radio-layout=mobile] .stock-row>div:first-child>:nth-child(n+3){grid-column:1/-1}
+ html[data-radio-layout=mobile] .manage-actions{max-width:none;justify-content:stretch}
+ html[data-radio-layout=mobile] .manage-actions button{flex:1 1 120px;min-height:44px}
+}
