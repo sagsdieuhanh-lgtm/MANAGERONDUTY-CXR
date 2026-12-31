@@ -552,6 +552,14 @@
        tierAudit.innerHTML=q.data.map(x=>'<div class="paAuditRow"><strong>'+esc(tierLabel(x.module_key))+'</strong><span>'+esc(tierLabels[x.old_level||'legacy'])+' → '+esc(tierLabels[x.new_level||'legacy'])+'</span><small>'+esc(name(x.actor_id))+' → '+esc(name(x.target_id))+' · '+esc(new Date(x.changed_at).toLocaleString('vi-VN'))+'</small></div>').join('')||'Chưa có bản ghi.';
      }catch(e){tierAudit.textContent='Chưa đọc được nhật ký mức quyền: '+e.message}
    }
+   const rosterAudit=$('managerAdminRosterAudit');
+   if(rosterAudit&&unit==='ADMIN'){
+    rosterAudit.textContent='Đang tải nhật ký lịch làm…';
+    try{const q=await sb.rpc('manager_roster_permission_audit');if(q.error||!Array.isArray(q.data))throw Error('Chưa có dịch vụ nhật ký lịch làm.');
+      if(unit!=='ADMIN')return;const name=id=>accounts.find(x=>x.id===id)?.email||id;
+      rosterAudit.innerHTML=q.data.map(x=>'<div class="paAuditRow"><strong>'+(x.granted?'Cấp quản lý lịch làm':'Thu hồi quản lý lịch làm')+'</strong><span>'+esc(name(x.target_id))+'</span><small>'+esc(name(x.actor_id))+' · '+esc(new Date(x.changed_at).toLocaleString('vi-VN'))+'</small></div>').join('')||'Chưa có bản ghi.';
+    }catch(e){rosterAudit.textContent=e.message}
+   }
    const radio=$('managerAdminRadioAudit');
    if(!radio||unit!=='ADMIN')return;
    radio.textContent='Đang tải nhật ký bộ đàm…';
@@ -591,7 +599,7 @@
    for(const [key,name] of [['','Tất cả quyền'],...permissionApi().entries,['rns','Tra cứu văn bản'],['cbtt','CBTT · 54 / 94'],['radio','Quản lý bộ đàm']])select.add(new Option(name,key));
    select.onchange=filter;label.append(select);filters.prepend(label);
    shared.querySelector('#rnsSharedStatus').before(filters);$('managerAdminScope').onchange=filter;$('managerAdminDept').onchange=filter;$('managerAdminExport').onclick=exportAccounts;
-   const audit=document.createElement('section');audit.className='panel';audit.dataset.adminSection='audit';audit.innerHTML='<h2>NHẬT KÝ QUẢN TRỊ</h2><p class="small muted">Tối đa 200 sự kiện gần nhất đã được lưu. Không ghi mật khẩu; lịch sử trước khi có chức năng ghi nhật ký có thể không đầy đủ.</p><button type="button" id="managerAdminAuditReload">↻ LÀM MỚI</button><div id="managerAdminAuditList"></div><h3>NHẬT KÝ PHÂN QUYỀN BỘ ĐÀM</h3><div id="managerAdminRadioAudit"></div><h3>NHẬT KÝ MỨC QUYỀN</h3><div id="managerAdminTierAudit"></div>';node.append(audit);$('managerAdminAuditReload').onclick=loadAudit;
+   const audit=document.createElement('section');audit.className='panel';audit.dataset.adminSection='audit';audit.innerHTML='<h2>NHẬT KÝ QUẢN TRỊ</h2><p class="small muted">Tối đa 200 sự kiện gần nhất đã được lưu. Không ghi mật khẩu; lịch sử trước khi có chức năng ghi nhật ký có thể không đầy đủ.</p><button type="button" id="managerAdminAuditReload">↻ LÀM MỚI</button><div id="managerAdminAuditList"></div><h3>NHẬT KÝ PHÂN QUYỀN BỘ ĐÀM</h3><div id="managerAdminRadioAudit"></div><h3>NHẬT KÝ MỨC QUYỀN</h3><div id="managerAdminTierAudit"></div><h3>NHẬT KÝ QUYỀN LỊCH LÀM</h3><div id="managerAdminRosterAudit"></div>';node.append(audit);$('managerAdminAuditReload').onclick=loadAudit;
    const sys=document.createElement('section');sys.className='panel';sys.dataset.adminSection='system';sys.innerHTML='<h2>CẤU HÌNH & TRẠNG THÁI HỆ THỐNG</h2><p id="managerAdminHealth" role="status">API quản trị: chưa xác nhận</p><p>Phiên bản nội bộ: V4.6</p><button type="button" id="managerAdminCheck">KIỂM TRA KẾT NỐI</button> <button type="button" data-v300-route="norms">MỞ CẤU HÌNH ĐỊNH MỨC</button><h3>Quyền nghiệp vụ đang áp dụng</h3><div class="tablewrap"><table class="rnsSharedTable"><thead><tr><th>Nhóm</th><th>Quyền hiện tại</th></tr></thead><tbody><tr><td>ADMIN</td><td>Quản trị tài khoản, báo cáo.</td></tr><tr><td>ĐH</td><td>Báo cáo, Viber, báo cáo nhanh, EREPORT, xe giao ca.</td></tr><tr><td>Phòng ban / VIEWER</td><td>Quyền nghiệp vụ theo vai trò hiện hành.</td></tr><tr><td>Tra cứu văn bản</td><td>VIEWER / EDITOR / ADMIN</td></tr></tbody></table></div><p class="small muted">EREPORT lưu cục bộ. Không thể xem hoặc sao lưu dữ liệu EREPORT của máy khác từ ADMIN. Quyền từng báo cáo được cấp độc lập; vai trò phòng giữ quy tắc ghi dữ liệu. Kho JSON toàn bộ chỉ dành cho người có quyền riêng.</p>';node.append(sys);$('managerAdminCheck').onclick=loadShared;
    nav.onclick=e=>{const tab=e.target.closest('[data-admin-tab]');if(tab){showAdminTab(tab.dataset.adminTab);return}const count=e.target.closest('[data-admin-count]');if(count){showAdminTab('accounts');$('managerAdminScope').value=count.dataset.adminCount==='total'?'all':count.dataset.adminCount;filter();}};
    drawOverview();showAdminTab(adminTab);

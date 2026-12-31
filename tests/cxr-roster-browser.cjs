@@ -12,7 +12,7 @@ module.exports=async(browser,dir)=>{
    window.CxrRoster.mount(document.querySelector('#host'),{rpc:async()=>({data})});
   },manager);
   await p.locator('#date').fill('2026-12-19');
-  assert.equal(await p.locator('tbody tr').count(),manager?28:21);
+  assert.equal(await p.locator(manager?'tbody tr':'.mr-person').count(),manager?28:21);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await p.screenshot({path:dir+'/roster-'+manager+'.png'});
   for(const id of ['prev','next','period'])await p.locator('#'+id).click();
@@ -20,7 +20,7 @@ module.exports=async(browser,dir)=>{
   if(manager){
    await p.locator('#edit').click();await p.locator('#v0-0').fill('14');await p.locator('#cancel').click();
   }else assert.equal(await p.locator('#edit').count(),0);
-  await p.locator('#search').fill('NV0');assert.equal(await p.locator('tbody tr').count(),1);
+  await p.locator('#search').fill('NV0');assert.equal(await p.locator(manager?'tbody tr':'.mr-person').count(),1);
   await p.locator('#leave').click();
   assert.equal(await p.locator('.person').count(),1);
   assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -29,3 +29,4 @@ module.exports=async(browser,dir)=>{
   await p.close();
  }
 };
+

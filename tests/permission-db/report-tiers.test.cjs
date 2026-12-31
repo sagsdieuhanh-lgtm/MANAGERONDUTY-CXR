@@ -14,7 +14,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  const change=(user_id,module,level,expected=null)=>({user_id,module,level,expected});
  const denied=async(fn)=>assert.rejects(fn,e=>['42501','40001','22023'].includes(e.code));
  try{
- await run(`create role authenticated; create role anon; create schema auth; create schema ops_internal; create schema storage;
+ await run(`create role authenticated; create role anon; create schema auth; create schema ops_internal; create schema storage; create schema cxr_roster;
  grant usage on schema auth,ops_internal,storage to authenticated,anon;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  create table public.ops_members(user_id uuid primary key,unit text,active boolean,report_permissions text[]);
@@ -29,6 +29,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  grant select,insert,update,delete on storage.objects to authenticated;
  create policy fixture_objects on storage.objects for all to authenticated using(true) with check(true);
  create table ops_internal.ereport_bbbt_device_ranges(id int); create table ops_internal.ereport_online_sync(id int);
+ create table cxr_roster.log(at timestamptz,actor uuid,action text,change jsonb);
  create table public.fixture_roster(id int primary key,v int); insert into public.fixture_roster values(1,0);
  create function public.cxr_roster_api(op text default 'read',payload jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path='' as $$ begin
  if op='read' then return jsonb_build_object('manager',true,'leaveAdmin',false);
@@ -45,8 +46,10 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await denied(()=>set([change(user,'report','admin')]));
  await denied(()=>q('select public.manager_report_tiers_list()'));
  await denied(()=>q('select public.manager_report_tiers_audit()'));
+ await denied(()=>q('select public.manager_roster_permission_audit()'));
  await denied(()=>q('select * from ops_internal.report_tier_caps'));
  await login(admin);
+ assert.deepEqual((await q('select public.manager_roster_permission_audit() as a'))[0].a,[]);
  await denied(()=>set([change(admin,'report','view')]));
  await denied(()=>set([change(protectedUser,'report','view')]));
  await denied(()=>set([change(other,'ereport','admin')]));

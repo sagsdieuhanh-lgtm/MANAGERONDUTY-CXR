@@ -198,6 +198,19 @@ begin
  raise exception 'ADMIN_REQUIRED' using errcode='42501'; end if;
 end $$;
 revoke all on function ops_internal.assert_report_cap_admin() from public,anon,authenticated;
+-- Read permission events only; never expose leave/schedule payloads in audit.
+create function ops_internal.roster_permission_audit() returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin
+ perform ops_internal.assert_report_cap_admin();
+ return (select coalesce(jsonb_agg(jsonb_build_object('changed_at',a.at,'actor_id',a.actor,'target_id',a.change->>'uid','granted',a.change->'enabled') order by a.at desc),'[]'::jsonb)
+ from (select at,actor,change from cxr_roster.log where action='role' order by at desc limit 200) a);
+end $$;
+revoke all on function ops_internal.roster_permission_audit() from public,anon;
+grant execute on function ops_internal.roster_permission_audit() to authenticated;
+create function public.manager_roster_permission_audit() returns jsonb language sql stable set search_path='' as $$ select ops_internal.roster_permission_audit() $$;
+revoke all on function public.manager_roster_permission_audit() from public,anon;
+grant execute on function public.manager_roster_permission_audit() to authenticated;
 create function ops_internal.report_tiers_me() returns jsonb
 language sql stable security definer set search_path='' as $$
  select coalesce(jsonb_object_agg(module_key,level),'{}'::jsonb) from ops_internal.report_tier_caps where user_id=auth.uid()
