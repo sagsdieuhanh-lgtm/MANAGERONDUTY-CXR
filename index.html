@@ -305,7 +305,7 @@ async function ensureManagerClient(){
  })();
  try{return await sdkPromise;}finally{sdkPromise=null;}
 }
-let managerCbttUid=null,managerReportPermissions=null,managerRnsAllowed=null,managerMemberIdentity=null;
+let managerCbttUid=null,managerReportPermissions=null,managerModuleCaps={},managerRnsAllowed=null,managerMemberIdentity=null;
 let me=null,unit=null,flights=[],gse=[],staff=[],controls=[],dayStatus=null,selected=810,staged=[],snapshots=[],activeTab='quick',dayTotals=null,prevTotals=null,airlineTotals=[],prevAirlineTotals=[],priorDoorRows=[],priorDayFlights=[],carryStaff=[];
 const prevDate=d=>{let t=new Date(d+'T12:00:00Z');t.setUTCDate(t.getUTCDate()-1);return t.toISOString().slice(0,10)};
 const shortDate=d=>d?d.slice(8,10)+'/'+d.slice(5,7):'—';
@@ -488,7 +488,7 @@ async function changeManagerPassword(event){
 }
 async function cancelManagerPasswordChange(){
  try{await sb.auth.signOut({scope:'local'});}catch{}
- me=null;managerReportPermissions=null;managerRnsAllowed=null;E('password').value='';E('authErr').textContent='';showLoginScreen();
+ me=null;managerReportPermissions=null;managerModuleCaps={};managerRnsAllowed=null;E('password').value='';E('authErr').textContent='';showLoginScreen();
 }
 
 window.SagsManagerRnsWrite=()=>managerBeginWrite();
@@ -510,7 +510,7 @@ async function init(){if(!sb)return E('authErr').textContent='Cần có kết n�
   if(data?.session?.access_token===managerInitialAuthHash.get('access_token')&&data.session.user?.id){managerShowEmailReset(data.session);return;}
   showLoginScreen();E('authErr').textContent='Chưa xác thực được liên kết đặt lại mật khẩu. Vui lòng yêu cầu liên kết mới.';return;
  }
- const {data:{user}}=await sb.auth.getUser();managerMemberIdentity=null;me=user;if(!me){showLoginScreen();return}if(me.app_metadata?.rns_must_change_password===true){
+ const {data:{user}}=await sb.auth.getUser();managerMemberIdentity=null;managerModuleCaps={};me=user;if(!me){showLoginScreen();return}if(me.app_metadata?.rns_must_change_password===true){
    showManagerPasswordChange(me);
    return;
  }const {data:member,error}=await sb.from('ops_members').select('unit,display_name,active,report_permissions').eq('user_id',me.id).maybeSingle();if(error||!member?.active){
@@ -521,6 +521,8 @@ async function init(){if(!sb)return E('authErr').textContent='Cần có kết n�
    if(window.SagsWorkspaceV300?.mountRnsOnly()!==true){showLoginScreen();E('authErr').textContent='Không tải được TRA CỨU VĂN BẢN. Vui lòng tải lại trang.';return;}
    window.SagsManagerPasskey?.show();return;
  }unit=member.unit;managerMemberIdentity={userId:me.id,fullName:String(member.display_name||'').trim()};managerReportPermissions=window.SagsReportPermissionsV406.effective(unit,member.report_permissions,member.active);
+ // Draft tier API is optional until its migration is released. Never reuse another account's caps.
+ {const uid=me.id;try{const q=await sb.rpc('manager_report_tiers_me');if(me?.id===uid&&!q.error&&q.data&&typeof q.data==='object'&&!Array.isArray(q.data))managerModuleCaps=q.data}catch{}}
  managerCbttUid=null;
  if(managerReportPermissions.includes('ereport')){
    const uid=me.id;
@@ -531,7 +533,7 @@ async function init(){if(!sb)return E('authErr').textContent='Cần có kết n�
  }
  // The server controls RNS membership separately; do not show unauthorized routes.
  {const r=await sb.from('sags_docs_members').select('role,active').eq('user_id',me.id).maybeSingle();managerRnsAllowed=!r.error&&r.data?.active===true&&['viewer','editor','admin'].includes(r.data.role);}
- if(!managerReportPermissions.includes('ereport'))await window.SagsEreportV371?.revokeOfflineFor?.(me.id);
+ if(!managerReportPermissions.includes('ereport')||unit!=='ADMIN'&&['none','view'].includes(managerModuleCaps.ereport))await window.SagsEreportV371?.revokeOfflineFor?.(me.id);
  E('signout').classList.remove('hidden');E('sessionLabel').textContent=`${member.display_name||me.email} – ${unit}`;E('appVersion').textContent=DISPLAY_VERSION;E('appVersion').classList.remove('hidden');E('adminTab').classList.toggle('hidden',unit!=='ADMIN');E('release').classList.toggle('hidden',!canEdit(['DH','ADMIN']));E('saveGse').disabled=!canEdit(['KTS','ADMIN']);E('saveStaff').disabled=unit==='VIEWER';E('saveControls').disabled=!canEdit(['DH','ADMIN']);E('saveDraft').disabled=!canEdit(['DH','ADMIN']);managerRestoreDate();
  // Never expose the compatibility DOM while waiting for data or scripts.
  if(window.SagsWorkspaceV300?.mount()!==true){showLoginScreen();E('authErr').textContent='Không tải được giao diện MANAGER mới. Vui lòng tải lại trang.';return;}

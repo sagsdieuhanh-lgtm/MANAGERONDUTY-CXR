@@ -14,17 +14,30 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  const change=(user_id,module,level,expected=null)=>({user_id,module,level,expected});
  const denied=async(fn)=>assert.rejects(fn,e=>['42501','40001','22023'].includes(e.code));
  try{
- await run(`create role authenticated; create role anon; create schema auth; create schema ops_internal;
- grant usage on schema auth,ops_internal to authenticated,anon;
+ await run(`create role authenticated; create role anon; create schema auth; create schema ops_internal; create schema storage;
+ grant usage on schema auth,ops_internal,storage to authenticated,anon;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  create table public.ops_members(user_id uuid primary key,unit text,active boolean,report_permissions text[]);
  create table public.sags_docs_members(user_id uuid primary key,role text);
  insert into public.ops_members values ('${admin}','ADMIN',true,null),('${user}','DH',true,null),('${other}','PVHK',true,array['report']),('${protectedUser}','DH',true,null);
  insert into public.sags_docs_members values ('${protectedUser}','admin');
- create function ops_internal.has_report(text[]) returns boolean language sql as $$ select true $$;`);
- for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete on public.${t} to authenticated; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(ops_internal.has_report(array['${k}']));`);
+ create function ops_internal.has_report(text[]) returns boolean language sql as $$ select true $$;
+ create table public.manager_radio_managers(user_id uuid primary key);
+ create function ops_internal.radio_can_sign() returns boolean language sql as $$ select true $$;
+ create function ops_internal.radio_can_manage() returns boolean language sql as $$ select false $$;
+ create table storage.objects(id int primary key,bucket_id text); alter table storage.objects enable row level security;
+ grant select,insert,update,delete on storage.objects to authenticated;
+ create policy fixture_objects on storage.objects for all to authenticated using(true) with check(true);
+ create table ops_internal.ereport_bbbt_device_ranges(id int); create table ops_internal.ereport_online_sync(id int);
+ create table public.fixture_roster(id int primary key,v int); insert into public.fixture_roster values(1,0);
+ create function public.cxr_roster_api(op text default 'read',payload jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path='' as $$ begin
+ if op='read' then return jsonb_build_object('manager',true,'leaveAdmin',false);
+ elsif op='check' then return 'true'::jsonb;
+ else update public.fixture_roster set v=v+1; return '{}'::jsonb; end if; end $$;`);
+ for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete on public.${t} to authenticated; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(${k==='radio-custody'?'(ops_internal.radio_can_sign() or ops_internal.radio_can_manage())':`ops_internal.has_report(array['${k}'])`});`);
  await run(sql);
  await run("create policy old_department on public.ops_flights as restrictive for insert to authenticated with check (auth.uid() <> '"+other+"'::uuid)");
+ await run("create function public.test_erp_private() returns void language sql security definer set search_path='' as $$ insert into ops_internal.ereport_bbbt_device_ranges values(1) $$; grant execute on function public.test_erp_private() to authenticated;");
  await run("create function public.test_definer_write() returns void language sql security definer set search_path='' as $$ update public.ops_flights set v=99 where id=1 $$; grant execute on function public.test_definer_write() to authenticated;");
  await login(user);
  await q('update public.ops_flights set v=1 where id=1');
@@ -40,7 +53,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  assert.equal(await set([change(other,'report','admin')]),1);
  await login(other);await denied(()=>q('insert into public.ops_flights values(3,9)'));
  await login(admin);
- const keys=[...new Set(pairs.map(p=>p[1]))];
+ const keys=[...new Set([...pairs.map(p=>p[1]),'work-roster'])];
  assert.equal(await set(keys.map(k=>change(user,k,'view'))),keys.length);
  await login(user);
  assert.equal(Object.keys((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers).length,keys.length);
@@ -51,6 +64,13 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
    await denied(()=>q('delete from public.'+t+' where id=1'));
  }
  await denied(()=>q('select public.test_definer_write()'));
+ await denied(()=>q('select public.test_erp_private()'));
+ assert.equal((await q("select public.manager_module_authorize_write('shuttle') as ok"))[0].ok,false);
+ await denied(()=>q("insert into storage.objects values(1,'ereport-handover')"));
+ await q("insert into storage.objects values(2,'other')");
+ assert.equal((await q("select public.cxr_roster_api('read','{}') as r"))[0].r.manager,false);
+ await denied(()=>q("select public.cxr_roster_api('sync','{}')"));
+ await denied(()=>q("select ops_internal.cxr_roster_api_legacy('sync','{}')"));
  await login(admin);
  await denied(()=>set([change(user,'report','manage','view'),change(other,'ereport','admin')]));
  assert.equal((await q('select public.manager_report_tiers_list() as r'))[0].r.find(c=>c.user_id===user&&c.module_key==='report').level,'view');
@@ -68,6 +88,9 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await denied(()=>q('select public.test_definer_write()'));
  await login(admin);assert.equal(await set([change(user,'report',null,'none')]),1);
  assert.equal((await q('select public.manager_report_tiers_audit() as a'))[0].a.length,keys.length+5);
+ await set([change(user,'radio-custody','none','view'),change(user,'work-roster','none','view')]);
+ await login(user);assert.equal((await q('select * from public.manager_radio_devices')).length,0);
+ await denied(()=>q("select public.cxr_roster_api('read','{}')"));
  await login(user);assert.equal((await q('select * from public.ops_flights')).length,1);
  await run('reset role');await q("select set_config('request.jwt.claim.sub','',false)");await q('update public.ops_flights set v=5');
  assert.equal((await q('select v from public.ops_flights'))[0].v,5);

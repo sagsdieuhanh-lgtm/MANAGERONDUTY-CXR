@@ -28,6 +28,14 @@ Deno.serve(async(req)=>{
    return reply({ok:true,ready,group_name:ready?label:null});
   }
   if(!type.includes("multipart/form-data"))return reply({ok:false,error:"INVALID_FORMAT"},400);
+  // Before external send or service-role writes, verify module rights with the
+  // caller JWT. Never trust the service client to enforce user RLS.
+  const publicKey=Deno.env.get("SUPABASE_ANON_KEY")||"";
+  if(!publicKey)return reply({ok:false,error:"PERMISSION_SERVICE_NOT_READY"},503);
+  const scoped=createClient(url,publicKey,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
+  const permit=await scoped.rpc("manager_module_authorize_write",{p_key:"shuttle"});
+  if(permit.error)return reply({ok:false,error:"PERMISSION_SERVICE_UNAVAILABLE"},503);
+  if(permit.data!==true)return reply({ok:false,error:"SHUTTLE_WRITE_DENIED"},403);
   if(!ready)return reply({ok:false,error:"ZALO_NOT_CONFIGURED",message:"Chưa xác nhận nhóm Zalo xe giao ca."},409);
   const declared=Number(req.headers.get("content-length")||0);if(declared>max+65536)return reply({ok:false,error:"FILE_TOO_LARGE"},413);
   const form=await req.formData(),date=String(form.get("service_date")||""),file=form.get("file");

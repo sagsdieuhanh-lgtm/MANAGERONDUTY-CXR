@@ -2,7 +2,7 @@
 begin;
 create table ops_internal.report_tier_caps (
  user_id uuid not null references public.ops_members(user_id) on delete cascade,
- module_key text not null check(module_key in ('report','analysis','viber-report','quick-shift-report','shuttle','ereport','data-storage')),
+ module_key text not null check(module_key in ('report','analysis','viber-report','quick-shift-report','shuttle','ereport','data-storage','radio-custody','work-roster')),
  level text not null check(level in ('none','view','manage','admin')),
  primary key(user_id,module_key)
 );
@@ -33,12 +33,28 @@ language sql stable security definer set search_path='' as $$
  where c.user_id=auth.uid() and c.module_key=k and c.level='none'))
  or exists(select 1 from public.ops_members m where m.user_id=auth.uid() and m.active and m.unit='ADMIN')
 $$;
+-- Radio read eligibility and signing remain separate from the write cap.
+create function ops_internal.report_cap_read_allowed(p_key text) returns boolean
+language sql stable security definer set search_path='' as $$
+ select exists(select 1 from public.ops_members m where m.user_id=auth.uid() and m.active
+ and (m.unit='ADMIN' or not exists(select 1 from ops_internal.report_tier_caps c where c.user_id=m.user_id and c.module_key=p_key and c.level='none')))
+$$;
+revoke all on function ops_internal.report_cap_read_allowed(text) from public,anon;
+grant execute on function ops_internal.report_cap_read_allowed(text) to authenticated;
+create function ops_internal.report_cap_base(p_user uuid,p_key text) returns boolean
+language sql stable security definer set search_path='' as $$
+ select case
+ when p_key='radio-custody' then exists(select 1 from public.ops_members m where m.user_id=p_user and m.active and (m.unit='ADMIN' or 'ereport'=any(ops_internal.report_legacy_keys(p_user)) or exists(select 1 from public.manager_radio_managers r where r.user_id=p_user)))
+ when p_key='work-roster' then exists(select 1 from public.ops_members m where m.user_id=p_user and m.active and m.unit<>'RNS_ONLY')
+ else p_key=any(ops_internal.report_legacy_keys(p_user)) end
+$$;
+revoke all on function ops_internal.report_cap_base(uuid,text) from public,anon,authenticated;
 create function ops_internal.report_cap_write_allowed(p_key text,p_op text) returns boolean
 language sql stable security definer set search_path='' as $$
  select case when auth.uid() is null then false
  when exists(select 1 from public.ops_members m where m.user_id=auth.uid() and m.active and m.unit='ADMIN') then true
  when not exists(select 1 from ops_internal.report_tier_caps c where c.user_id=auth.uid() and c.module_key=p_key) then true
- else ops_internal.has_report(array[p_key]) and exists(select 1 from ops_internal.report_tier_caps c
+ else ops_internal.report_cap_base(auth.uid(),p_key) and ops_internal.report_cap_read_allowed(p_key) and exists(select 1 from ops_internal.report_tier_caps c
  where c.user_id=auth.uid() and c.module_key=p_key and (c.level='admin' or (c.level='manage' and p_op in ('INSERT','UPDATE')))) end
 $$;
 revoke all on function ops_internal.report_cap_write_allowed(text,text) from public,anon;
@@ -94,7 +110,12 @@ begin
  ('ops_quick_personal_draft','quick-shift-report'),
  ('ereport_form_drafts','ereport'),
  ('ops_ereport_roster','ereport'),
- ('manager_ereport_handover','ereport')
+ ('manager_ereport_handover','ereport'),
+ ('manager_radio_config','radio-custody'),
+ ('manager_radio_devices','radio-custody'),
+ ('manager_radio_events','radio-custody'),
+ ('manager_radio_incidents','radio-custody'),
+ ('manager_radio_stock_events','radio-custody')
  ) as t(table_name,module_key) loop
   -- Fail atomically on missing tables; never silently skip an enforcement surface.
   execute format('create policy v407_cap_insert on public.%I as restrictive for insert to authenticated with check ((select ops_internal.report_cap_write_allowed(%L,''INSERT'')))',r.table_name,r.module_key);
@@ -103,6 +124,72 @@ begin
   execute format('create trigger v407_cap_guard before insert or update or delete on public.%I for each statement execute function ops_internal.report_cap_guard(%L)',r.table_name,r.module_key);
  end loop;
 end $$;
+
+-- Private ERP tables are mutated by security-definer RPCs. Their existing
+-- ownership and grant checks stay intact; explicit view/none prevents mutation.
+create trigger v407_cap_guard before insert or update or delete on ops_internal.ereport_bbbt_device_ranges
+ for each statement execute function ops_internal.report_cap_guard('ereport');
+create trigger v407_cap_guard before insert or update or delete on ops_internal.ereport_online_sync
+ for each statement execute function ops_internal.report_cap_guard('ereport');
+-- Edge Functions using service_role must authorize with the caller JWT before effects.
+create function ops_internal.module_authorize_write(p_key text) returns boolean
+language sql stable security definer set search_path='' as $$
+ select ops_internal.report_cap_base(auth.uid(),p_key)
+  and ops_internal.report_cap_read_allowed(p_key)
+  and ops_internal.report_cap_write_allowed(p_key,'UPDATE')
+$$;
+revoke all on function ops_internal.module_authorize_write(text) from public,anon;
+grant execute on function ops_internal.module_authorize_write(text) to authenticated;
+create function public.manager_module_authorize_write(p_key text) returns boolean
+language sql stable set search_path='' as $$ select ops_internal.module_authorize_write(p_key) $$;
+revoke all on function public.manager_module_authorize_write(text) from public,anon;
+grant execute on function public.manager_module_authorize_write(text) to authenticated;
+
+-- Existing RLS and radio read RPCs use these predicates; view still reads exactly
+-- the old scope. All inventory/sign/incident mutations are stopped by the table triggers.
+create or replace function ops_internal.radio_can_sign() returns boolean
+language sql stable security definer set search_path='' as $$
+ select ops_internal.has_report(array['ereport']::text[]) and ops_internal.report_cap_read_allowed('radio-custody')
+$$;
+create or replace function ops_internal.radio_can_manage() returns boolean
+language sql stable security definer set search_path='' as $$
+ select ops_internal.report_cap_read_allowed('radio-custody') and exists(
+ select 1 from public.ops_members m where m.user_id=auth.uid() and m.active
+ and (m.unit='ADMIN' or exists(select 1 from public.manager_radio_managers r where r.user_id=m.user_id)))
+$$;
+-- EREPORT handover file upload and deletion are part of existing two-party flow.
+-- Restrictive policies only narrow existing bucket-specific grants.
+create policy v407_handover_insert on storage.objects as restrictive for insert to authenticated
+ with check(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','INSERT')));
+create policy v407_handover_update on storage.objects as restrictive for update to authenticated
+ using(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','UPDATE')))
+ with check(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','UPDATE')));
+create policy v407_handover_delete on storage.objects as restrictive for delete to authenticated
+ using(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','DELETE')));
+-- Wrap existing roster RPC, retaining its validation, rev checks, audit and roles.
+-- Do not grant access to the former implementation.
+alter function public.cxr_roster_api(text,jsonb) set schema ops_internal;
+alter function ops_internal.cxr_roster_api(text,jsonb) rename to cxr_roster_api_legacy;
+revoke all on function ops_internal.cxr_roster_api_legacy(text,jsonb) from public,anon,authenticated;
+create function ops_internal.cxr_roster_capped(op text,payload jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare r jsonb;
+begin
+ if not ops_internal.report_cap_read_allowed('work-roster') then raise insufficient_privilege; end if;
+ if op not in ('read','check','check-leave-admin','leave-drive-id','accounts') and not ops_internal.report_cap_write_allowed('work-roster','UPDATE') then raise insufficient_privilege; end if;
+ r:=ops_internal.cxr_roster_api_legacy(op,payload);
+ if not ops_internal.report_cap_write_allowed('work-roster','UPDATE') then
+  if op='check' or op='check-leave-admin' then return 'false'::jsonb; end if;
+  if op='read' then return r||jsonb_build_object('manager',false,'leaveAdmin',false); end if;
+ end if;
+ return r;
+end $$;
+revoke all on function ops_internal.cxr_roster_capped(text,jsonb) from public,anon;
+grant execute on function ops_internal.cxr_roster_capped(text,jsonb) to authenticated;
+create function public.cxr_roster_api(op text default 'read',payload jsonb default '{}'::jsonb) returns jsonb
+language sql security invoker set search_path='' as $$ select ops_internal.cxr_roster_capped(op,payload) $$;
+revoke all on function public.cxr_roster_api(text,jsonb) from public,anon;
+grant execute on function public.cxr_roster_api(text,jsonb) to authenticated;
 
 create function ops_internal.assert_report_cap_admin() returns void
 language plpgsql security definer set search_path='' as $$
@@ -140,13 +227,13 @@ begin
  perform 1 from public.ops_members where user_id=auth.uid() for update;
  perform ops_internal.assert_report_cap_admin();
  for c in select value from jsonb_array_elements(p_changes) loop
-  if jsonb_typeof(c)<>'object' or not (c ?& array['user_id','module','level','expected']) then raise exception 'INVALID_CHANGE' using errcode='22023'; end if;
+  if jsonb_typeof(c)<>'object' or not (c ?& array['user_id','module','level','expected']) or (c - array['user_id','module','level','expected'])<>'{}'::jsonb then raise exception 'INVALID_CHANGE' using errcode='22023'; end if;
   target:=(c->>'user_id')::uuid; k:=c->>'module'; lvl:=c->>'level'; expected:=c->>'expected';
-  if target is null or k is null or k not in ('report','analysis','viber-report','quick-shift-report','shuttle','ereport','data-storage')
+  if target is null or k is null or k not in ('report','analysis','viber-report','quick-shift-report','shuttle','ereport','data-storage','radio-custody','work-roster')
     or (lvl is not null and lvl not in ('none','view','manage','admin'))
     or (expected is not null and expected not in ('none','view','manage','admin')) then
     raise exception 'INVALID_CHANGE' using errcode='22023'; end if;
-  if (select count(*) from jsonb_array_elements(p_changes) x where x->>'user_id'=target::text and x->>'module'=k)>1 then
+  if (select count(*) from jsonb_array_elements(p_changes) x where (x->>'user_id')::uuid=target and x->>'module'=k)>1 then
     raise exception 'DUPLICATE_CHANGE' using errcode='22023'; end if;
   if target=auth.uid() then raise exception 'PROTECTED_ACCOUNT' using errcode='42501'; end if;
   perform 1 from public.ops_members where user_id=target and active and unit<>'ADMIN' for update;
@@ -154,7 +241,7 @@ begin
   perform 1 from public.sags_docs_members where user_id=target for update;
   if exists(select 1 from public.sags_docs_members where user_id=target and lower(role)='admin') then
     raise exception 'PROTECTED_ACCOUNT' using errcode='42501'; end if;
-  if lvl is not null and lvl<>'none' and not (k=any(ops_internal.report_legacy_keys(target))) then
+  if lvl is not null and lvl<>'none' and not ops_internal.report_cap_base(target,k) then
     raise exception 'BASE_PERMISSION_REQUIRED' using errcode='42501'; end if;
   select level into old from ops_internal.report_tier_caps where user_id=target and module_key=k;
   if old is distinct from expected then raise exception 'STALE_CAP' using errcode='40001'; end if;

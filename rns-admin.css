@@ -126,3 +126,6 @@
 .paAuditRow{display:grid;grid-template-columns:1fr 1fr;gap:5px;padding:10px;border-bottom:1px solid var(--m-line,#a3b5c7)}
 .paAuditRow small{grid-column:1/-1}
 @media(max-width:850px),(pointer:coarse){.paTier{grid-template-columns:1fr}.paTier select,.paTier button{min-height:44px}.paAuditRow{grid-template-columns:1fr}}
+.paReadControls{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
+.paReadControls label{display:grid;gap:5px}.paReadDetail{display:grid;grid-template-columns:minmax(150px,1fr) 1fr 2fr;gap:9px;padding:12px 0;border-bottom:1px solid var(--m-line,#a3b5c7);overflow-wrap:anywhere}.paReadDetail p{margin:0;white-space:pre-wrap}
+@media(max-width:850px),(pointer:coarse){.paReadControls,.paReadDetail{grid-template-columns:1fr}.paReadDetail{gap:5px}.paReadControls input,.paReadControls select{min-height:44px}}
