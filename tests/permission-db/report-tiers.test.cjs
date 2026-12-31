@@ -36,12 +36,15 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  elsif op='check' then return 'true'::jsonb;
  else update public.fixture_roster set v=v+1; return '{}'::jsonb; end if; end $$;`);
  for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete on public.${t} to authenticated; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(${k==='radio-custody'?'(ops_internal.radio_can_sign() or ops_internal.radio_can_manage())':`ops_internal.has_report(array['${k}'])`});`);
+ await run(`create function public.ops_manager_full_backup() returns jsonb language sql stable security definer set search_path='' as $$ select '{"fixture":true}'::jsonb $$; create function public.ops_manager_archive_now(p_day date) returns uuid language sql security definer set search_path='' as $$ select '00000000-0000-0000-0000-000000000010'::uuid $$;`);
  await run(sql);
  await run("create policy old_department on public.ops_flights as restrictive for insert to authenticated with check (auth.uid() <> '"+other+"'::uuid)");
  await run("create function public.test_erp_private() returns void language sql security definer set search_path='' as $$ insert into ops_internal.ereport_bbbt_device_ranges values(1) $$; grant execute on function public.test_erp_private() to authenticated;");
  await run("create function public.test_definer_write() returns void language sql security definer set search_path='' as $$ update public.ops_flights set v=99 where id=1 $$; grant execute on function public.test_definer_write() to authenticated;");
  await login(user);
  assert.deepEqual((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,{});
+ assert.deepEqual((await q('select public.ops_manager_full_backup() as backup'))[0].backup,{fixture:true});
+ await denied(()=>q('select ops_internal.ops_manager_full_backup_legacy()'));
  // A revoked member must not be allowed through a permissive legacy definer RPC.
  await run('reset role');await q("update public.ops_members set active=false where user_id=$1",[user]);
  await login(user);
@@ -77,6 +80,8 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  }
  await denied(()=>q('select public.test_definer_write()'));
  await denied(()=>q('select public.test_erp_private()'));
+ await denied(()=>q('select public.ops_manager_full_backup()'));
+ await denied(()=>q("select public.ops_manager_archive_now('2026-12-31')"));
  assert.equal((await q("select public.manager_module_authorize_write('shuttle') as ok"))[0].ok,false);
  await denied(()=>q("insert into storage.objects values(1,'ereport-handover')"));
  await q("insert into storage.objects values(2,'other')");
@@ -97,9 +102,17 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await login(user);await q('delete from public.ops_flights where id=2');
  await login(admin);assert.equal(await set([change(user,'report','none','admin')]),1);
  await login(user);assert.equal((await q('select * from public.ops_flights')).length,0);
+ // Even if data-storage is changed back to its old permission, a denied
+ // constituent module must not be leaked through aggregate archives.
+ await login(admin);assert.equal(await set([change(user,'data-storage',null,'view')]),1);
+ await login(user);await denied(()=>q('select public.ops_manager_full_backup()'));
+ await denied(()=>q("select public.ops_manager_archive_now('2026-12-31')"));
+ assert.equal((await q('select * from public.ops_daily_archive')).length,0);
+ await login(admin);assert.equal(await set([change(user,'data-storage','view')]),1);
+ await login(user);
  await denied(()=>q('select public.test_definer_write()'));
  await login(admin);assert.equal(await set([change(user,'report',null,'none')]),1);
- assert.equal((await q('select public.manager_report_tiers_audit() as a'))[0].a.length,keys.length+5);
+ assert.equal((await q('select public.manager_report_tiers_audit() as a'))[0].a.length,keys.length+7);
  await set([change(user,'radio-custody','none','view'),change(user,'work-roster','none','view')]);
  await login(user);assert.equal((await q('select * from public.manager_radio_devices')).length,0);
  await denied(()=>q("select public.cxr_roster_api('read','{}')"));

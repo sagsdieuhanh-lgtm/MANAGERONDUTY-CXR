@@ -146,6 +146,48 @@ language sql stable set search_path='' as $$ select ops_internal.module_authoriz
 revoke all on function public.manager_module_authorize_write(text) from public,anon;
 grant execute on function public.manager_module_authorize_write(text) to authenticated;
 
+-- The LIVE full backup and daily archive aggregate several modules under
+-- SECURITY DEFINER. Never allow an explicit denial to be bypassed via a
+-- different module. Do not return a partial JSON that would corrupt restores.
+-- Preserve pre-existing full-backup eligibility for unmodified accounts.
+create function ops_internal.report_full_backup_allowed(p_write boolean) returns boolean
+language sql stable security definer set search_path='' as $$
+ select ops_internal.has_report(array['data-storage']::text[])
+ and not exists(select 1 from ops_internal.report_tier_caps c
+  where c.user_id=auth.uid() and c.level='none'
+   and c.module_key in ('report','shuttle','quick-shift-report','ereport'))
+ and (not p_write or ops_internal.report_cap_write_allowed('data-storage','UPDATE'))
+$$;
+revoke all on function ops_internal.report_full_backup_allowed(boolean) from public,anon;
+grant execute on function ops_internal.report_full_backup_allowed(boolean) to authenticated;
+create policy v407_archive_read_cap on public.ops_daily_archive as restrictive for select to authenticated
+ using((select ops_internal.report_full_backup_allowed(false)));
+alter function public.ops_manager_full_backup() set schema ops_internal;
+alter function ops_internal.ops_manager_full_backup() rename to ops_manager_full_backup_legacy;
+alter function public.ops_manager_archive_now(date) set schema ops_internal;
+alter function ops_internal.ops_manager_archive_now(date) rename to ops_manager_archive_now_legacy;
+revoke all on function ops_internal.ops_manager_full_backup_legacy(),ops_internal.ops_manager_archive_now_legacy(date) from public,anon,authenticated;
+create function ops_internal.report_full_backup_capped() returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+begin
+ if not ops_internal.report_full_backup_allowed(true) then raise insufficient_privilege; end if;
+ return ops_internal.ops_manager_full_backup_legacy();
+end $$;
+create function ops_internal.report_archive_now_capped(p_day date) returns uuid
+language plpgsql security definer set search_path='' as $$
+begin
+ if not ops_internal.report_full_backup_allowed(true) then raise insufficient_privilege; end if;
+ return ops_internal.ops_manager_archive_now_legacy(p_day);
+end $$;
+revoke all on function ops_internal.report_full_backup_capped(),ops_internal.report_archive_now_capped(date) from public,anon;
+grant execute on function ops_internal.report_full_backup_capped(),ops_internal.report_archive_now_capped(date) to authenticated;
+create function public.ops_manager_full_backup() returns jsonb
+language sql stable security invoker set search_path='' as $$ select ops_internal.report_full_backup_capped() $$;
+create function public.ops_manager_archive_now(p_day date) returns uuid
+language sql security invoker set search_path='' as $$ select ops_internal.report_archive_now_capped(p_day) $$;
+revoke all on function public.ops_manager_full_backup(),public.ops_manager_archive_now(date) from public,anon;
+grant execute on function public.ops_manager_full_backup(),public.ops_manager_archive_now(date) to authenticated;
+
 -- Existing RLS and radio read RPCs use these predicates; view still reads exactly
 -- the old scope. All inventory/sign/incident mutations are stopped by the table triggers.
 create or replace function ops_internal.radio_can_sign() returns boolean
