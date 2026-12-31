@@ -86,6 +86,25 @@ const fitResults=await p.evaluate(async()=>{
  return results
 });assert.equal(new Set(fitResults.map(x=>x.form)).size,7);for(const r of fitResults){assert.ok(r.full,'Data truncated: '+JSON.stringify(r));assert.ok(r.shrunk,'Expected long value to shrink: '+JSON.stringify(r));assert.ok(r.within,'Text outside field: '+JSON.stringify(r))}console.log('PASS all seven ERP forms long text and notes auto-fit',fitResults.length);
 
+// Identical data, actual PDF generator, different viewport, DPR and user agent.
+ const pdfProfiles=[{viewport:{width:1440,height:900},deviceScaleFactor:1},{viewport:{width:390,height:844},deviceScaleFactor:3,hasTouch:true,userAgent:'Android Chrome'},{viewport:{width:390,height:844},deviceScaleFactor:2,hasTouch:true,userAgent:'iPhone Safari'}];
+ let canonicalHashes;
+ for(const profile of pdfProfiles){
+  const pc=await browser.newContext(profile), pp=await pc.newPage();pp.on('dialog',d=>d.dismiss());await pp.goto(origin+'/fixture.html');await pp.locator('.er20-date-heading').waitFor();
+  const hashes=await pp.evaluate(async()=>{
+   const host=document.createElement('div');host.className='er386';host.style.cssText='position:fixed;left:-5000px;top:0;width:90vw';document.body.append(host);
+   const out={};try{for(const id of ['fsags421','fsags423','fsags551']){
+    const f=SagsEreportFormsV371.find(x=>x.id===id),values={};
+    for(const d of f.fields){if(d.type==='text')values[d.key]='NGUYỄN TRUNG KIÊN - SAGS CXR';else if(d.type==='textarea')values[d.key]='THÔNG TIN KIỂM TRA\n'+('DỮ LIỆU DÀI KIỂM TRA XUỐNG DÒNG. ').repeat(12);else if(d.type==='time')values[d.key]='12:34';else if(d.type==='date')values[d.key]='2026-12-31';else if(d.type==='number'||d.type==='computed')values[d.key]='12345';else if(d.type==='checkbox')values[d.key]=true}
+    const before=JSON.stringify(values),paper=SagsEreportV371.renderPaperPreview(f,values);host.append(paper);
+    const result=[];for(const zoom of [100,160,80,100]){paper.style.setProperty('--er386-zoom',String(zoom/100));paper.dataset.zoom=String(zoom);const blob=await SagsEreportV371.renderPaperPDF(f,values,paper);const bytes=await blob.arrayBuffer();if(!bytes.byteLength)throw Error('Empty PDF');result.push(Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes))).map(x=>x.toString(16).padStart(2,'0')).join(''))}
+    if(JSON.stringify(values)!==before)throw Error('PDF changed input values');if(new Set(result).size!==1)throw Error('PDF changed with zoom/repeated export: '+id);out[id]=result[0];paper.remove()
+   }}finally{host.remove()}return out
+  });
+  if(canonicalHashes)assert.deepEqual(hashes,canonicalHashes,'PDF differs between PC/Android/iOS Chromium profiles');else canonicalHashes=hashes;await pc.close();
+ }
+ console.log('PASS PDF 42.1/42.3/55.1 repeated export, zoom, device DPR/UA and unchanged data');
+
 const originalViewport=p.viewportSize();
 for(const width of [320,390,768,1024,1366,1920]){
  await p.setViewportSize({width,height:844});const bar=p.locator('.er518-toolbar');
