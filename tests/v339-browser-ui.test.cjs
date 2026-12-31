@@ -377,14 +377,14 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await page.locator('#shuttleZaloSetup summary').click();
        assert.ok(await page.locator('#shuttleZaloCheck').isVisible());
        await page.locator('#shuttleZaloSetup summary').click();
-       await page.locator('#rnsSharedList .rnsAccountRow').waitFor();
+       await page.locator('#rnsSharedList .paMobileCard').waitFor();
        await page.locator('#rnsLookup').fill('nguyen van test');
-       assert.equal(await page.locator('#rnsSharedList .rnsAccountRow').count(),1,'Accent-insensitive employee search');
+       assert.equal(await page.locator('#rnsSharedList .paMobileCard').count(),1,'Accent-insensitive employee search');
        const mobileAdmin=await page.evaluate(()=>{
-         const el=document.getElementById('rnsSharedList'),t=el.querySelector('table'),r=el.querySelector('tbody tr'),a=el.querySelector('.rnsAccountActions'),bounds=t.getBoundingClientRect();
-         return {display:getComputedStyle(r).display,actions:getComputedStyle(a).display,overflow:document.documentElement.scrollWidth-innerWidth,fit:bounds.left>=0&&bounds.right<=innerWidth+1,buttons:[...a.querySelectorAll('button')].every(b=>{const rect=b.getBoundingClientRect();return rect.width>0&&rect.left>=0&&rect.right<=innerWidth+1})};
+         const el=document.getElementById('rnsSharedList'),t=el.querySelector('.paMobileList'),r=el.querySelector('.paMobileCard'),a=el.querySelector('.rnsAccountActions'),bounds=t.getBoundingClientRect();
+         return {separate:!el.querySelector('table'),display:getComputedStyle(t).display,actions:getComputedStyle(a).display,overflow:document.documentElement.scrollWidth-innerWidth,fit:bounds.left>=0&&bounds.right<=innerWidth+1,buttons:[...a.querySelectorAll('button')].every(b=>{const rect=b.getBoundingClientRect();return rect.width>0&&rect.left>=0&&rect.right<=innerWidth+1})};
        });
-       assert.equal(mobileAdmin.display,'grid');assert.equal(mobileAdmin.actions,'grid');assert.ok(mobileAdmin.fit&&mobileAdmin.buttons&&mobileAdmin.overflow<=3,'Mobile account cards '+JSON.stringify(mobileAdmin));
+       assert.equal(mobileAdmin.display,'grid');assert.equal(mobileAdmin.actions,'grid');assert.ok(mobileAdmin.separate&&mobileAdmin.fit&&mobileAdmin.buttons&&mobileAdmin.overflow<=3,'Mobile account cards '+JSON.stringify(mobileAdmin));
        await page.locator('#rnsLookup').fill('');
        console.log('PASS embedded radio, trace, proof PDF and populated mobile admin account cards');
        await page.evaluate(()=>window.SagsWorkspaceV300.go('ereport'));assert.ok(!(await page.locator('#managerCopyright').isVisible()),'Copyright hidden inside EREPORT');await page.evaluate(()=>window.SagsWorkspaceV300.go('home-dashboard'));assert.ok(await page.locator('#managerCopyright').isVisible());
