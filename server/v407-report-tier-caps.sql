@@ -275,7 +275,7 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function ops_internal.permission_snapshot() from public,anon;
 grant execute on function ops_internal.permission_snapshot() to authenticated;
-create function public.manager_permission_snapshot_v407() returns jsonb
+create or replace function public.manager_permission_snapshot_v407() returns jsonb
 language sql stable security invoker set search_path='' as $$ select ops_internal.permission_snapshot() $$;
 revoke all on function public.manager_permission_snapshot_v407() from public,anon;
 grant execute on function public.manager_permission_snapshot_v407() to authenticated;
@@ -332,10 +332,10 @@ begin
  return n;
 end $$;
 -- Public API wrappers are invoker functions; private definers have narrow grants.
-create function public.manager_report_tiers_me() returns jsonb language sql stable set search_path='' as $$ select ops_internal.report_tiers_me() $$;
-create function public.manager_report_tiers_list() returns jsonb language sql stable set search_path='' as $$ select ops_internal.report_tiers_list() $$;
-create function public.manager_report_tiers_audit() returns jsonb language sql stable set search_path='' as $$ select ops_internal.report_tiers_audit() $$;
-create function public.manager_report_tiers_set(p_changes jsonb) returns integer language sql set search_path='' as $$ select ops_internal.report_tiers_set(p_changes) $$;
+create or replace function public.manager_report_tiers_me() returns jsonb language sql stable set search_path='' as $$ select ops_internal.report_tiers_me() $$;
+create or replace function public.manager_report_tiers_list() returns jsonb language sql stable set search_path='' as $$ select ops_internal.report_tiers_list() $$;
+create or replace function public.manager_report_tiers_audit() returns jsonb language sql stable set search_path='' as $$ select ops_internal.report_tiers_audit() $$;
+create or replace function public.manager_report_tiers_set(p_changes jsonb) returns integer language sql set search_path='' as $$ select ops_internal.report_tiers_set(p_changes) $$;
 revoke all on function ops_internal.report_tiers_me(),ops_internal.report_tiers_list(),ops_internal.report_tiers_audit(),ops_internal.report_tiers_set(jsonb),public.manager_report_tiers_me(),public.manager_report_tiers_list(),public.manager_report_tiers_audit(),public.manager_report_tiers_set(jsonb) from public,anon;
 grant execute on function ops_internal.report_tiers_me(),ops_internal.report_tiers_list(),ops_internal.report_tiers_audit(),ops_internal.report_tiers_set(jsonb),public.manager_report_tiers_me(),public.manager_report_tiers_list(),public.manager_report_tiers_audit(),public.manager_report_tiers_set(jsonb) to authenticated;
 commit;

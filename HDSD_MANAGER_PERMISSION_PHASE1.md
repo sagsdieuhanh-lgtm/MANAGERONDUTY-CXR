@@ -44,3 +44,9 @@ Giai đoạn tiếp theo trước khi merge:
 - Bổ sung bảo vệ kho tổng hợp: full backup JSON và tạo archive thủ công yêu cầu quyền ghi kho lưu hiện hữu; nếu ADMIN đặt KHÔNG CẤP ở một trong bốn nhóm dữ liệu nguồn (report, shuttle, quick-shift-report, ereport), từ chối truy cập archive tổng hợp và full backup thay vì tạo JSON thiếu dữ liệu. Các tài khoản không đặt giới hạn bổ sung giữ nguyên hành vi cũ. Bản lưu cũ không bị xóa, tự động server không thay đổi. Quyết định này cần kiểm thử trên staging thật gồm lịch sử/khôi phục và các bản cục bộ.
 - Bổ sung trigger bảng riêng manager_zalo_private.shuttle_saves vì RPC ops_zalo_shuttle_saved_v591 có thể ghi tín hiệu gửi dù không ghi bảng public. Quyền CHỈ XEM không được phát tín hiệu. Không đổi RPC polling/claim của thiết bị Zalo (token thiết bị độc lập; máy chủ kiểm tra chủ sở hữu ADMIN đang hoạt động). Không gửi ảnh thử.
 - Snapshot RPC v407 đọc role hiện tại, quyền gốc, mức giới hạn và CBTT trong một truy vấn. Khi có mạng, session kiểm tra lại cả thay đổi quyền gốc (không chỉ cap), thu hồi lối mở offline nếu mất EREPORT. Bỏ qua gọi kiểm tra trong lúc thiết bị thật sự offline; vẫn không thể thu hồi từ xa ngay lập tức khi mất mạng. Không tự đổi role trên DB.
+
+
+## Phát hành giai đoạn 1 (rollout an toàn)
+- SQL LIVE duy nhất: `server/v407-permission-preview.sql` — chỉ đọc snapshot quyền gốc; không sửa RLS, quyền tài khoản, thủ tục ghi hoặc dữ liệu. API đặt giới hạn 3 cấp khóa tại máy chủ; giao diện hiển thị chưa kích hoạt. Quản lý quyền hiện hữu và các phần giao diện tập trung được phát hành.
+- `server/v407-report-tier-caps.sql` vẫn là migration giai đoạn 2, không chạy khi deploy Pages; chỉ kích hoạt sau staging thật, rà soát Edge/service-role, thu hồi offline và DELETE nội bộ. Các wrapper tương thích được thay thế khi nâng cấp; không tự cấp quyền.
+- Rollback giao diện: sử dụng commit LIVE trước đó; snapshot tương thích là bổ sung, có thể giữ nguyên, không tác động nghiệp vụ cũ.

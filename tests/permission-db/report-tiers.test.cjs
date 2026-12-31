@@ -39,6 +39,17 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  else update public.fixture_roster set v=v+1; return '{}'::jsonb; end if; end $$;`);
  for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete on public.${t} to authenticated; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(${k==='radio-custody'?'(ops_internal.radio_can_sign() or ops_internal.radio_can_manage())':`ops_internal.has_report(array['${k}'])`});`);
  await run(`create function public.ops_manager_full_backup() returns jsonb language sql stable security definer set search_path='' as $$ select '{"fixture":true}'::jsonb $$; create function public.ops_manager_archive_now(p_day date) returns uuid language sql security definer set search_path='' as $$ select '00000000-0000-0000-0000-000000000010'::uuid $$;`);
+ await run(fs.readFileSync(path.join(__dirname,'../../server/v407-permission-preview.sql'),'utf8'));
+ await login(user);
+ assert.deepEqual((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,{});
+ assert.equal((await q('select public.manager_permission_snapshot_v407() as snapshot'))[0].snapshot.unit,'DH');
+ assert.equal((await q('select public.manager_report_tiers_list() as items'))[0].items,null);
+ await denied(()=>set([change(user,'report','admin')]));
+ await login(admin);await denied(()=>set([change(user,'report','view')]));
+ await run('reset role');await q("update public.ops_members set active=false where user_id=$1",[user]);
+ await login(user);assert.equal((await q('select public.manager_permission_snapshot_v407() as snapshot'))[0].snapshot,null);
+ await run('reset role');await q("update public.ops_members set active=true where user_id=$1",[user]);
+ await q("select set_config('request.jwt.claim.sub','',false)");
  await run(sql);
  await run("create policy old_department on public.ops_flights as restrictive for insert to authenticated with check (auth.uid() <> '"+other+"'::uuid)");
  await run("create function public.test_erp_private() returns void language sql security definer set search_path='' as $$ insert into ops_internal.ereport_bbbt_device_ranges values(1) $$; grant execute on function public.test_erp_private() to authenticated;");
