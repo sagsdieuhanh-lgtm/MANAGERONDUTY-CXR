@@ -321,3 +321,4 @@ await p.getByRole('button',{name:'E-REPORT · 7 MẪU',exact:true}).click();awai
  console.log('PASS ULD captures offline, appended PDF on 42.1/42.3/55.1, retained on reopen and removed when empty');
 }finally{if(browser)await browser.close();app.close()}})().catch(e=>{console.error(e);process.exitCode=1});
 
+

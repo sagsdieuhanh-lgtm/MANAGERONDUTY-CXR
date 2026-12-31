@@ -11,3 +11,4 @@ r=api.build({rows:Array.from({length:120},(_,i)=>make('DH'+i,'2026-12-30','2026-
 r=api.build({rows:[],createCanvas:fakeCanvas});assert.equal(r.pageCount,1);check(r);
 const js=fs.readFileSync(path.join(__dirname,'../radio/sign-only.js'),'utf8');assert.doesNotMatch(js,/window\.print\(/);assert.match(js,/RadioReportPDF\.build/);assert.match(js,/RadioReportPDF\.download/);
 console.log('PASS radio PDF paired timestamps, chronological/numeric order, one-page and multi-page output, PDF xref, no print dialog');
+

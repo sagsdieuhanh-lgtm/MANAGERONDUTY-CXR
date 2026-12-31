@@ -16,3 +16,4 @@ self.addEventListener('fetch',e=>{
  if(pinned.includes(u.href)||u.pathname.startsWith(new URL('forms/',base).pathname)&&u.pathname.endsWith('.png')&&!u.search){e.respondWith((async()=>await cached(u.href)||fetch(r))())}
 });
 
+

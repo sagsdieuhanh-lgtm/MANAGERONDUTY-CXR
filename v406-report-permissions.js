@@ -13,7 +13,15 @@
   return all.filter(k=>stored.includes(k));
  }
  function has(role,stored,key,active=true){return effective(role,stored,active).includes(key)}
+ // null means unknown/unverified (including transport error), never legacy grants.
+ const tierKeys=new Set([...all,'radio-custody','work-roster']);
+ function validateCaps(value){
+  if(!value||Object.getPrototypeOf(value)!==Object.prototype)return null;
+  const entries=Object.entries(value);
+  if(entries.some(([k,v])=>!tierKeys.has(k)||!['none','view','manage','admin'].includes(v)))return null;
+  return Object.fromEntries(entries);
+ }
  const label=k=>entries.find(x=>x[0]===k)?.[1]||k;
- root.SagsReportPermissionsV406={entries,all,effective,has,label};
+ root.SagsReportPermissionsV406={entries,all,effective,has,label,validateCaps};
  if(typeof module!=='undefined'&&module.exports)module.exports=root.SagsReportPermissionsV406;
 })(typeof window==='undefined'?globalThis:window);

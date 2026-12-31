@@ -7,3 +7,4 @@
 - PDF A4 ngang, bảng gọn và số trang; tự ngắt trang khi không đủ chỗ, không bỏ dòng. Thông tin báo mất/tìm thấy xuất khi có. Nếu cần ảnh, bật Kèm ảnh xác nhận; ảnh ở phụ lục, giới hạn 60 lượt; lỗi tải/giải mã ảnh không xuất thiếu. Dữ liệu không có ảnh hiển thị rõ.
 - Nếu trình duyệt di động mở PDF thay vì tải tự động, dùng liên kết tải lại sau khi tạo file; không cần dùng lệnh In.
 - PDF dùng font tiếng Việt cố định có giấy phép OFL, được render thành ảnh chất lượng cao, không có lớp text tìm kiếm riêng. Không thay đổi dữ liệu, nghiệp vụ ký nhận/trả, quyền hay các biểu mẫu E-REPORT build 586.
+

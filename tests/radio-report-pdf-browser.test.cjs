@@ -37,3 +37,4 @@ const app=http.createServer((req,res)=>{const p=path.resolve(root,'.'+new URL(re
  console.log('PASS direct radio PDF download on desktop and mobile (mock backend), 34 paired rows on one page, repeated export and trace');
  }finally{if(browser)await browser.close();app.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
+

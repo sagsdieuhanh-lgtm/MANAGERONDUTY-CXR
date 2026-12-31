@@ -45,3 +45,25 @@ html[data-theme=dark] .nr-shell,body[data-theme=dark] .nr-shell,html[data-manage
  .nr-shell .nr-fast-total{font-size:13px}
  .nr-shell .nr-footer>.nr-actions button.nr-primary{flex-basis:100%}
 }
+
+
+/* Read-only night report: semantic PC tables, separate mobile cards. No write controls. */
+.nr-readonly .nr-read-head,.nr-readonly .nr-read-block{padding:12px;border:1px solid var(--m-line,#cad6e0);background:var(--m-surface,#fff);border-radius:10px;margin-bottom:8px}
+.nr-readonly .nr-read-head{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px}
+.nr-readonly .nr-read-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.nr-readonly .nr-read-tools :is(input,select){min-height:36px;padding:5px;max-width:100%}
+.nr-readonly .nr-read-body{display:grid;gap:7px;min-width:0}
+.nr-readonly .nr-read-block{overflow:auto}
+.nr-readonly .nr-read-block h3{font-size:14px;margin:0 0 8px}
+.nr-readonly .nr-read-table{width:100%;border-collapse:collapse;font-size:12px}
+.nr-readonly .nr-read-table :is(th,td){padding:7px;border:1px solid var(--m-line,#d2dbe4);text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;vertical-align:top}
+.nr-readonly .nr-read-table th{background:var(--m-soft,#edf2f7)}
+.nr-readonly .nr-read-cards{display:none}
+.nr-readonly .nr-read-block img{max-width:100%;height:auto}
+@media(max-width:767px){
+ .nr-readonly .nr-read-head,.nr-readonly .nr-read-tools{display:grid;grid-template-columns:minmax(0,1fr);width:100%;box-sizing:border-box}
+ .nr-readonly .nr-read-table{display:none}
+ .nr-readonly .nr-read-cards{display:grid;gap:6px}
+ .nr-readonly .nr-read-card{padding:8px;border:1px solid var(--m-line,#cad6e0);border-radius:8px}
+ .nr-readonly .nr-read-card>div{display:grid;grid-template-columns:minmax(84px,1fr) minmax(0,1.5fr);gap:5px;padding:4px 0;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}
+}

@@ -985,3 +985,4 @@ html:root body :is(#v300Root #v300Page,#v300Page,main) dialog.er392-sheet[open]:
  html:root body #v300Root #v300Page>.er20-workspace>.er560-pc-active.er389-editor{grid-area:2/2/4/-1!important}
  html:root body #v300Root #v300Page>.er20-workspace>.er560-pc-active .er371-paper-wrap{max-height:max(300px,calc(100dvh - 185px))!important}
 }
+

@@ -9,7 +9,8 @@ const app=http.createServer((req,res)=>{const filename=new URL(req.url,'http://l
  try{
  browser=await chromium.launch({executablePath,headless:true,args:['--no-sandbox','--disable-dev-shm-usage','--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']});
  for(const viewport of [{width:360,height:640},{width:1280,height:800}]){
- const ctx=await browser.newContext({viewport,permissions:['camera'],timezoneId:'Asia/Ho_Chi_Minh'});
+ const mobile=viewport.width<500;
+ const ctx=await browser.newContext({viewport,hasTouch:mobile,isMobile:mobile,permissions:['camera'],timezoneId:'Asia/Ho_Chi_Minh'});
  await ctx.route('**/*',r=>r.request().url().startsWith(origin)?r.continue():r.abort());
  await ctx.addInitScript(()=>{
  const held='2026-12-22T18:15:00+07:00',old='2026-12-21T18:15:00+07:00',uid='mock-user';
@@ -20,12 +21,14 @@ const app=http.createServer((req,res)=>{const filename=new URL(req.url,'http://l
  window.supabase={createClient:()=>({
   auth:{getUser:()=>result({user:{id:uid,app_metadata:{}}}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
   from(t){return {select(){return this},eq(){return this},maybeSingle(){assertTable('ops_members',t);return result({active:true,unit:'DH',display_name:'Tôi'})},single(){assertTable('manager_radio_config',t);return result({enabled:true})},order(){assertTable('manager_radio_devices',t);return result(devices)}}},
-  rpc(n,args){if(n==='manager_radio_can_sign')return result(true);if(n==='manager_radio_can_manage')return result(false);if(n==='manager_radio_board')return result(board);if(n==='manager_radio_pending_devices')return result(board.filter(x=>x.held_at).map(({code,held_at})=>({code,held_at})));if(n==='manager_radio_sign'){window.__qaCalls.push(args);return result({ok:true,signed_at:held})}throw Error(n)}
+  rpc(n,args){if(n==='manager_report_tiers_me')return result(window.__qaRadioTier?{'radio-custody':window.__qaRadioTier}:{});if(n==='manager_radio_can_sign')return result(true);if(n==='manager_radio_can_manage')return result(false);if(n==='manager_radio_board')return result(board);if(n==='manager_radio_pending_devices')return result(board.filter(x=>x.held_at).map(({code,held_at})=>({code,held_at})));if(n==='manager_radio_sign'){window.__qaCalls.push(args);return result({ok:true,signed_at:held})}throw Error(n)}
  })};function assertTable(want,got){if(want!==got)throw Error(got)}
  });
  const page=await ctx.newPage();page.clock.setFixedTime(new Date('2026-12-23T01:00:00+07:00'));
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto(origin+'/radio/index.html');await page.locator('#work').waitFor({state:'visible'});
+ assert.equal(await page.locator('html').getAttribute('data-radio-layout'),mobile?'mobile':'pc');
+ assert.equal(await page.locator(mobile?'#more13 #manageTab':'#radioNav > #manageTab').count(),1);
  assert.equal(await page.locator('#freeCount').innerText(),'1');assert.equal(await page.locator('#heldCount').innerText(),'1');
  assert.equal(await page.locator('#pendingBox').getAttribute('open'),null);
  await page.locator('#pendingSummary').click();
@@ -62,6 +65,13 @@ const app=http.createServer((req,res)=>{const filename=new URL(req.url,'http://l
  await openReceive('ĐH04');await page.locator('#shift').selectOption('PM');assert.equal(await page.locator('#receiveWarning').getAttribute('data-same-duty'),'false');assert.equal(await page.locator('#submit').isDisabled(),true);await page.locator('#cancel').click();
  await page.locator('#devices .device').filter({hasText:'ĐH01'}).getByRole('button',{name:'Ký nhận'}).click();assert.equal(await page.locator('#receiveWarning').isVisible(),false);assert.equal(await page.locator('#receiveAckWrap').isVisible(),false);await page.locator('#cancel').click();
  await page.locator('#devices .device').filter({hasText:'ĐH02'}).getByRole('button',{name:'Ký trả'}).click();assert.equal(await page.locator('#receiveAckWrap').isVisible(),false);await page.locator('#cancel').click();
+ // Downgrade during the same login; reload permissions without touching real DB.
+ await page.evaluate(()=>{window.__qaRadioTier='view'});
+ await page.locator('#refresh').click();
+ await page.waitForFunction(()=>document.querySelector('#account').textContent.includes('CHỈ XEM')&&!document.querySelector('#refresh').disabled);
+ assert.equal(await page.locator('#devices .device').count(),2);
+ assert.equal(await page.locator('#devices button,#pendingList button').count(),0);
+ assert.equal(await page.evaluate(()=>window.__qaCalls.length),1);
  assert.deepEqual(errors,[]);await ctx.close();
  }
  console.log('PASS V2.15 radio receiving warnings and photo flow on mobile and desktop (mocked backend)');

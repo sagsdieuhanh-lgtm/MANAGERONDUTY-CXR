@@ -51,3 +51,4 @@
  function download(bytes,filename,host){const u=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'})),link=document.createElement('a');link.href=u;link.download=filename;link.textContent='Tải lại '+filename;host?.replaceChildren(link);if(!host)document.body.append(link);link.click();if(!host)link.remove();setTimeout(()=>URL.revokeObjectURL(u),300000)}
  return {loadFonts,dateKey,time,sortRows,pairCells,pdfBytes,build,download};
 });
+
