@@ -1329,7 +1329,7 @@
    if(view==='radio-custody'&&k!==view&&$('managerRadioFrame')?.contentWindow?.SagsRadioEmbedded?.canLeave()===false)return status('Đang thao tác bộ đàm. Đóng biểu mẫu hoặc hoàn tất giao dịch trước khi chuyển.',true);
    if(view==='ereport'&&k!==view&&(root.SagsEreportV371?.busy()||!root.SagsEreportV371?.canLeave()))return;
    if(view==='data-storage'&&k!==view&&root.SagsEreportV371?.busy())return;
-   if(view==='read-sign'&&k!==view&&typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return status('Đang xử lý dữ liệu. Chưa chuyển màn hình.',true);
+   if((view==='read-sign'||view==='admin')&&k!==view&&typeof managerPendingWrites!=='undefined'&&managerPendingWrites)return status('Đang xử lý dữ liệu. Chưa chuyển màn hình.',true);
    if(saving)return status('Đang lưu dữ liệu phòng. Chưa chuyển màn hình.',true);
    const f=$('v368QuickFrame');if(view==='quick-shift-report'&&k!==view&&f?.contentWindow?.SagsQuickShiftCloud?.busy())return status('Đang lưu báo cáo ca trực. Chưa chuyển màn hình.',true);
    const previous=view,erpEntryDay=date();view=k;if(k==='viber-report'&&previous!==k)viberSelectedDay=tomorrowVN();if(k==='shuttle'&&previous!==k&&$('shuttleServiceDate'))$('shuttleServiceDate').value=tomorrowVN();try{localStorage.setItem('sags.manager.route.'+user().id,k);}catch{}

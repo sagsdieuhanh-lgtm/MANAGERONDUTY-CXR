@@ -83,13 +83,15 @@
    const targets=accounts.filter(x=>bulkTargets.has(x.id)&&x.radar_unit!=='ADMIN'&&x.rns_role!=='admin'&&x.radio_manage_eligible&&(x.radar_active===true||(!granted&&x.radio_manage))&&x.radio_manage!==granted);
    if(!targets.length)return mark('rnsSharedStatus','Không có quyền nào cần thay đổi.');
    if(!confirm((granted?'CẤP':'THU HỒI')+' QUẢN LÝ BỘ ĐÀM cho '+targets.length+' tài khoản?\n'+targets.map(x=>x.display_name+' · '+x.email).join('\n')+'\nChỉ thay đổi quyền này; lưu nhật ký từng tài khoản.'))return;
-   bulkBusy=true;const host=$('rnsSharedList');host.inert=true;let failed=[],submitted=[];
+   bulkBusy=true;const host=$('rnsSharedList'),actor=typeof me==='undefined'?null:me?.id;
+   const endWrite=typeof managerBeginWrite==='function'?managerBeginWrite():()=>{};
+   host.inert=true;let failed=[],submitted=[];
    try{
      const fresh=await sb.rpc('manager_radio_permission_list');
      if(fresh.error||!Array.isArray(fresh.data))throw Error('Không xác minh được quyền trước khi lưu.');
      const byId=new Map(fresh.data.map(x=>[x.user_id,x]));
      for(const x of targets){
-       if(unit!=='ADMIN'){failed.push(x);continue}
+       if(unit!=='ADMIN'||(actor&&me?.id!==actor)){failed.push(x);continue}
        const now=byId.get(x.id);
        if(!now||now.unit==='ADMIN'||now.granted!==x.radio_manage){failed.push(x);continue}
        try{const result=await sb.rpc('manager_radio_permission_set',{p_user:x.id,p_granted:granted});if(result.error)throw result.error;submitted.push(x)}catch{failed.push(x)}
@@ -99,7 +101,7 @@
      const uncertain=submitted.filter(x=>!confirmed.includes(x));
      mark('rnsSharedStatus','Đã xác minh '+confirmed.length+'/'+targets.length+' tài khoản.'+(failed.length?' Không cập nhật: '+failed.map(x=>x.display_name||x.email).join(', '):'')+(uncertain.length?' Chưa xác minh: '+uncertain.map(x=>x.display_name||x.email).join(', '):''),failed.length+uncertain.length>0);
    }catch(e){mark('rnsSharedStatus','Không thực hiện được: '+e.message,true)}
-   finally{bulkBusy=false;host.inert=false;filter()}
+   finally{bulkBusy=false;host.inert=false;endWrite();if(unit==='ADMIN')filter()}
  }
  async function loadShared(){
    if(typeof unit==='undefined'||unit!=='ADMIN')return;
