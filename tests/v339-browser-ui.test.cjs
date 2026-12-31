@@ -320,10 +320,11 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await radio.locator('#pdfTab').click();
        await radio.locator('#from13').fill('2026-12-10');
        await radio.locator('#to13').fill('2026-12-10');
-       await radio.locator('body').evaluate(()=>{window.savedPrint=window.print;window.print=()=>{window.pdfReady=document.body.classList.contains('print13')}});
-       await radio.locator('#options13 button').click();
-       await radio.locator('#book13 table').first().waitFor();
-       assert.ok(await radio.locator('body').evaluate(()=>{window.print=window.savedPrint;return window.pdfReady&&document.querySelector('#book13').textContent.includes('Không ký trả')}));
+       await radio.locator('body').evaluate(()=>{window.savedPrint=window.print;window.print=()=>{throw Error('Unexpected print dialog')};const build=window.RadioReportPDF.build;window.RadioReportPDF.build=opts=>{window.pdfRows=opts.rows;window.pdfProofs=opts.proofs;return build(opts)}});
+       const [pdfDownload]=await Promise.all([page.waitForEvent('download'),radio.locator('#options13 button').click()]);
+       await radio.locator('#book13 a[download]').waitFor();
+       assert.equal(fs.readFileSync(await pdfDownload.path()).subarray(0,8).toString(),'%PDF-1.4');
+       assert.ok(await radio.locator('body').evaluate(()=>{window.print=window.savedPrint;return window.pdfRows.some(x=>x.label==='Không ký trả')}));
        await radio.locator('#traceTab').click();
        await radio.locator('#reportCode').selectOption('DH01');
        await radio.locator('#ledger .entry29').first().waitFor();
@@ -350,10 +351,10 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await radio.locator('#proofBody img').first().waitFor();
        assert.equal(await radio.locator('#proofBody a[download]').count(),2);
        await radio.locator('#proofClose').click();
-       await radio.locator('#reportPhotoPrint').click();
+       const [evidenceDownload]=await Promise.all([page.waitForEvent('download'),radio.locator('#reportPhotoPrint').click()]);
        const radioFrame=page.frames().find(f=>f.url().includes('/radio/index.html'));
-       await radioFrame.waitForFunction(()=>window.__radioPrinted?.photos===true);
-       assert.equal(await radioFrame.evaluate(()=>window.__radioPrinted.images),2);
+       assert.equal(fs.readFileSync(await evidenceDownload.path()).subarray(0,8).toString(),'%PDF-1.4');
+       assert.equal(await radioFrame.evaluate(()=>window.pdfProofs.flatMap(x=>x.parts).filter(x=>x.image).length),2);
        assert.ok(await page.evaluate(()=>window.__radioFixtureCalls.some(x=>x[0]==='or'&&String(x[1]).includes('actor_name.ilike')&&String(x[1]).includes('returned_for_name.ilike'))));assert.ok(await radioFrame.evaluate(()=>typeof window.supabase==='undefined'),'Embedded radio must use parent authenticated client, not its own SDK');
        await page.evaluate(()=>{sb=window.__radioOldClient;delete window.__radioOldClient;});
        await context.unroute('**/vendor/supabase.js?**');
@@ -473,3 +474,5 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
   console.log('PASS V3.39: actual Chromium login/home/shuttle for desktop/tablet/phone/smallphone; no overlap or runtime errors');
  }finally{if(browser)await browser.close();await new Promise(ok=>app.close(ok));}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+

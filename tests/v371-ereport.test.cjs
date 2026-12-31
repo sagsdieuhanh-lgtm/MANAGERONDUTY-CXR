@@ -12,7 +12,7 @@ assert.doesNotMatch(saveBody,/\.db\.|ops_ereport_revisions/);assert.doesNotMatch
 assert.match(js,/ops_flights/);assert.match(js,/localKey\('flights',c\.userId,d\)/);
 assert.match(js,/if\(standalone\)return loadCachedFlights/);
 assert.match(js,/ops_daily_archive/);assert.match(js,/ops_archive_settings/);
-assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v5999/);
+assert.match(fs.readFileSync('ereport-offline/sw.js','utf8'),/sags-manager-ereport-offline-v59911/);
 console.log('PASS E-REPORT local revisions / flight cache and independent Manager archive');
 
 assert.ok(ws.includes("./rns/native.js?v=2.20"));assert.match(ws,/from\('sags_docs_members'\)\.select\('role,active'\)/);assert.match(ws,/data\?\.active!==true/);assert.match(html,/SagsManagerRnsSession/);assert.ok(!fs.existsSync('rns/readsign.js'));console.log('PASS integrated READ & SIGN and independent RNS membership');
@@ -282,3 +282,5 @@ const pcScrollCss=fs.readFileSync('manager-ereport.css','utf8');assert.match(pcS
  const importer=js.slice(js.indexOf(' function importRoster(){'),js.indexOf(' async function loadFlights('));assert.match(importer,/mergeOperationalRoster\(/);assert.match(importer,/\.eq\('updated_at',previous\.data\.updated_at\)/);assert.match(importer,/if\(!saved\.data\)throw Error/);assert.match(importer,/showAllRoster=true/);
  console.log('PASS DAILY_ROSTER / ARRIVAL / DEPARTURE header detection, charter registration, midnight, date guard, preserve role/turnaround/ID and partial merge');
 }
+
+
