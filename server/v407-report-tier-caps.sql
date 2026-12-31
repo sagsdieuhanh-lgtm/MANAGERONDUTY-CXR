@@ -265,6 +265,20 @@ language sql stable security definer set search_path='' as $$
  then (select coalesce(jsonb_object_agg(module_key,level),'{}'::jsonb) from ops_internal.report_tier_caps where user_id=auth.uid())
  else null end
 $$;
+-- Single authoritative session snapshot: base role, legacy grants and caps
+-- are read in one statement; revocation must not rely on an old browser role.
+create function ops_internal.permission_snapshot() returns jsonb
+language sql stable security definer set search_path='' as $$
+ select jsonb_build_object('unit',m.unit,'permissions',to_jsonb(ops_internal.report_legacy_keys(m.user_id)),
+ 'caps',ops_internal.report_tiers_me(),'can_cbtt',exists(select 1 from public.manager_cbtt c where c.user_id=m.user_id))
+ from public.ops_members m where m.user_id=auth.uid() and m.active
+$$;
+revoke all on function ops_internal.permission_snapshot() from public,anon;
+grant execute on function ops_internal.permission_snapshot() to authenticated;
+create function public.manager_permission_snapshot_v407() returns jsonb
+language sql stable security invoker set search_path='' as $$ select ops_internal.permission_snapshot() $$;
+revoke all on function public.manager_permission_snapshot_v407() from public,anon;
+grant execute on function public.manager_permission_snapshot_v407() to authenticated;
 create function ops_internal.report_tiers_list() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin

@@ -23,6 +23,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  insert into public.sags_docs_members values ('${protectedUser}','admin');
  create function ops_internal.has_report(text[]) returns boolean language sql as $$ select true $$;
  create table public.manager_radio_managers(user_id uuid primary key);
+ create table public.manager_cbtt(user_id uuid primary key);
  create function ops_internal.radio_can_sign() returns boolean language sql as $$ select true $$;
  create function ops_internal.radio_can_manage() returns boolean language sql as $$ select false $$;
  create table storage.objects(id int primary key,bucket_id text); alter table storage.objects enable row level security;
@@ -45,12 +46,19 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await run("create function public.test_definer_write() returns void language sql security definer set search_path='' as $$ update public.ops_flights set v=99 where id=1 $$; grant execute on function public.test_definer_write() to authenticated;");
  await login(user);
  assert.deepEqual((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,{});
+ const snap=()=>q('select public.manager_permission_snapshot_v407() as snapshot').then(r=>r[0].snapshot);
+ assert.equal((await snap()).unit,'DH');assert.ok((await snap()).permissions.includes('ereport'));
+ await run('reset role');await q("update public.ops_members set report_permissions=array['report'] where user_id=$1",[user]);
+ await login(user);assert.deepEqual((await snap()).permissions,['report']);
+ await run('reset role');await q("update public.ops_members set report_permissions=null where user_id=$1",[user]);
+ await login(user);
  assert.deepEqual((await q('select public.ops_manager_full_backup() as backup'))[0].backup,{fixture:true});
  await denied(()=>q('select ops_internal.ops_manager_full_backup_legacy()'));
  // A revoked member must not be allowed through a permissive legacy definer RPC.
  await run('reset role');await q("update public.ops_members set active=false where user_id=$1",[user]);
  await login(user);
  assert.equal((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,null);
+ assert.equal(await snap(),null);
  await denied(()=>q('select public.test_definer_write()'));
  assert.equal((await q("select public.manager_module_authorize_write('report') as ok"))[0].ok,false);
  await run('reset role');await q("update public.ops_members set active=true where user_id=$1",[user]);

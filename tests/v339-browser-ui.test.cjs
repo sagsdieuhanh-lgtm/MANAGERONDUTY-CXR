@@ -124,11 +124,13 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
      simulated=await page.evaluate(async()=>{
        me={id:'synthetic-ui-test',email:'qa@example.invalid',app_metadata:{},user_metadata:{}};
        managerMemberIdentity={userId:me.id,fullName:'Nguyễn Văn Test'};
-       unit='ADMIN';
+       unit='ADMIN';managerReportPermissions=window.SagsReportPermissionsV406.all.slice();
        // This fixture supplies a real successful empty tier response, not a
        // network error interpreted as legacy permission.
        const baseRpc=sb.rpc.bind(sb);
-       sb.rpc=(name,...args)=>name==='manager_report_tiers_me'?Promise.resolve({data:{},error:null}):baseRpc(name,...args);
+       const tierSnapshot=()=>({unit,permissions:window.SagsReportPermissionsV406.effective(unit,managerReportPermissions),caps:{},can_cbtt:false});
+       window.__qaTierSnapshot=tierSnapshot;
+       sb.rpc=(name,...args)=>name==='manager_report_tiers_me'?Promise.resolve({data:{},error:null}):name==='manager_permission_snapshot_v407'?Promise.resolve({data:tierSnapshot(),error:null}):baseRpc(name,...args);
        document.getElementById('sessionLabel').textContent='QA UI – ADMIN';
        document.getElementById('signout').classList.remove('hidden');
        window.SagsManagerPasskey?.show();
@@ -284,7 +286,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
            let columns='';const q={select(c){columns=c;return q},eq(k,v){queryCalls.push(['eq',k,v]);return q},like(){return q},ilike(k,v){queryCalls.push(['ilike',k,v]);return q},or(v){queryCalls.push(['or',v]);return q},gte(){return q},lt(){return q},lte(){return q},order(){return q},range(){return Promise.resolve(ok(table==='manager_radio_ledger'?[{...event,device:'DH01',actor_id:'synthetic',state:'MISSING',duty_day:'2026-12-10'}]:[event]))},maybeSingle(){return q.single()},single(){return Promise.resolve(ok(table==='ops_members'?{unit:'ADMIN',display_name:'QA',active:true}:table==='manager_radio_config'?{enabled:true}:{photo:pixel,signature:pixel,new_photo:null}))},then(resolve,reject){return Promise.resolve(ok(table==='manager_radio_devices'?[{code:'DH01',available:true,holder_id:null}]:[])).then(resolve,reject)}};
            return q;
          };
-         window.__radioFixtureClient={auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async(name,args)=>{if(name==='manager_report_tiers_me')return ok({});if(name==='manager_radio_board')return ok([{code:'DH02',name:'QA Holder',shift:'PM',held_at:event.signed_at}]);if(name==='manager_radio_pending_devices')return ok([{code:'DH02',held_at:event.signed_at}]);if(name==='manager_radio_sign'){window.__radioQARequest=args;return ok({ok:true,signed_at:event.signed_at})}return ok(true)}};
+         window.__radioFixtureClient={auth:{getUser:async()=>ok({user:{id:'synthetic-ui-test',app_metadata:{}}}),onAuthStateChange:()=>({})},from:makeQuery,rpc:async(name,args)=>{if(name==='manager_report_tiers_me')return ok({});if(name==='manager_permission_snapshot_v407')return ok(window.__qaTierSnapshot());if(name==='manager_radio_board')return ok([{code:'DH02',name:'QA Holder',shift:'PM',held_at:event.signed_at}]);if(name==='manager_radio_pending_devices')return ok([{code:'DH02',held_at:event.signed_at}]);if(name==='manager_radio_sign'){window.__radioQARequest=args;return ok({ok:true,signed_at:event.signed_at})}return ok(true)}};
          window.__radioFixtureCalls=queryCalls;
          window.print=()=>{window.__radioPrinted={images:document.querySelectorAll('.report-photo-pages img').length,photos:document.body.classList.contains('print-radio-photos')}};
        };

@@ -88,17 +88,30 @@
  const canWriteModule=k=>!['none','view'].includes(moduleCap(k));
  let moduleRefresh=null;
  async function refreshModuleCaps(){
-  if(typeof managerModuleCaps==='undefined'||!user()||!db()?.rpc||role()==='RNS_ONLY')return false;
+  if(typeof managerModuleCaps==='undefined'||!user()||!db()?.rpc||role()==='RNS_ONLY'||root.navigator?.onLine===false)return false;
   if(moduleRefresh)return moduleRefresh;const uid=user().id;
   moduleRefresh=(async()=>{
-   let fresh=null, confirmed=false;
-   try{const r=await db().rpc('manager_report_tiers_me');
-    if(!r.error){fresh=root.SagsReportPermissionsV406?.validateCaps(r.data)??null;confirmed=true;}
+   let fresh=null, confirmedInactive=false, snapshot=null;
+   try{const r=await db().rpc('manager_permission_snapshot_v407');
+    if(!r.error){
+     if(r.data===null)confirmedInactive=true;
+     else if(r.data&&typeof r.data==='object'&&['ADMIN','DH','KTS','PVHK','KHO','QA','IT','VIEWER'].includes(r.data.unit)&&Array.isArray(r.data.permissions)&&r.data.permissions.every(k=>root.SagsReportPermissionsV406.all.includes(k))&&typeof r.data.can_cbtt==='boolean'){
+      const caps=root.SagsReportPermissionsV406.validateCaps(r.data.caps);
+      if(caps!==null){fresh=caps;snapshot=r.data;}
+     }
+    }
    }catch{}
    if(user()?.id!==uid)return false;
-   const changed=JSON.stringify(fresh)!==JSON.stringify(managerModuleCaps);
+   const changed=JSON.stringify(fresh)!==JSON.stringify(managerModuleCaps)||!!snapshot&&(snapshot.unit!==role()||JSON.stringify(snapshot.permissions)!==JSON.stringify(managerReportPermissions)||(typeof managerCbttUid!=='undefined'&&snapshot.can_cbtt!==(managerCbttUid===uid)));
    managerModuleCaps=fresh;
-   if(confirmed&&(fresh===null||['none','view'].includes(fresh.ereport)))await root.SagsEreportV371?.revokeOfflineFor?.(uid);
+   if(snapshot){
+    unit=snapshot.unit;managerReportPermissions=snapshot.permissions;
+    if(typeof managerCbttUid!=='undefined'){
+     managerCbttUid=snapshot.can_cbtt?uid:null;
+     if(!snapshot.can_cbtt)await root.SagsEreportV371?.clearCbtt?.(uid);
+    }
+   }
+   if(confirmedInactive||snapshot&&(!snapshot.permissions.includes('ereport')||['none','view'].includes(fresh.ereport)))await root.SagsEreportV371?.revokeOfflineFor?.(uid);
    if(user()?.id!==uid)return false;
    if(changed){const nav=$('v300Nav');if(nav)nav.innerHTML=navigationHTML();}
    return changed;
