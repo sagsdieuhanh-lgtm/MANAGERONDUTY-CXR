@@ -24,4 +24,9 @@ await p.locator('.nr-finish').click();
 assert.equal(await p.locator('#nrCount02').inputValue(),'0');
 assert.equal(await p.locator('#nrDawn0').inputValue(),'0');
 assert.equal(await p.locator('#nrCount10').inputValue(),'5');
+await p.evaluate(()=>{window.__uid='night-qa-uid';SagsNightReportV557.mountReadOnly(document.querySelector('main'),{userId:window.__uid,allowed:()=>window.__uid==='night-qa-uid'})});await p.locator('.nr-readonly').waitFor();await p.getByLabel('Ngày báo cáo đêm').fill(snap.record.day);
+await p.getByLabel('Bản báo cáo').locator('option').last().waitFor({state:'attached'});await p.getByLabel('Bản báo cáo').selectOption(snap.record.revisions[0].id);
+for(const width of [1366,390]){await p.setViewportSize({width,height:844});assert.equal(await p.locator('.nr-read-table:visible').count(),width>767?4:0);assert.equal(await p.locator('.nr-read-cards:visible').count(),width>767?0:4);assert.equal(await p.locator('.nr-readonly input:not([type=date]),.nr-readonly textarea,.nr-readonly button').count(),0);assert.match(await p.locator('.nr-read-body').innerText(),/10/)}
+await p.evaluate(()=>{window.__uid='night-qa-nobody';SagsNightReportV557.mountReadOnly(document.querySelector('main'),{userId:window.__uid,allowed:()=>window.__uid==='night-qa-nobody'})});await p.getByLabel('Ngày báo cáo đêm').fill(snap.record.day);await p.getByText('Chưa có hồ sơ báo cáo đêm trên thiết bị này.',{exact:true}).waitFor();assert.equal(await p.locator('.nr-read-body article').count(),0);
 assert.deepEqual(errors,[]);fs.unlinkSync(backup);console.log('PASS V5.57 mobile/desktop actual form, source schedule and Viber image, exact template DOCX ZIP, delay reconciliation, local history/update, backup and account isolation');await ctx.close()}finally{if(browser)await browser.close();app.close()}})().catch(e=>{console.error(e);process.exitCode=1});
+

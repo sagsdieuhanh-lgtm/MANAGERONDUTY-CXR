@@ -16,6 +16,35 @@
  let templatePromise=null;
  async function defaultTemplate(){if(templatePromise)return templatePromise;templatePromise=(async()=>{const k='template-v557';let bytes=await read(k);if(bytes instanceof Blob){try{E.templateParts(await E.unzip(bytes));return bytes}catch{}}const r=await fetch('./forms/night-report-template.docx?v=5.57',{cache:'force-cache',credentials:'same-origin'});if(!r.ok)throw Error('Chưa tải được mẫu Word chính thức. Kết nối mạng và thử lại.');bytes=await r.blob();E.templateParts(await E.unzip(bytes));await change(k,()=>bytes);return bytes})().catch(e=>{templatePromise=null;throw e});return templatePromise}
  async function loadLegs(client,day){const q=await client.from('ops_forecast_snapshots').select('service_date,revision,payload').in('service_date',[day,E.shiftDay(day,1)]);if(q.error)throw Error(q.error.message);const rows=Array.isArray(q.data)?q.data:[];const find=d=>rows.filter(x=>x.service_date===d&&[1,2].includes(x.revision)).sort((a,b)=>b.revision-a.revision)[0];const cur=find(day),next=find(E.shiftDay(day,1));if(!cur)throw Error('Chưa có lịch bay đã lưu ngày '+E.ddmm(day)+'. Vẫn nhập tay được.');return {legs:E.scheduleLegs(cur.payload,root.SagsProductionV362.region),dawn:next?E.scheduleLegs(next.payload,root.SagsProductionV362.region):null}}
+ function mountReadOnly(host,ctx){
+  if(!E||!host||!ctx?.userId||!ctx.allowed())return;
+  const shell=el('section',null,'nr-shell nr-readonly');shell.dataset.owner=ctx.userId;host.replaceChildren(shell);
+  const alive=()=>shell.isConnected&&ctx.allowed();let seq=0;
+  const header=el('header',null,'nr-read-head');header.append(el('h2','BÁO CÁO ĐÊM · CHỈ XEM'));
+  const tools=el('div',null,'nr-read-tools'),date=el('input'),revision=el('select');date.type='date';date.value=E.localShiftDay();date.setAttribute('aria-label','Ngày báo cáo đêm');revision.setAttribute('aria-label','Bản báo cáo');tools.append(date,revision);header.append(tools);shell.append(header);
+  const state=el('p','Đang tải hồ sơ trên máy…');state.setAttribute('role','status');const body=el('section',null,'nr-read-body');shell.append(state,body);let current=null;
+  function table(title,headers,rows){
+   const section=el('section',null,'nr-read-block');section.append(el('h3',title));const t=el('table',null,'nr-read-table'),head=t.createTHead().insertRow(),tb=t.createTBody();
+   headers.forEach(h=>{const th=el('th',h);th.scope='col';head.append(th)});const list=el('div',null,'nr-read-cards');
+   for(const row of rows){const tr=tb.insertRow(),card=el('article',null,'nr-read-card');row.forEach((v,i)=>{const value=String(v??'').trim()||'—';tr.insertCell().textContent=value;const line=el('div');line.append(el('strong',headers[i]),el('span',value));card.append(line)});list.append(card)}
+   if(rows.length)section.append(t,list);else section.append(el('p','Không có dữ liệu đã lưu.'));body.append(section);
+  }
+  function draw(){
+   if(!alive()||!current)return;body.replaceChildren();const selected=revision.value==='draft'?current.draft:current.revisions.find(v=>v.id===revision.value)?.report;if(!selected||!E.shape(selected)){state.textContent='Bản lưu không hợp lệ.';return}
+   state.textContent='Hồ sơ cục bộ của tài khoản đang đăng nhập · '+(selected.signer||'Chưa có người báo cáo')+' · '+(revision.value==='draft'?'Bản nháp':'Bản đã lưu');
+   table('Sự vụ và thông tin đặc biệt',['Nội dung','Tình trạng','Ghi nhận'],[...selected.events.map((x,i)=>[texts[i],x.status,x.text]),...selected.special.map((x,i)=>[specials[i],x.status,x.text])]);
+   table('Sản lượng và delay',['Loại',...labels],selected.movement.map((a,i)=>[i?'QT':'QN',...a]));
+   table('Các chuyến delay',['Loại','Chiều','Chuyến','Chặng','Kế hoạch','Dự kiến','Mốc','Thực tế','Phút','Lý do'],selected.delays.map(d=>[d.region,d.side,d.no,d.route,d.plan,d.estimate,d.basis,d.actual,E.delayMinutes(d)??d.minutes,d.reason]));
+   table('Sáng hôm sau',dawnLabels,[selected.dawn]);
+   if(selected.image){const section=el('section',null,'nr-read-block');section.append(el('h3','Ảnh lịch bay đã lưu'));const img=el('img');img.src=selected.image.data;img.alt='Lịch bay sáng hôm sau';section.append(img);body.append(section)}
+  }
+  async function load(){
+   const at=++seq,d=date.value;current=null;revision.replaceChildren();revision.disabled=true;body.replaceChildren();state.textContent='Đang đọc hồ sơ…';
+   if(!E.validDay(d)){state.textContent='Chọn ngày hợp lệ.';return}
+   try{await pending.get(key(ctx.userId,d));const saved=await read(key(ctx.userId,d));if(at!==seq||!alive())return;if(!saved){state.textContent='Chưa có hồ sơ báo cáo đêm trên thiết bị này.';return}if(!validRecord(saved)||saved.day!==d)throw Error('Bản lưu trên máy không hợp lệ.');current=saved;revision.add(new Option('Bản nháp','draft'));for(const v of [...saved.revisions].reverse())revision.add(new Option('Lần '+v.revision+' · '+new Date(v.at).toLocaleString('vi-VN'),v.id));revision.disabled=false;draw()}catch(e){if(at===seq&&alive())state.textContent=e.message}
+  }
+  date.onchange=()=>void load();revision.onchange=draw;void load();
+ }
  function mount(host,ctx){
   if(!E||!host||!ctx?.userId||!ctx.allowed())return;
   if(host.querySelector('.nr-shell')?.dataset.owner===ctx.userId)return;
@@ -148,5 +177,6 @@
   async function openDay(d){guard();imageRequest=null;scheduleRequest=null;await queue;guard();await pending.get(key(uid,d));const loaded=await read(key(uid,d));guard();if(loaded&&!validRecord(loaded))throw Error('Bản lưu trên máy không hợp lệ.');day=d;current=loaded||record(d,ctx.fullName||'');r=clone(current.draft);saveError=null;schedule=null;scheduleRequest=null;scheduleError='';imageRequest=null;openSection=0;storageOpen=false;imageOpen=false;draw();void ensureSchedule();if(!r.image)void generateImage().catch(()=>{if(alive()&&day===d){imageNote.textContent='Chưa tự lấy được ảnh Viber. Mở mục 5 để tạo lại hoặc chọn PNG.';updateSections()}})}
   shell.append(el('p','Đang mở báo cáo đêm…'));openDay(day).catch(e=>{if(alive())shell.textContent=e.message});
  }
- root.SagsNightReportV557={mount,_test:{validRecord,loadLegs,record}};
+ root.SagsNightReportV557={mount,mountReadOnly,_test:{validRecord,loadLegs,record}};
 })(window);
+

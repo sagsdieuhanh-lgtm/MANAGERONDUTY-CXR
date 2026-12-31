@@ -909,7 +909,7 @@
    if(view==='read-sign'&&canOpen(view))return renderReadSign(entered);
    if(view==='viber-report'&&canOpen(view))return renderViberReport();
    if(view==='shuttle'&&!canWriteModule('shuttle'))return void renderShuttleViewer();
-   if(view==='night-report'&&canOpen(view)&&!canWriteModule('quick-shift-report')){page.textContent='Quyền chỉ xem: chưa hỗ trợ đọc hồ sơ báo cáo đêm trên giao diện này. Không mở trình sửa.';return;}
+   if(view==='night-report'&&canOpen(view)&&!canWriteModule('quick-shift-report')){const uid=user().id;if(!root.SagsNightReportV557?.mountReadOnly){page.textContent='Chưa tải trình xem báo cáo đêm.';return}return root.SagsNightReportV557.mountReadOnly(page,{userId:uid,allowed:()=>view==='night-report'&&user()?.id===uid&&canOpen('night-report')&&!canWriteModule('quick-shift-report')})}
    if(view==='night-report'&&canOpen(view)){const uid=user().id;if(!root.SagsNightReportV557){page.textContent='Không tải được BÁO CÁO ĐÊM. Vui lòng cập nhật ứng dụng.';return}return root.SagsNightReportV557.mount(page,{userId:uid,fullName:managerAccountFullName(user()),db:db(),booking:readViberBooking,airlines:readViberAirlines,allowed:()=>view==='night-report'&&user()?.id===uid&&canOpen('night-report')})}
    if(!state||stateDay!==date()){
      if(['sources','norms','shuttle','admin'].includes(view))return attachLegacy(view);
