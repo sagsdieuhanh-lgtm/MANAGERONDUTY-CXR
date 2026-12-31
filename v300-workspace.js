@@ -1406,9 +1406,9 @@
    if(!canOpen(view))view='no-access';render();
   }
  }
- root.addEventListener('online',()=>void refreshVisibleCaps());
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshVisibleCaps()});
- root.setInterval(()=>void refreshVisibleCaps(),60000);
+ root.addEventListener?.('online',()=>void refreshVisibleCaps());
+ root.document?.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshVisibleCaps()});
+ root.setInterval?.(()=>void refreshVisibleCaps(),60000);
  root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,_test:{zone,clock,canOpen,tomorrowVN}};
  root.SagsWorkspaceV300.shuttleDay=()=>view==='shuttle'?$('shuttleServiceDate')?.value:'';
  root.SagsWorkspaceV300.isSafeForUpdate=()=>mounted&&view==='home-dashboard'&&!saving;
