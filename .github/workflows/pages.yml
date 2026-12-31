@@ -30,6 +30,10 @@ jobs:
             echo "::endgroup::"
           done
           if [ "$fail" -ne 0 ]; then echo "::error title=Regression suite::$fail tests failed"; exit 1; fi
+      - name: Report tier caps — isolated PostgreSQL
+        run: |
+          npm ci --prefix tests/permission-db --ignore-scripts --no-audit --no-fund
+          node tests/permission-db/report-tiers.test.cjs
       - name: Verify live RNS and Manager CORS (OPTIONS only)
         run: node tests/v378-cors-live.cjs
       - name: Browser smoke test — Chrome desktop/tablet/mobile (isolated, no live DB)

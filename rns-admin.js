@@ -6,6 +6,10 @@
  const roles={ADMIN:'ADMIN',DH:'ĐIỀU HÀNH',KTS:'PVSĐ',PVHK:'PVHK',KHO:'KHO HÀNG',QA:'QA',IT:'IT',VIEWER:'CHỈ XEM'};
  let loading=null,accounts=[],picked=null,accountBusy=false,loaded=false,adminPanel=null,adminTab='accounts',bulkBusy=false;
  const bulkTargets=new Set();
+ let tierLoaded=false,tierCaps=new Map();
+ const tierLabels={none:"KHÔNG CẤP",view:"CHỈ XEM",manage:"QUẢN LÝ",admin:"ADMIN MODULE",legacy:"THEO QUYỀN CŨ"};
+ const capKey=(id,k)=>id+":"+k;
+ const tierEligible=x=>x.radar_active===true&&x.radar_unit!=="ADMIN"&&x.rns_role!=="admin";
  const mobileAdmin=matchMedia('(max-width: 850px), (pointer: coarse)');
  mobileAdmin.addEventListener('change',()=>{if(loaded&&!bulkBusy)filter()});
  const permissionApi=()=>window.SagsReportPermissionsV406;
@@ -41,7 +45,7 @@
    const grant=$('paFilter')?.value;
    const visible=accounts.filter(x=>!grant||(grant==='cbtt'?x.cbtt:grant==='radio'?x.radio_manage:grant==='rns'?x.rns_active:effectiveReports(x).includes(grant))).filter(x=>(!query||fold(x.email).includes(query)||fold(x.display_name).includes(query))&&(dept==='all'||x.radar_unit===dept)&&(scope==='all'||accountStatus(x)===scope));
    drawOverview();
-   const bulkEligible=x=>x.radar_unit!=='ADMIN'&&x.rns_role!=='admin'&&x.radio_manage_eligible&&(x.radar_active===true||x.radio_manage);
+   const bulkEligible=x=>x.radar_unit!=='ADMIN'&&x.rns_role!=='admin'&&((x.radio_manage_eligible&&(x.radar_active===true||x.radio_manage))||(tierLoaded&&tierEligible(x)));
    for(const id of bulkTargets)if(!visible.some(x=>x.id===id&&bulkEligible(x)))bulkTargets.delete(id);
    const choose=x=>bulkEligible(x)?'<label class="paSelect"><input type="checkbox" data-bulk-radio="'+esc(x.id)+'" '+(bulkTargets.has(x.id)?'checked':'')+' aria-label="Chọn '+esc(x.display_name||x.email)+'"> Chọn</label>':'';
    const actions=x=>((x.radar_unit==='ADMIN'||x.rns_role==='admin')?'—':
@@ -51,21 +55,23 @@
        (x.cbtt===null?'<small>Chưa tải được quyền CBTT</small>':x.cbtt||x.radar_active&&(x.radar_unit==='ADMIN'||effectiveReports(x).includes('ereport'))?'<button type="button" class="rnsPick" data-cbtt="'+esc(x.id)+'">'+(x.cbtt?'Thu hồi CBTT':'Cấp CBTT')+'</button>':'')+
        (x.id?'<button type="button" class="rnsPick rnsResetQuick" data-rns-reset="'+esc(x.id)+'">RESET MK 123456</button>':'');
    const manager=x=>esc(x.radar_unit?roles[x.radar_unit]||x.radar_unit:'CHƯA CẤP')+
-     (x.radar_unit&&!x.radar_active?' · ĐÃ KHÓA':'')+'<small>'+esc(reportSummary(effectiveReports(x)))+'</small>'+(x.radio_manage?'<small>QUẢN LÝ BỘ ĐÀM</small>':'');
+     (x.radar_unit&&!x.radar_active?' · ĐÃ KHÓA':'')+'<small>'+esc(reportSummary(effectiveReports(x)))+'</small>'+(x.radio_manage?'<small>QUẢN LÝ BỘ ĐÀM</small>':'')+(tierLoaded?permissionApi().entries.map(([k,label])=>{const v=tierCaps.get(capKey(x.id,k));return v?'<small class="paCap">'+esc(label)+' · '+esc(tierLabels[v])+'</small>':''}).join(''):'');
    const rns=x=>esc(x.rns_role?.toUpperCase()||'CHƯA CẤP')+(x.rns_active===true?'':' · KHÔNG HOẠT ĐỘNG');
    const account=x=>'<strong>'+esc(x.email)+'</strong><small>'+esc(statusText(accountStatus(x)))+' · '+(x.email_confirmed?'Đã xác minh email':'Chờ xác minh email')+'</small><small>Đăng nhập gần nhất: '+esc(x.last_sign_in_at?new Date(x.last_sign_in_at).toLocaleString('vi-VN'):'Chưa có dữ liệu')+'</small>';
    const rows=visible.map(x=>'<tr class="rnsAccountRow"><td>'+choose(x)+'</td><td data-label="Tài khoản / trạng thái">'+account(x)+'</td><td data-label="Họ tên">'+esc(x.display_name||'—')+'</td><td data-label="Quyền tra cứu">'+rns(x)+'</td><td data-label="Quyền Manager">'+manager(x)+'</td><td data-label="Thao tác" class="rnsAccountActions">'+actions(x)+'</td></tr>').join('');
    const cards=visible.map(x=>'<article class="paMobileCard"><div class="paCardHead"><div><b>'+esc(x.display_name||'—')+'</b>'+account(x)+'</div>'+choose(x)+'</div><dl><dt>Manager</dt><dd>'+manager(x)+'</dd><dt>Tra cứu</dt><dd>'+rns(x)+'</dd></dl><div class="rnsAccountActions">'+actions(x)+'</div></article>').join('');
    div.innerHTML='<div class="rnsTableHead">'+(loaded?visible.length+' / '+accounts.length:'—')+' tài khoản</div>'+
      '<div class="paBulk"><strong id="paBulkCount"></strong><button type="button" id="paBulkAll">Chọn tài khoản hợp lệ</button><button type="button" id="paBulkClear">Bỏ chọn</button><button type="button" id="paBulkGrant">Cấp quản lý bộ đàm</button><button type="button" id="paBulkRevoke">Thu hồi quản lý bộ đàm</button></div>'+
+     (tierLoaded?'<div class="paTier"><label>Phân hệ<select id="paTierModule">'+permissionApi().entries.map(([k,label])=>'<option value="'+esc(k)+'">'+esc(label)+'</option>').join('')+'</select></label><label>Mức giới hạn<select id="paTierLevel">'+Object.entries(tierLabels).map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join('')+'</select></label><button type="button" id="paTierApply">Áp dụng tài khoản đã chọn</button><small>Không cấp thêm quyền gốc; chỉ giới hạn quyền đang có.</small></div>':'')+
      (mobileAdmin.matches?'<div class="paMobileList">'+(cards||'<p>Không có tài khoản phù hợp.</p>')+'</div>':
      '<div class="tablewrap"><table class="rnsSharedTable rnsAccountTable"><thead><tr><th>CHỌN</th><th>TÀI KHOẢN / TRẠNG THÁI</th><th>HỌ TÊN</th><th>QUYỀN TRA CỨU</th><th>QUYỀN MANAGER</th><th>THAO TÁC</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">Không có tài khoản phù hợp.</td></tr>')+'</tbody></table></div>');
-   const updateBulk=()=>{ $('paBulkCount').textContent=bulkTargets.size+' đã chọn';$('paBulkGrant').disabled=$('paBulkRevoke').disabled=!bulkTargets.size; };
+   const updateBulk=()=>{ $('paBulkCount').textContent=bulkTargets.size+' đã chọn';$('paBulkGrant').disabled=$('paBulkRevoke').disabled=!bulkTargets.size; if($('paTierApply'))$('paTierApply').disabled=!bulkTargets.size; };
    for(const input of div.querySelectorAll('[data-bulk-radio]'))input.onchange=()=>{if(input.checked)bulkTargets.add(input.dataset.bulkRadio);else bulkTargets.delete(input.dataset.bulkRadio);updateBulk()};
    $('paBulkAll').onclick=()=>{for(const x of visible.filter(bulkEligible))bulkTargets.add(x.id);filter()};
    $('paBulkClear').onclick=()=>{bulkTargets.clear();filter()};
    $('paBulkGrant').onclick=()=>void bulkRadio(true);
    $('paBulkRevoke').onclick=()=>void bulkRadio(false);
+   if($('paTierApply'))$('paTierApply').onclick=()=>void bulkTier($('paTierModule').value,$('paTierLevel').value);
    updateBulk();
    for(const btn of div.querySelectorAll('[data-cbtt]'))btn.onclick=async()=>{
     const x=accounts.find(a=>a.id===btn.dataset.cbtt);if(!x||unit!=='ADMIN'||!confirm(btn.textContent+' · mẫu 54 và 94 · '+x.email+'?'))return;
@@ -103,6 +109,27 @@
    }catch(e){mark('rnsSharedStatus','Không thực hiện được: '+e.message,true)}
    finally{bulkBusy=false;host.inert=false;endWrite();if(unit==='ADMIN')filter()}
  }
+ async function bulkTier(module,level){
+   if(!tierLoaded||!loaded||bulkBusy||accountBusy||sharedBusy||unit!=='ADMIN'||!permissionApi().all.includes(module)||!Object.hasOwn(tierLabels,level))return;
+   const selected=accounts.filter(x=>bulkTargets.has(x.id));
+   if(!selected.length||selected.length>200||selected.some(x=>!tierEligible(x)||(level!=='none'&&level!=='legacy'&&!effectiveReports(x).includes(module))))return mark('rnsSharedStatus','Chọn tối đa 200 tài khoản hoạt động, không phải ADMIN và có quyền gốc phù hợp.',true);
+   const desired=level==='legacy'?null:level;
+   const changes=selected.map(x=>({user_id:x.id,module,level:desired,expected:tierCaps.get(capKey(x.id,module))??null})).filter(c=>c.level!==c.expected);
+   if(!changes.length)return mark('rnsSharedStatus','Không có thay đổi.');
+   if(!confirm(permissionApi().label(module)+' → '+tierLabels[level]+'\n'+selected.map(x=>x.display_name+' · '+x.email).join('\n')+'\nÁp dụng đồng thời; không mở thêm quyền gốc.'))return;
+   bulkBusy=true;const host=$('rnsSharedList'),actor=typeof me==='undefined'?null:me?.id;
+   const endWrite=typeof managerBeginWrite==='function'?managerBeginWrite():()=>{};
+   host.inert=true;
+   try{
+     if(unit!=='ADMIN'||(actor&&me?.id!==actor))throw Error('Phiên đã thay đổi.');
+     const result=await sb.rpc('manager_report_tiers_set',{p_changes:changes});
+     if(result.error)throw result.error;
+     bulkTargets.clear();await loadShared();
+     if(!tierLoaded||result.data!==changes.length||!changes.every(c=>(tierCaps.get(capKey(c.user_id,c.module))??null)===desired))throw Error('Đã gửi yêu cầu nhưng chưa xác minh được toàn bộ quyền.');
+     mark('rnsSharedStatus','Đã xác minh '+changes.length+' thay đổi phân quyền.');
+   }catch(e){mark('rnsSharedStatus','Chưa xác minh cập nhật: '+e.message,true)}
+   finally{bulkBusy=false;host.inert=false;endWrite();if(unit==='ADMIN')filter()}
+ }
  async function loadShared(){
    if(typeof unit==='undefined'||unit!=='ADMIN')return;
    if(loading)return loading;
@@ -114,11 +141,13 @@
        if(radio.error)throw Error('Không tải được quyền Quản lý bộ đàm: '+radio.error.message);
        let grants=null;
        try{const result=await sb.from('manager_cbtt').select('user_id');if(!result.error&&Array.isArray(result.data))grants=new Set(result.data.map(row=>row.user_id))}catch{}
+       tierLoaded=false;tierCaps=new Map();
+       try{const tiers=await sb.rpc('manager_report_tiers_list');if(!tiers.error&&Array.isArray(tiers.data)){tierCaps=new Map(tiers.data.map(c=>[capKey(c.user_id,c.module_key),c.level]));tierLoaded=true}}catch{}
        const radioMap=new Map((radio.data||[]).map(x=>[x.user_id,x]));
        accounts=(data.users||[]).map(x=>{const p=radioMap.get(x.id);return {...x,cbtt:grants?grants.has(x.id):null,radio_manage_eligible:!!p,radio_manage:p?.granted===true};});loaded=true;
        filter();
        mark('rnsSharedStatus','Đã tải danh sách.');
-     }catch(e){loaded=false;drawOverview();mark('rnsSharedStatus','Chưa tải được tài khoản: '+e.message,true)}
+     }catch(e){loaded=false;tierLoaded=false;tierCaps.clear();drawOverview();mark('rnsSharedStatus','Chưa tải được tài khoản: '+e.message,true)}
      finally{loading=null}
    })();
    return loading;
@@ -489,6 +518,14 @@
      const rows=(result.events||[]).map(x=>'<tr><td>'+esc(new Date(x.created_at).toLocaleString('vi-VN'))+'</td><td>'+esc(name(x.admin_user_id))+'</td><td>'+esc(labels[x.event_type]||x.event_type)+'</td><td>'+esc(name(x.target_user_id))+'</td></tr>').join('');
      target.innerHTML='<div class="tablewrap"><table class="rnsSharedTable"><thead><tr><th>THỜI GIAN</th><th>NGƯỜI THỰC HIỆN</th><th>THAO TÁC</th><th>TÀI KHOẢN</th></tr></thead><tbody>'+(rows||'<tr><td colspan="4">Chưa có bản ghi.</td></tr>')+'</tbody></table></div>';
    }catch(e){target.textContent='Chưa đọc được nhật ký: '+e.message;}
+   const tierAudit=$('managerAdminTierAudit');
+   if(tierAudit&&unit==='ADMIN'){
+     tierAudit.textContent='Đang tải nhật ký mức quyền…';
+     try{const q=await sb.rpc('manager_report_tiers_audit');if(q.error||!Array.isArray(q.data))throw Error('Chưa có dịch vụ mức quyền.');
+       if(unit!=='ADMIN')return;const name=id=>accounts.find(x=>x.id===id)?.email||id;
+       tierAudit.innerHTML=q.data.map(x=>'<div class="paAuditRow"><strong>'+esc(permissionApi().label(x.module_key))+'</strong><span>'+esc(tierLabels[x.old_level||'legacy'])+' → '+esc(tierLabels[x.new_level||'legacy'])+'</span><small>'+esc(name(x.actor_id))+' → '+esc(name(x.target_id))+' · '+esc(new Date(x.changed_at).toLocaleString('vi-VN'))+'</small></div>').join('')||'Chưa có bản ghi.';
+     }catch(e){tierAudit.textContent='Chưa đọc được nhật ký mức quyền: '+e.message}
+   }
    const radio=$('managerAdminRadioAudit');
    if(!radio||unit!=='ADMIN')return;
    radio.textContent='Đang tải nhật ký bộ đàm…';
@@ -528,7 +565,7 @@
    for(const [key,name] of [['','Tất cả quyền'],...permissionApi().entries,['rns','Tra cứu văn bản'],['cbtt','CBTT · 54 / 94'],['radio','Quản lý bộ đàm']])select.add(new Option(name,key));
    select.onchange=filter;label.append(select);filters.prepend(label);
    shared.querySelector('#rnsSharedStatus').before(filters);$('managerAdminScope').onchange=filter;$('managerAdminDept').onchange=filter;$('managerAdminExport').onclick=exportAccounts;
-   const audit=document.createElement('section');audit.className='panel';audit.dataset.adminSection='audit';audit.innerHTML='<h2>NHẬT KÝ QUẢN TRỊ</h2><p class="small muted">Tối đa 200 sự kiện gần nhất đã được lưu. Không ghi mật khẩu; lịch sử trước khi có chức năng ghi nhật ký có thể không đầy đủ.</p><button type="button" id="managerAdminAuditReload">↻ LÀM MỚI</button><div id="managerAdminAuditList"></div><h3>NHẬT KÝ PHÂN QUYỀN BỘ ĐÀM</h3><div id="managerAdminRadioAudit"></div>';node.append(audit);$('managerAdminAuditReload').onclick=loadAudit;
+   const audit=document.createElement('section');audit.className='panel';audit.dataset.adminSection='audit';audit.innerHTML='<h2>NHẬT KÝ QUẢN TRỊ</h2><p class="small muted">Tối đa 200 sự kiện gần nhất đã được lưu. Không ghi mật khẩu; lịch sử trước khi có chức năng ghi nhật ký có thể không đầy đủ.</p><button type="button" id="managerAdminAuditReload">↻ LÀM MỚI</button><div id="managerAdminAuditList"></div><h3>NHẬT KÝ PHÂN QUYỀN BỘ ĐÀM</h3><div id="managerAdminRadioAudit"></div><h3>NHẬT KÝ MỨC QUYỀN</h3><div id="managerAdminTierAudit"></div>';node.append(audit);$('managerAdminAuditReload').onclick=loadAudit;
    const sys=document.createElement('section');sys.className='panel';sys.dataset.adminSection='system';sys.innerHTML='<h2>CẤU HÌNH & TRẠNG THÁI HỆ THỐNG</h2><p id="managerAdminHealth" role="status">API quản trị: chưa xác nhận</p><p>Phiên bản nội bộ: V4.6</p><button type="button" id="managerAdminCheck">KIỂM TRA KẾT NỐI</button> <button type="button" data-v300-route="norms">MỞ CẤU HÌNH ĐỊNH MỨC</button><h3>Quyền nghiệp vụ đang áp dụng</h3><div class="tablewrap"><table class="rnsSharedTable"><thead><tr><th>Nhóm</th><th>Quyền hiện tại</th></tr></thead><tbody><tr><td>ADMIN</td><td>Quản trị tài khoản, báo cáo.</td></tr><tr><td>ĐH</td><td>Báo cáo, Viber, báo cáo nhanh, EREPORT, xe giao ca.</td></tr><tr><td>Phòng ban / VIEWER</td><td>Quyền nghiệp vụ theo vai trò hiện hành.</td></tr><tr><td>Tra cứu văn bản</td><td>VIEWER / EDITOR / ADMIN</td></tr></tbody></table></div><p class="small muted">EREPORT lưu cục bộ. Không thể xem hoặc sao lưu dữ liệu EREPORT của máy khác từ ADMIN. Quyền từng báo cáo được cấp độc lập; vai trò phòng giữ quy tắc ghi dữ liệu. Kho JSON toàn bộ chỉ dành cho người có quyền riêng.</p>';node.append(sys);$('managerAdminCheck').onclick=loadShared;
    nav.onclick=e=>{const tab=e.target.closest('[data-admin-tab]');if(tab){showAdminTab(tab.dataset.adminTab);return}const count=e.target.closest('[data-admin-count]');if(count){showAdminTab('accounts');$('managerAdminScope').value=count.dataset.adminCount==='total'?'all':count.dataset.adminCount;filter();}};
    drawOverview();showAdminTab(adminTab);
