@@ -41,6 +41,15 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await run("create function public.test_erp_private() returns void language sql security definer set search_path='' as $$ insert into ops_internal.ereport_bbbt_device_ranges values(1) $$; grant execute on function public.test_erp_private() to authenticated;");
  await run("create function public.test_definer_write() returns void language sql security definer set search_path='' as $$ update public.ops_flights set v=99 where id=1 $$; grant execute on function public.test_definer_write() to authenticated;");
  await login(user);
+ assert.deepEqual((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,{});
+ // A revoked member must not be allowed through a permissive legacy definer RPC.
+ await run('reset role');await q("update public.ops_members set active=false where user_id=$1",[user]);
+ await login(user);
+ assert.equal((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,null);
+ await denied(()=>q('select public.test_definer_write()'));
+ assert.equal((await q("select public.manager_module_authorize_write('report') as ok"))[0].ok,false);
+ await run('reset role');await q("update public.ops_members set active=true where user_id=$1",[user]);
+ await login(user);
  await q('update public.ops_flights set v=1 where id=1');
  assert.equal((await q('select v from public.ops_flights'))[0].v,1);
  await denied(()=>set([change(user,'report','admin')]));

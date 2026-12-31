@@ -125,6 +125,10 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        me={id:'synthetic-ui-test',email:'qa@example.invalid',app_metadata:{},user_metadata:{}};
        managerMemberIdentity={userId:me.id,fullName:'Nguyễn Văn Test'};
        unit='ADMIN';
+       // This fixture supplies a real successful empty tier response, not a
+       // network error interpreted as legacy permission.
+       const baseRpc=sb.rpc.bind(sb);
+       sb.rpc=(name,...args)=>name==='manager_report_tiers_me'?Promise.resolve({data:{},error:null}):baseRpc(name,...args);
        document.getElementById('sessionLabel').textContent='QA UI – ADMIN';
        document.getElementById('signout').classList.remove('hidden');
        window.SagsManagerPasskey?.show();

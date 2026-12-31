@@ -51,7 +51,8 @@ $$;
 revoke all on function ops_internal.report_cap_base(uuid,text) from public,anon,authenticated;
 create function ops_internal.report_cap_write_allowed(p_key text,p_op text) returns boolean
 language sql stable security definer set search_path='' as $$
- select case when auth.uid() is null then false
+ select case when auth.uid() is null or p_op is null or p_op not in ('INSERT','UPDATE','DELETE') then false
+ when not exists(select 1 from public.ops_members m where m.user_id=auth.uid() and m.active) then false
  when exists(select 1 from public.ops_members m where m.user_id=auth.uid() and m.active and m.unit='ADMIN') then true
  when not exists(select 1 from ops_internal.report_tier_caps c where c.user_id=auth.uid() and c.module_key=p_key) then true
  else ops_internal.report_cap_base(auth.uid(),p_key) and ops_internal.report_cap_read_allowed(p_key) and exists(select 1 from ops_internal.report_tier_caps c
@@ -213,7 +214,9 @@ revoke all on function public.manager_roster_permission_audit() from public,anon
 grant execute on function public.manager_roster_permission_audit() to authenticated;
 create function ops_internal.report_tiers_me() returns jsonb
 language sql stable security definer set search_path='' as $$
- select coalesce(jsonb_object_agg(module_key,level),'{}'::jsonb) from ops_internal.report_tier_caps where user_id=auth.uid()
+ select case when exists(select 1 from public.ops_members m where m.user_id=auth.uid() and m.active)
+ then (select coalesce(jsonb_object_agg(module_key,level),'{}'::jsonb) from ops_internal.report_tier_caps where user_id=auth.uid())
+ else null end
 $$;
 create function ops_internal.report_tiers_list() returns jsonb
 language plpgsql stable security definer set search_path='' as $$

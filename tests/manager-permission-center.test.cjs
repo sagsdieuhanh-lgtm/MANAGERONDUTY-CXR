@@ -39,3 +39,11 @@ async function simulateTier({role='ADMIN',cancel=false,protectedTarget=false,mis
  for(const opts of [{stale:true},{unverified:true}])assert.equal((await simulateTier(opts)).messages.at(-1).e,true);
  console.log('PASS report cap UI: confirms batch, rejects mismatches and never claims unverified success');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+// Empty verified result differs from failed/malformed lookup or unknown cap.
+{
+ const {validateCaps}=require('../v406-report-permissions.js');
+ assert.deepEqual(validateCaps({}),{});
+ assert.deepEqual(validateCaps({ereport:'view',shuttle:'manage'}),{ereport:'view',shuttle:'manage'});
+ for(const invalid of [null,undefined,[],false,{ereport:'owner'},{unknown:'admin'},JSON.parse('{"__proto__":"admin"}')])assert.equal(validateCaps(invalid),null);
+}

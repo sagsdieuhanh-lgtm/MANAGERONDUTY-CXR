@@ -84,23 +84,31 @@
  const RNS_NATIVE='./rns/native.js?v=2.20';
  const BTGD_ROUTES=['overview','sources','DH','KTS','PVHK','KHO','QA_IT','analysis','report','norms'];
  let renderedView='',mounted=false,view='home-dashboard',state=null,loading=false, saving=false,serial=0, initialized=false,stateDay='';
- const moduleCap=k=>role()==='ADMIN'?'legacy':(typeof managerModuleCaps==='undefined'?'legacy':managerModuleCaps[k]||'legacy');
+ const moduleCap=k=>typeof managerModuleCaps!=='undefined'&&managerModuleCaps===null?'none':role()==='ADMIN'?'legacy':(typeof managerModuleCaps==='undefined'?'legacy':managerModuleCaps[k]||'legacy');
  const canWriteModule=k=>!['none','view'].includes(moduleCap(k));
  let moduleRefresh=null;
  async function refreshModuleCaps(){
-  if(typeof managerModuleCaps==='undefined'||!user()||!db()?.rpc||role()==='ADMIN'||role()==='RNS_ONLY')return false;
+  if(typeof managerModuleCaps==='undefined'||!user()||!db()?.rpc||role()==='RNS_ONLY')return false;
   if(moduleRefresh)return moduleRefresh;const uid=user().id;
-  moduleRefresh=(async()=>{try{const r=await db().rpc('manager_report_tiers_me');if(r.error||!r.data||typeof r.data!=='object'||Array.isArray(r.data)||user()?.id!==uid)return false;
-    const fresh=Object.fromEntries(Object.entries(r.data).filter(([k,v])=>['none','view','manage','admin'].includes(v)));const changed=JSON.stringify(fresh)!==JSON.stringify(managerModuleCaps);if(!changed)return false;
-    managerModuleCaps=fresh;if(['none','view'].includes(fresh.ereport))await root.SagsEreportV371?.revokeOfflineFor?.(uid);
-    if(user()?.id!==uid)return false;const nav=$('v300Nav');if(nav)nav.innerHTML=navigationHTML();return true;
-  }catch{return false}})().finally(()=>{moduleRefresh=null});
+  moduleRefresh=(async()=>{
+   let fresh=null, confirmed=false;
+   try{const r=await db().rpc('manager_report_tiers_me');
+    if(!r.error){fresh=root.SagsReportPermissionsV406?.validateCaps(r.data)??null;confirmed=true;}
+   }catch{}
+   if(user()?.id!==uid)return false;
+   const changed=JSON.stringify(fresh)!==JSON.stringify(managerModuleCaps);
+   managerModuleCaps=fresh;
+   if(confirmed&&(fresh===null||['none','view'].includes(fresh.ereport)))await root.SagsEreportV371?.revokeOfflineFor?.(uid);
+   if(user()?.id!==uid)return false;
+   if(changed){const nav=$('v300Nav');if(nav)nav.innerHTML=navigationHTML();}
+   return changed;
+  })().finally(()=>{moduleRefresh=null});
   return moduleRefresh;
  }
  function hasReport(k){
    if(!user())return false;
-   if(role()==='ADMIN')return true;
    if(moduleCap(k)==='none')return false;
+   if(role()==='ADMIN')return true;
    const stored=typeof managerReportPermissions==='undefined'?null:managerReportPermissions;
    if(root.SagsReportPermissionsV406)return root.SagsReportPermissionsV406.has(role(),stored,k);
    // Only legacy fixture / older cached client may use the old role defaults.
@@ -111,6 +119,7 @@
    if(role()==='RNS_ONLY')return !!user()&&k==='read-sign';
    if(!user())return false;
    if(k==='no-access')return true;
+   if(typeof managerModuleCaps!=='undefined'&&managerModuleCaps===null&&k!=='read-sign')return false;
    if(k==='work-roster')return moduleCap(k)!=='none';
    if(k==='radio-custody'&&moduleCap(k)==='none')return false;
    if(k==='radio-custody')return hasReport('ereport')||(radioManageUserId===user().id&&radioManagePermission);
@@ -1389,6 +1398,17 @@
    if(BTGD_ROUTES.includes(k)&&(!state||stateDay!==date()))void refresh();
    if(previous!==k)root.scrollTo?.({top:0,behavior:'instant'});
  }
+ async function refreshVisibleCaps(){
+  if(!mounted||!user()||document.visibilityState==='hidden'||navigator.onLine===false)return;
+  const changed=await refreshModuleCaps();
+  if(!changed)return;
+  if(view==='home-dashboard'||view==='no-access'||(!saving&&!(typeof managerPendingWrites!=='undefined'&&managerPendingWrites)&&!root.SagsEreportV371?.busy())){
+   if(!canOpen(view))view='no-access';render();
+  }
+ }
+ root.addEventListener('online',()=>void refreshVisibleCaps());
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')void refreshVisibleCaps()});
+ root.setInterval(()=>void refreshVisibleCaps(),60000);
  root.SagsWorkspaceV300={mount,refresh,go,forecast,highlights,_test:{zone,clock,canOpen,tomorrowVN}};
  root.SagsWorkspaceV300.shuttleDay=()=>view==='shuttle'?$('shuttleServiceDate')?.value:'';
  root.SagsWorkspaceV300.isSafeForUpdate=()=>mounted&&view==='home-dashboard'&&!saving;
