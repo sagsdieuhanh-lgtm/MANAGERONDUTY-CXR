@@ -132,6 +132,11 @@ create trigger v407_cap_guard before insert or update or delete on ops_internal.
  for each statement execute function ops_internal.report_cap_guard('ereport');
 create trigger v407_cap_guard before insert or update or delete on ops_internal.ereport_online_sync
  for each statement execute function ops_internal.report_cap_guard('ereport');
+-- LIVE ops_zalo_shuttle_saved_v591 records a save in a private table;
+-- this can trigger delivery even without a public row mutation. Guard the
+-- user marker, not the separately token-authorized device poll/claim path.
+create trigger v407_cap_guard before insert or update or delete on manager_zalo_private.shuttle_saves
+ for each statement execute function ops_internal.report_cap_guard('shuttle');
 -- Edge Functions using service_role must authorize with the caller JWT before effects.
 create function ops_internal.module_authorize_write(p_key text) returns boolean
 language sql stable security definer set search_path='' as $$

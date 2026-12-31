@@ -14,7 +14,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  const change=(user_id,module,level,expected=null)=>({user_id,module,level,expected});
  const denied=async(fn)=>assert.rejects(fn,e=>['42501','40001','22023'].includes(e.code));
  try{
- await run(`create role authenticated; create role anon; create schema auth; create schema ops_internal; create schema storage; create schema cxr_roster;
+ await run(`create role authenticated; create role anon; create schema auth; create schema ops_internal; create schema storage; create schema cxr_roster; create schema manager_zalo_private;
  grant usage on schema auth,ops_internal,storage to authenticated,anon;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  create table public.ops_members(user_id uuid primary key,unit text,active boolean,report_permissions text[]);
@@ -29,6 +29,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  grant select,insert,update,delete on storage.objects to authenticated;
  create policy fixture_objects on storage.objects for all to authenticated using(true) with check(true);
  create table ops_internal.ereport_bbbt_device_ranges(id int); create table ops_internal.ereport_online_sync(id int);
+ create table manager_zalo_private.shuttle_saves(id int);
  create table cxr_roster.log(at timestamptz,actor uuid,action text,change jsonb);
  create table public.fixture_roster(id int primary key,v int); insert into public.fixture_roster values(1,0);
  create function public.cxr_roster_api(op text default 'read',payload jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path='' as $$ begin
@@ -40,6 +41,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await run(sql);
  await run("create policy old_department on public.ops_flights as restrictive for insert to authenticated with check (auth.uid() <> '"+other+"'::uuid)");
  await run("create function public.test_erp_private() returns void language sql security definer set search_path='' as $$ insert into ops_internal.ereport_bbbt_device_ranges values(1) $$; grant execute on function public.test_erp_private() to authenticated;");
+ await run("create function public.test_zalo_marker() returns void language sql security definer set search_path='' as $$ insert into manager_zalo_private.shuttle_saves values(1) $$; grant execute on function public.test_zalo_marker() to authenticated;");
  await run("create function public.test_definer_write() returns void language sql security definer set search_path='' as $$ update public.ops_flights set v=99 where id=1 $$; grant execute on function public.test_definer_write() to authenticated;");
  await login(user);
  assert.deepEqual((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,{});
@@ -80,6 +82,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  }
  await denied(()=>q('select public.test_definer_write()'));
  await denied(()=>q('select public.test_erp_private()'));
+ await denied(()=>q('select public.test_zalo_marker()'));
  await denied(()=>q('select public.ops_manager_full_backup()'));
  await denied(()=>q("select public.ops_manager_archive_now('2026-12-31')"));
  assert.equal((await q("select public.manager_module_authorize_write('shuttle') as ok"))[0].ok,false);
