@@ -24,6 +24,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  create function ops_internal.has_report(text[]) returns boolean language sql as $$ select true $$;`);
  for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete on public.${t} to authenticated; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(ops_internal.has_report(array['${k}']));`);
  await run(sql);
+ await run("create policy old_department on public.ops_flights as restrictive for insert to authenticated with check (auth.uid() <> '"+other+"'::uuid)");
  await run("create function public.test_definer_write() returns void language sql security definer set search_path='' as $$ update public.ops_flights set v=99 where id=1 $$; grant execute on function public.test_definer_write() to authenticated;");
  await login(user);
  await q('update public.ops_flights set v=1 where id=1');
@@ -36,6 +37,9 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await denied(()=>set([change(admin,'report','view')]));
  await denied(()=>set([change(protectedUser,'report','view')]));
  await denied(()=>set([change(other,'ereport','admin')]));
+ assert.equal(await set([change(other,'report','admin')]),1);
+ await login(other);await denied(()=>q('insert into public.ops_flights values(3,9)'));
+ await login(admin);
  const keys=[...new Set(pairs.map(p=>p[1]))];
  assert.equal(await set(keys.map(k=>change(user,k,'view'))),keys.length);
  await login(user);
@@ -63,7 +67,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await login(user);assert.equal((await q('select * from public.ops_flights')).length,0);
  await denied(()=>q('select public.test_definer_write()'));
  await login(admin);assert.equal(await set([change(user,'report',null,'none')]),1);
- assert.equal((await q('select public.manager_report_tiers_audit() as a'))[0].a.length,keys.length+4);
+ assert.equal((await q('select public.manager_report_tiers_audit() as a'))[0].a.length,keys.length+5);
  await login(user);assert.equal((await q('select * from public.ops_flights')).length,1);
  await run('reset role');await q("select set_config('request.jwt.claim.sub','',false)");await q('update public.ops_flights set v=5');
  assert.equal((await q('select v from public.ops_flights'))[0].v,5);

@@ -22,3 +22,20 @@ async function simulate({nonAdmin=false,cancel=false,stale=false,fail=false}={})
  const partial=await simulate({fail:true});assert.deepEqual(partial.writes,['a','b']);assert.match(partial.messages.at(-1).m,/1\/2/);assert.equal(partial.messages.at(-1).e,true);
  console.log('PASS permission center: admin guard, cancellation, protected targets, stale data, partial failure, verification and separate layouts');
 })().catch(e=>{console.error(e);process.exitCode=1});
+
+const tierExtract=source.slice(source.indexOf(' async function bulkTier('),source.indexOf(' async function loadShared('));
+async function simulateTier({role='ADMIN',cancel=false,protectedTarget=false,missingGrant=false,stale=false,unverified=false}={}){
+ const accounts=[{id:'a',display_name:'Test A',radar_active:true,radar_unit:protectedTarget?'ADMIN':'DH',rns_role:'viewer'}];
+ const writes=[],messages=[],host={inert:false};
+ const state=new Map([['a:report','view']]);
+ const ctx={unit:role,loaded:true,tierLoaded:true,bulkBusy:false,accountBusy:false,sharedBusy:false,accounts,bulkTargets:new Set(['a']),tierCaps:new Map(state),tierLabels:{manage:'QUẢN LÝ'},permissionApi:()=>({all:['report'],label:k=>k}),tierEligible:x=>x.radar_unit!=='ADMIN',effectiveReports:()=>missingGrant?[]:['report'],capKey:(id,k)=>id+':'+k,confirm:()=>!cancel,$:()=>host,mark:(id,m,e)=>messages.push({m,e}),filter:()=>{},loadShared:async()=>{if(!unverified)ctx.tierCaps=new Map(state)},sb:{rpc:async(name,args)=>{assert.equal(name,'manager_report_tiers_set');writes.push(args.p_changes);if(stale)return {error:new Error('STALE_CAP')};for(const c of args.p_changes)state.set(c.user_id+':'+c.module,c.level);return {data:args.p_changes.length}}}};
+ await vm.runInNewContext(tierExtract+'\nbulkTier("report","manage")',ctx);
+ assert.equal(host.inert,false);
+ return {writes,messages};
+}
+(async()=>{
+ for(const opts of [{role:'DH'},{cancel:true},{protectedTarget:true},{missingGrant:true}])assert.equal((await simulateTier(opts)).writes.length,0);
+ const ok=await simulateTier();assert.equal(ok.writes[0][0].expected,'view');assert.match(ok.messages.at(-1).m,/Đã xác minh 1/);
+ for(const opts of [{stale:true},{unverified:true}])assert.equal((await simulateTier(opts)).messages.at(-1).e,true);
+ console.log('PASS report cap UI: confirms batch, rejects mismatches and never claims unverified success');
+})().catch(e=>{console.error(e);process.exitCode=1});
