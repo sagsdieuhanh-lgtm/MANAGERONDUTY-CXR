@@ -1498,7 +1498,7 @@ async function signatureImageToDataURL(file){const url=URL.createObjectURL(file)
  async function createFormPDF(f,values,paperRoot){
  const pages=[];
  const sheets=[...paperRoot.querySelectorAll('.er371-paper')];const selectedPages=visiblePages(f,values);if(sheets.length!==selectedPages.length)throw Error('Mở đúng biểu mẫu trước khi xuất PDF.');
- for(let i=0;i<selectedPages.length;i++){const p=selectedPages[i],sheet=sheets[i];installSharedPage(sheet,p);const job=sheet.erSharedPage;try{const canvas=await sheet.erSharedPage.flush();if(!canvas.isConnected||!sheet.classList.contains('er396-painted'))throw Error('Chưa dựng xong trang hiển thị.');const blob=await sheet.erSharedPage.jpeg();pages.push({w:p.width,h:p.height,bytes:new Uint8Array(await blob.arrayBuffer())})}finally{if(desktopPaperMode())job.stop()}}
+ for(let i=0;i<selectedPages.length;i++){const p=selectedPages[i],sheet=sheets[i];if(sheet.erCanonicalDefs){const canvas=await rasterVisiblePage(sheet,p);try{const blob=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('Không tạo được trang PDF.')),'image/jpeg',.98));pages.push({w:p.width,h:p.height,bytes:new Uint8Array(await blob.arrayBuffer())})}finally{canvas.width=0;canvas.height=0}continue}installSharedPage(sheet,p);const job=sheet.erSharedPage;try{const canvas=await sheet.erSharedPage.flush();if(!canvas.isConnected||!sheet.classList.contains('er396-painted'))throw Error('Chưa dựng xong trang hiển thị.');const blob=await sheet.erSharedPage.jpeg();pages.push({w:p.width,h:p.height,bytes:new Uint8Array(await blob.arrayBuffer())})}finally{if(desktopPaperMode())job.stop()}}
  return pdfFromPages(pages);
  }
  function pdfFromPages(pages){
