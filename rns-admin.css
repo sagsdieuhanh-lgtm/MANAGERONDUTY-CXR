@@ -208,3 +208,14 @@
 @media(max-width:850px),(pointer:coarse){
  html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect{font-size:12px!important;line-height:normal!important;letter-spacing:0!important;min-height:44px!important;height:44px!important;white-space:nowrap!important}
 }
+
+/* Final scoped theme precedence: match the workspace's full ancestor chain. */
+html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect{font-size:11px!important;white-space:nowrap!important;line-height:normal!important;letter-spacing:0!important;-webkit-text-fill-color:currentColor!important;background-image:none!important}
+html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect.paLevel-admin{background:#eee6fa!important;color:#683ca4!important;border-color:#d8c6f0!important}
+html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect.paLevel-manage{background:#d8f4e8!important;color:#176b4e!important;border-color:#bce3d2!important}
+html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect.paLevel-view{background:#e1efff!important;color:#265d9f!important;border-color:#c1d7f1!important}
+html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect.paLevel-none{background:#f5e7e7!important;color:#9b4545!important;border-color:#e9cccc!important}
+html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect.paLevel-legacy{background:#e9edf1!important;color:#475a69!important;border-color:#ccd6df!important}
+@media(max-width:850px),(pointer:coarse){
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect{font-size:12px!important;min-height:44px!important;height:44px!important}
+}
