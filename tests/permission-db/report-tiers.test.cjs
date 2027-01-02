@@ -21,7 +21,8 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  create table public.sags_docs_members(user_id uuid primary key,role text);
  insert into public.ops_members values ('${admin}','ADMIN',true,null),('${user}','DH',true,null),('${other}','PVHK',true,array['report']),('${protectedUser}','DH',true,null);
  insert into public.sags_docs_members values ('${protectedUser}','admin');
- create function ops_internal.has_report(text[]) returns boolean language sql as $$ select true $$;
+ create function ops_internal.my_unit() returns text language sql stable security definer set search_path='' as $$ select unit from public.ops_members where user_id=auth.uid() and active $$;
+ create function ops_internal.has_report(p_keys text[]) returns boolean language sql stable security definer set search_path='' as $$ select coalesce((select case when m.unit='ADMIN' then true when m.report_permissions is not null then m.report_permissions && p_keys when m.unit='DH' then p_keys && array['report','analysis','viber-report','quick-shift-report','shuttle','ereport','data-storage']::text[] else p_keys && array['report','analysis','shuttle']::text[] end from public.ops_members m where m.user_id=auth.uid() and m.active),false) $$;
  create table public.manager_radio_managers(user_id uuid primary key);
  create table public.manager_cbtt(user_id uuid primary key);
  create function ops_internal.radio_can_sign() returns boolean language sql as $$ select true $$;
@@ -31,13 +32,19 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  create policy fixture_objects on storage.objects for all to authenticated using(true) with check(true);
  create table ops_internal.ereport_bbbt_device_ranges(id int); create table ops_internal.ereport_online_sync(id int);
  create table manager_zalo_private.shuttle_saves(id int);
+ grant truncate on ops_internal.ereport_bbbt_device_ranges,ops_internal.ereport_online_sync,manager_zalo_private.shuttle_saves to authenticated,anon;
  create table cxr_roster.log(at timestamptz,actor uuid,action text,change jsonb);
  create table public.fixture_roster(id int primary key,v int); insert into public.fixture_roster values(1,0);
  create function public.cxr_roster_api(op text default 'read',payload jsonb default '{}'::jsonb) returns jsonb language plpgsql security definer set search_path='' as $$ begin
  if op='read' then return jsonb_build_object('manager',true,'leaveAdmin',false);
  elsif op='check' then return 'true'::jsonb;
  else update public.fixture_roster set v=v+1; return '{}'::jsonb; end if; end $$;`);
- for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete on public.${t} to authenticated; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(${k==='radio-custody'?'(ops_internal.radio_can_sign() or ops_internal.radio_can_manage())':`ops_internal.has_report(array['${k}'])`});`);
+ for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete,truncate on public.${t} to authenticated; grant truncate on public.${t} to anon; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(${k==='radio-custody'?'(ops_internal.radio_can_sign() or ops_internal.radio_can_manage())':`ops_internal.has_report(array['${k}'])`});`);
+ // LIVE ops_ereport_roster has a DH OR has_report policy, unlike generic v406 tables.
+ await run(`drop policy old_read on public.ops_ereport_roster;
+ create policy old_read on public.ops_ereport_roster as restrictive for select to authenticated
+ using(exists(select 1 from public.ops_members where user_id=auth.uid() and unit='DH' and active) or ops_internal.has_report(array['ereport']));
+ grant select on public.ops_members to authenticated;`);
  await run(`alter table public.manager_ereport_handover add column sender uuid, add column receiver uuid, add column state text, add column expires_at timestamptz;
  update public.manager_ereport_handover set sender='00000000-0000-0000-0000-000000000002',state='RECEIVED',expires_at=now()+interval '1 hour' where id=1;
  insert into storage.objects values(101,'ereport-handover','1.json'),(102,'ereport-handover','2.json');
@@ -53,6 +60,19 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  insert into ops_internal.ereport_online_sync values(1);
  `);
  await run(fs.readFileSync(path.join(__dirname,'../../server/v407-permission-preview.sql'),'utf8'));
+ const compat=fs.readFileSync(path.join(__dirname,'../../server/v407-zalo-permission-compat.sql'),'utf8');
+ await run(compat);
+ await login(user);
+ assert.equal((await q("select public.manager_module_authorize_write('shuttle') as ok"))[0].ok,true);
+ assert.equal((await q("select public.manager_module_authorize_write('report') as ok"))[0].ok,false);
+ assert.equal((await q("select public.manager_module_authorize_write(null) as ok"))[0].ok,false);
+ await login(other);
+ assert.equal((await q("select public.manager_module_authorize_write('shuttle') as ok"))[0].ok,false);
+ await run('reset role');await q("update public.ops_members set report_permissions=array['report'] where user_id=$1",[user]);
+ await login(user);
+ assert.equal((await q("select public.manager_module_authorize_write('shuttle') as ok"))[0].ok,false);
+ await run('reset role');await q("update public.ops_members set report_permissions=null where user_id=$1",[user]);
+ await run('set role anon');await denied(()=>q("select public.manager_module_authorize_write('shuttle')"));
  await login(user);
  assert.deepEqual((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,{});
  assert.equal((await q('select public.manager_permission_snapshot_v407() as snapshot'))[0].snapshot.unit,'DH');
@@ -61,15 +81,31 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await login(admin);await denied(()=>set([change(user,'report','view')]));
  await run('reset role');await q("update public.ops_members set active=false where user_id=$1",[user]);
  await login(user);assert.equal((await q('select public.manager_permission_snapshot_v407() as snapshot'))[0].snapshot,null);
+ assert.equal((await q("select public.manager_module_authorize_write('shuttle') as ok"))[0].ok,false);
  await run('reset role');await q("update public.ops_members set active=true where user_id=$1",[user]);
  await q("select set_config('request.jwt.claim.sub','',false)");
  await run(sql);
+ await denied(()=>run(compat));await run('rollback');
  await run("create policy old_department on public.ops_flights as restrictive for insert to authenticated with check (auth.uid() <> '"+other+"'::uuid)");
  await run("create function public.test_erp_private() returns void language sql security definer set search_path='' as $$ insert into ops_internal.ereport_bbbt_device_ranges values(1) $$; grant execute on function public.test_erp_private() to authenticated;");
  await run("create function public.test_zalo_marker() returns void language sql security definer set search_path='' as $$ insert into manager_zalo_private.shuttle_saves values(1) $$; grant execute on function public.test_zalo_marker() to authenticated;");
  await run("create function public.test_definer_write() returns void language sql security definer set search_path='' as $$ update public.ops_flights set v=99 where id=1 $$; grant execute on function public.test_definer_write() to authenticated;");
+ await run("create function public.test_definer_truncate() returns void language plpgsql security definer set search_path='' as $$ begin truncate public.ops_flights; end $$; grant execute on function public.test_definer_truncate() to authenticated,anon;");
+ await run("create function public.test_definer_truncate_private(p_kind text) returns void language plpgsql security definer set search_path='' as $$ begin if p_kind='ranges' then truncate ops_internal.ereport_bbbt_device_ranges; elsif p_kind='sync' then truncate ops_internal.ereport_online_sync; elsif p_kind='zalo' then truncate manager_zalo_private.shuttle_saves; else raise exception 'invalid fixture'; end if; end $$; grant execute on function public.test_definer_truncate_private(text) to authenticated,anon;");
+ for(const t of ['ops_internal.ereport_bbbt_device_ranges','ops_internal.ereport_online_sync','manager_zalo_private.shuttle_saves']){
+  assert.equal((await q("select has_table_privilege('authenticated',$1,'TRUNCATE') as allowed",[t]))[0].allowed,false,t);
+  assert.equal((await q("select has_table_privilege('anon',$1,'TRUNCATE') as allowed",[t]))[0].allowed,false,t);
+ }
  await login(user);
  assert.deepEqual((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,{});
+ // Default grants are removed even before applying any account tier.
+ for(const [t] of pairs){
+   assert.equal((await q("select has_table_privilege('authenticated',$1,'TRUNCATE') as allowed",['public.'+t]))[0].allowed,false,t);
+   assert.equal((await q("select has_table_privilege('anon',$1,'TRUNCATE') as allowed",['public.'+t]))[0].allowed,false,t);
+ }
+ await denied(()=>q('truncate public.ops_flights'));
+ await denied(()=>q('select public.test_definer_truncate()'));
+ for(const k of ['ranges','sync','zalo'])await denied(()=>q('select public.test_definer_truncate_private($1)',[k]));
  const snap=()=>q('select public.manager_permission_snapshot_v407() as snapshot').then(r=>r[0].snapshot);
  assert.equal((await snap()).unit,'DH');assert.ok((await snap()).permissions.includes('ereport'));
  await run('reset role');await q("update public.ops_members set report_permissions=array['report'] where user_id=$1",[user]);
@@ -168,12 +204,48 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await q("select public.manager_ereport_online_sync('ACK',$1,$1)",[user]);
  assert.equal((await q("delete from storage.objects where id=102 returning id")).length,0);
  assert.equal((await q("delete from storage.objects where id=101 returning id")).length,1);
+ // Explicit NONE must close legacy DH read and handover storage. Other buckets unchanged.
+ await login(admin);
+ await set([change(user,'ereport','none','manage')]);
+ await login(user);
+ assert.equal((await q('select * from public.ops_ereport_roster')).length,0);
+ assert.equal((await q("select * from storage.objects where bucket_id='ereport-handover'")).length,0);
+ assert.equal((await q("select * from storage.objects where bucket_id='other'")).length,1);
+ await login(admin);
+ await set([change(user,'ereport',null,'none')]);
+ await login(user);
+ assert.equal((await q('select * from public.ops_ereport_roster')).length,1);
+ assert.equal((await q("select * from storage.objects where bucket_id='ereport-handover'")).length,1);
+ // Preserve a legacy backup-only account. A new explicit tier cannot overgrant
+ // cross-module content; if underlying grants change later, fail closed.
+ await run('reset role');
+ await q("update public.ops_members set report_permissions=array['data-storage'] where user_id=$1",[other]);
+ await login(other);
+ assert.deepEqual((await q('select public.ops_manager_full_backup() as backup'))[0].backup,{fixture:true});
+ await login(admin);
+ await denied(()=>set([change(other,'data-storage','manage')]));
+ await set([change(other,'data-storage','none')]);
+ await login(other);await denied(()=>q('select public.ops_manager_full_backup()'));
+ await login(admin);await set([change(other,'data-storage',null,'none')]);
+ await run('reset role');
+ await q("update public.ops_members set report_permissions=array['report','shuttle','quick-shift-report','ereport','data-storage'] where user_id=$1",[other]);
+ await login(admin);await set([change(other,'data-storage','manage')]);
+ await login(other);
+ assert.deepEqual((await q('select public.ops_manager_full_backup() as backup'))[0].backup,{fixture:true});
+ await run('reset role');
+ await q("update public.ops_members set report_permissions=array['data-storage'] where user_id=$1",[other]);
+ await login(other);await denied(()=>q('select public.ops_manager_full_backup()'));
+ assert.equal((await q('select * from public.ops_daily_archive')).length,0);
+ // An authenticated system ADMIN also cannot truncate; preserve trusted maintenance only.
+ await login(admin);
+ await denied(()=>q('select public.test_definer_truncate()'));
  await run('reset role');
  assert.equal((await q('select count(*)::int as n from ops_internal.ereport_online_sync'))[0].n,0);
  assert.equal((await q('select count(*)::int as n from ops_internal.report_cap_delete_scope'))[0].n,0);
  await q("select set_config('request.jwt.claim.sub','',false)");await q('update public.ops_flights set v=5');
+ await run('begin; truncate public.ops_flights; rollback;'); // trusted maintenance stays possible
  assert.equal((await q('select v from public.ops_flights'))[0].v,5);
- await run('set role anon');await denied(()=>q('select public.test_definer_write()'));
+ await run('set role anon');await denied(()=>q('select public.test_definer_write()'));await denied(()=>q('select public.test_definer_truncate()'));
  console.log('PASS: report tier caps, '+pairs.length+' tables; isolated PostgreSQL/PGlite, RPC bypass, rollback, audit and legacy');
  }finally{await db.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

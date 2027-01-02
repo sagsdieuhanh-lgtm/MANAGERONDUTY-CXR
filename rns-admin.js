@@ -175,7 +175,10 @@
    try{
      if(unit!=='ADMIN'||(actor&&me?.id!==actor))throw Error('Phiên đã thay đổi.');
      const result=await sb.rpc('manager_report_tiers_set',{p_changes:changes});
-     if(result.error)throw result.error;
+     if(result.error){
+       if(result.error.message?.includes('DATA_STORAGE_SCOPE_REQUIRED'))throw Error('Kho sao lưu toàn bộ yêu cầu đủ quyền gốc: Báo cáo, Xe giao ca, Báo cáo nhanh và E-REPORT. Không có quyền nào được tự cấp.');
+       throw result.error;
+     }
      if(!targetIds)bulkTargets.clear();await loadShared();
      if(!tierLoaded||result.data!==changes.length||!changes.every(c=>(tierCaps.get(capKey(c.user_id,c.module))??null)===desired))throw Error('Đã gửi yêu cầu nhưng chưa xác minh được toàn bộ quyền.');
      mark('rnsSharedStatus','Đã xác minh '+changes.length+' thay đổi phân quyền.');

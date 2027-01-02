@@ -78,6 +78,11 @@ begin
  if auth.uid() is null and current_setting('role',true) in ('anon','authenticated') then
    raise exception 'REPORT_WRITE_AUTH_REQUIRED' using errcode='42501';
  end if;
+ -- TRUNCATE never represents an authorized record-level delete. Even a
+ -- module ADMIN must use existing scoped operations. Trusted jobs remain unchanged.
+ if TG_OP='TRUNCATE' and (auth.uid() is not null or current_setting('role',true) in ('anon','authenticated')) then
+   raise exception 'REPORT_TRUNCATE_DENIED' using errcode='42501';
+ end if;
  if auth.uid() is not null and not ops_internal.report_cap_write_allowed(TG_ARGV[0],TG_OP) then
    if TG_OP='DELETE' and ops_internal.report_cap_write_allowed(TG_ARGV[0],'UPDATE')
       and exists(select 1 from ops_internal.report_cap_delete_scope d
@@ -137,20 +142,30 @@ begin
   execute format('create policy v407_cap_insert on public.%I as restrictive for insert to authenticated with check ((select ops_internal.report_cap_write_allowed(%L,''INSERT'')))',r.table_name,r.module_key);
   execute format('create policy v407_cap_update on public.%I as restrictive for update to authenticated using ((select ops_internal.report_cap_write_allowed(%L,''UPDATE''))) with check ((select ops_internal.report_cap_write_allowed(%L,''UPDATE'')))',r.table_name,r.module_key,r.module_key);
   execute format('create policy v407_cap_delete on public.%I as restrictive for delete to authenticated using ((select ops_internal.report_cap_write_allowed(%L,''DELETE'')))',r.table_name,r.module_key);
-  execute format('create trigger v407_cap_guard before insert or update or delete on public.%I for each statement execute function ops_internal.report_cap_guard(%L)',r.table_name,r.module_key);
+  -- RLS does not cover TRUNCATE. Remove default user grants and cover definer paths.
+  execute format('revoke truncate on public.%I from public,anon,authenticated',r.table_name);
+  execute format('create trigger v407_cap_guard before insert or update or delete or truncate on public.%I for each statement execute function ops_internal.report_cap_guard(%L)',r.table_name,r.module_key);
  end loop;
 end $$;
 
+-- LIVE roster_read permits DH directly, independently of has_report().
+-- Preserve that legacy read but make an explicit EREPORT denial authoritative.
+create policy v407_ereport_roster_read_cap on public.ops_ereport_roster as restrictive for select to authenticated
+ using((select ops_internal.report_cap_read_allowed('ereport')));
+
 -- Private ERP tables are mutated by security-definer RPCs. Their existing
 -- ownership and grant checks stay intact; explicit view/none prevents mutation.
-create trigger v407_cap_guard before insert or update or delete on ops_internal.ereport_bbbt_device_ranges
+revoke truncate on ops_internal.ereport_bbbt_device_ranges from public,anon,authenticated;
+create trigger v407_cap_guard before insert or update or delete or truncate on ops_internal.ereport_bbbt_device_ranges
  for each statement execute function ops_internal.report_cap_guard('ereport');
-create trigger v407_cap_guard before insert or update or delete on ops_internal.ereport_online_sync
+revoke truncate on ops_internal.ereport_online_sync from public,anon,authenticated;
+create trigger v407_cap_guard before insert or update or delete or truncate on ops_internal.ereport_online_sync
  for each statement execute function ops_internal.report_cap_guard('ereport');
 -- LIVE ops_zalo_shuttle_saved_v591 records a save in a private table;
 -- this can trigger delivery even without a public row mutation. Guard the
 -- user marker, not the separately token-authorized device poll/claim path.
-create trigger v407_cap_guard before insert or update or delete on manager_zalo_private.shuttle_saves
+revoke truncate on manager_zalo_private.shuttle_saves from public,anon,authenticated;
+create trigger v407_cap_guard before insert or update or delete or truncate on manager_zalo_private.shuttle_saves
  for each statement execute function ops_internal.report_cap_guard('shuttle');
 -- Edge Functions using service_role must authorize with the caller JWT before effects.
 create function ops_internal.module_authorize_write(p_key text) returns boolean
@@ -161,7 +176,8 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function ops_internal.module_authorize_write(text) from public,anon;
 grant execute on function ops_internal.module_authorize_write(text) to authenticated;
-create function public.manager_module_authorize_write(p_key text) returns boolean
+-- Replace optional shuttle-only preview RPC atomically; otherwise create it.
+create or replace function public.manager_module_authorize_write(p_key text) returns boolean
 language sql stable set search_path='' as $$ select ops_internal.module_authorize_write(p_key) $$;
 revoke all on function public.manager_module_authorize_write(text) from public,anon;
 grant execute on function public.manager_module_authorize_write(text) to authenticated;
@@ -212,9 +228,18 @@ grant execute on function public.manager_ereport_online_sync(text,uuid,uuid,text
 create function ops_internal.report_full_backup_allowed(p_write boolean) returns boolean
 language sql stable security definer set search_path='' as $$
  select ops_internal.has_report(array['data-storage']::text[])
- and not exists(select 1 from ops_internal.report_tier_caps c
-  where c.user_id=auth.uid() and c.level='none'
-   and c.module_key in ('report','shuttle','quick-shift-report','ereport'))
+ and (exists(select 1 from public.ops_members m where m.user_id=auth.uid() and m.active and m.unit='ADMIN')
+ or (
+  not exists(select 1 from ops_internal.report_tier_caps c
+   where c.user_id=auth.uid() and c.level='none'
+    and c.module_key in ('report','shuttle','quick-shift-report','ereport'))
+  -- No silent privilege expansion through a new data-storage tier: full archives
+  -- contain all four owner modules, including nested snapshots. Legacy accounts
+  -- without a tier retain their existing access until explicitly changed.
+  and (not exists(select 1 from ops_internal.report_tier_caps c
+          where c.user_id=auth.uid() and c.module_key='data-storage')
+       or array['report','shuttle','quick-shift-report','ereport']::text[] <@ ops_internal.report_legacy_keys(auth.uid()))
+ ))
  and (not p_write or ops_internal.report_cap_write_allowed('data-storage','UPDATE'))
 $$;
 revoke all on function ops_internal.report_full_backup_allowed(boolean) from public,anon;
@@ -225,7 +250,7 @@ alter function public.ops_manager_full_backup() set schema ops_internal;
 alter function ops_internal.ops_manager_full_backup() rename to ops_manager_full_backup_legacy;
 alter function public.ops_manager_archive_now(date) set schema ops_internal;
 alter function ops_internal.ops_manager_archive_now(date) rename to ops_manager_archive_now_legacy;
-revoke all on function ops_internal.ops_manager_full_backup_legacy(),ops_internal.ops_manager_archive_now_legacy(date) from public,anon,authenticated;
+revoke all on function ops_internal.ops_manager_full_backup_legacy(),ops_internal.ops_manager_archive_now_legacy(date) from public,anon,authenticated,service_role;
 create function ops_internal.report_full_backup_capped() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
@@ -261,6 +286,8 @@ language sql stable security definer set search_path='' as $$
 $$;
 -- EREPORT handover file upload and deletion are part of existing two-party flow.
 -- Restrictive policies only narrow existing bucket-specific grants.
+create policy v407_handover_read on storage.objects as restrictive for select to authenticated
+ using(bucket_id<>'ereport-handover' or (select ops_internal.has_report(array['ereport']::text[])));
 create policy v407_handover_insert on storage.objects as restrictive for insert to authenticated
  with check(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','INSERT')));
 create policy v407_handover_update on storage.objects as restrictive for update to authenticated
@@ -276,7 +303,7 @@ create policy v407_handover_delete on storage.objects as restrictive for delete 
 -- Do not grant access to the former implementation.
 alter function public.cxr_roster_api(text,jsonb) set schema ops_internal;
 alter function ops_internal.cxr_roster_api(text,jsonb) rename to cxr_roster_api_legacy;
-revoke all on function ops_internal.cxr_roster_api_legacy(text,jsonb) from public,anon,authenticated;
+revoke all on function ops_internal.cxr_roster_api_legacy(text,jsonb) from public,anon,authenticated,service_role;
 create function ops_internal.cxr_roster_capped(op text,payload jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare r jsonb;
@@ -378,6 +405,8 @@ begin
     raise exception 'PROTECTED_ACCOUNT' using errcode='42501'; end if;
   if lvl is not null and lvl<>'none' and not ops_internal.report_cap_base(target,k) then
     raise exception 'BASE_PERMISSION_REQUIRED' using errcode='42501'; end if;
+  if k='data-storage' and lvl in ('view','manage','admin') and not array['report','shuttle','quick-shift-report','ereport']::text[] <@ ops_internal.report_legacy_keys(target) then
+    raise exception 'DATA_STORAGE_SCOPE_REQUIRED' using errcode='42501'; end if;
   select level into old from ops_internal.report_tier_caps where user_id=target and module_key=k;
   if old is distinct from expected then raise exception 'STALE_CAP' using errcode='40001'; end if;
   if old is not distinct from lvl then continue; end if;

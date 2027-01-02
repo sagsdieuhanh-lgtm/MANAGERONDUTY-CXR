@@ -56,13 +56,15 @@ with required_tables(name,require_rls) as (values
  ('public.ops_manager_archive_now(date)'),
  ('public.cxr_roster_api(text,jsonb)'),
  ('ops_internal.has_report(text[])'),
+ ('ops_internal.my_unit()'),
  ('ops_internal.radio_can_sign()'),
  ('ops_internal.radio_can_manage()'),
  ('public.manager_permission_snapshot_v407()'),
  ('public.manager_report_tiers_list()'),
  ('public.manager_report_tiers_set(jsonb)')
 ), table_checks as (
- select r.name,r.require_rls,c.oid is not null as present,coalesce(c.relrowsecurity,false) as rls
+ select r.name,r.require_rls,c.oid,c.oid is not null as present,coalesce(c.relrowsecurity,false) as rls,
+ r.name not in ('storage.objects','cxr_roster.log','public.ops_members','public.sags_docs_members','public.manager_radio_managers','public.manager_cbtt') as cap_target
  from required_tables r left join pg_catalog.pg_class c on c.oid=to_regclass(r.name)
 ), function_checks as (
  select signature,to_regprocedure(signature) is not null as present from required_functions
@@ -76,5 +78,11 @@ select jsonb_build_object(
  'caps_table_present',to_regclass('ops_internal.report_tier_caps') is not null,
  'write_rpc_present',to_regprocedure('public.manager_module_authorize_write(text)') is not null,
  'cap_guard_count',(select count(*) from pg_catalog.pg_trigger where tgname='v407_cap_guard' and not tgisinternal),
+ 'cap_target_count',(select count(*) from table_checks where cap_target),
+ 'cap_targets_auth_truncate',(select count(*) from table_checks where cap_target and present and has_table_privilege('authenticated',oid,'TRUNCATE')),
+ 'cap_targets_anon_truncate',(select count(*) from table_checks where cap_target and present and has_table_privilege('anon',oid,'TRUNCATE')),
+ 'cap_targets_truncate_guard',(select count(distinct t.tgrelid) from table_checks c join pg_catalog.pg_trigger t on t.tgrelid=c.oid where c.cap_target and t.tgname='v407_cap_guard' and not t.tgisinternal and (t.tgtype::int & 32)=32),
+ 'roster_read_cap_present',exists(select 1 from pg_policies where schemaname='public' and tablename='ops_ereport_roster' and policyname='v407_ereport_roster_read_cap' and cmd='SELECT' and permissive='RESTRICTIVE'),
+ 'handover_read_cap_present',exists(select 1 from pg_policies where schemaname='storage' and tablename='objects' and policyname='v407_handover_read' and cmd='SELECT' and permissive='RESTRICTIVE'),
  'staging_required',true
 ) as preflight;
