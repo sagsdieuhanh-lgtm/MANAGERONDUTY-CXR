@@ -371,14 +371,14 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        const oldRoute=await page.evaluate(()=>document.querySelector('.v300-main')?.dataset.v380View||'home-dashboard');
        await page.evaluate(async()=>{
          await window.RnsRadarAdmin.loadShared();
-         window.__qaPermissionRestore={rpc:sb.rpc,functions:Object.getOwnPropertyDescriptor(sb,'functions')};
+         window.__qaPermissionRestore={rpc:sb.rpc,functions:Object.getOwnPropertyDescriptor(sb,'functions'),confirm:window.confirm};
          const users=[
            {id:'matrix-a',email:'a@example.invalid',display_name:'Nguyễn Văn Test A',email_confirmed:true,radar_unit:'DH',radar_active:true,rns_active:true,rns_role:'viewer',report_permissions:null},
            {id:'matrix-b',email:'b@example.invalid',display_name:'Trần Văn Test B',email_confirmed:true,radar_unit:'PVHK',radar_active:true,rns_active:false,report_permissions:['report']},
            {id:'matrix-admin',email:'admin@example.invalid',display_name:'Bảo vệ ADMIN',email_confirmed:true,radar_unit:'ADMIN',radar_active:true,rns_active:true,rns_role:'admin',report_permissions:null}
          ];
          const caps=new Map([['matrix-a:report','view'],['matrix-a:ereport','manage'],['matrix-b:report','admin']]);
-         window.__qaMatrix={active:false,writes:[],audit:[]};
+         window.__qaMatrix={active:false,writes:[],audit:[],confirm:false,prompts:[]};window.confirm=message=>{window.__qaMatrix.prompts.push(String(message));return window.__qaMatrix.confirm};
          const ok=data=>Promise.resolve({data,error:null});
          Object.defineProperty(sb,'functions',{configurable:true,value:{invoke:async(name,{body})=>({data:{success:true,users,events:[]},error:null})}});
          const original=sb.rpc;
@@ -416,18 +416,18 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        assert.equal(await a.inputValue(),'view');assert.equal(await b.inputValue(),'admin');
        assert.equal(await protectedAccount.innerText(),'ADMIN HỆ THỐNG');
        assert.equal(await page.locator('[data-tier-account="matrix-b"][data-tier-module="ereport"]').innerText(),'KHÔNG CẤP');
-       page.once('dialog',d=>d.dismiss());await a.selectOption('manage');
+       await page.evaluate(()=>window.__qaMatrix.confirm=false);await a.selectOption('manage');
        await page.waitForFunction(()=>document.querySelector('[data-tier-account="matrix-a"][data-tier-module="report"]')?.value==='view');
        assert.equal(await page.evaluate(()=>window.__qaMatrix.writes.length),0);
-       page.once('dialog',d=>d.accept());await a.selectOption('manage');
+       await page.evaluate(()=>window.__qaMatrix.confirm=true);await a.selectOption('manage');
        await page.waitForFunction(()=>document.getElementById('rnsSharedStatus').textContent.includes('Đã xác minh 1 thay đổi'));
        assert.equal(await a.inputValue(),'manage');
        for(const id of ['matrix-a','matrix-b'])await page.locator('input[data-bulk-radio="'+id+'"]').check();
        await page.locator('#paTierModule').selectOption('report');await page.locator('#paTierLevel').selectOption('view');
-       page.once('dialog',d=>d.accept());await page.locator('#paTierApply').click();
+       await page.locator('#paTierApply').click();
        await page.waitForFunction(()=>document.getElementById('rnsSharedStatus').textContent.includes('Đã xác minh 2 thay đổi'));
        assert.equal(await a.inputValue(),'view');assert.equal(await b.inputValue(),'view');
-       assert.deepEqual(await page.evaluate(()=>window.__qaMatrix.writes.map(q=>q.length)),[1,2]);
+       assert.deepEqual(await page.evaluate(()=>window.__qaMatrix.writes.map(q=>q.length)),[1,2]);assert.equal(await page.evaluate(()=>window.__qaMatrix.prompts.length),3);
        const geo=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(geo.doc<=geo.viewport+3,'No page overflow '+JSON.stringify(geo));
        await page.screenshot({path:path.join(dir,label+'-permissions-matrix.png'),fullPage:true});
        await page.locator('[data-admin-tab="audit"]').click();
@@ -438,7 +438,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await page.locator('[data-pa-layout="accounts"]').click();
        assert.ok(await page.locator(label==='phone'?'.paMobileCard .rnsAccountActions':'.rnsAccountTable').first().isVisible());
        await page.locator('[data-pa-layout="matrix"]').click();
-       await page.evaluate(route=>{const p=window.__qaPermissionRestore;sb.rpc=p.rpc;if(p.functions)Object.defineProperty(sb,'functions',p.functions);else delete sb.functions;window.SagsWorkspaceV300.go(route)},oldRoute);
+       await page.evaluate(route=>{const p=window.__qaPermissionRestore;window.confirm=p.confirm;sb.rpc=p.rpc;if(p.functions)Object.defineProperty(sb,'functions',p.functions);else delete sb.functions;window.SagsWorkspaceV300.go(route)},oldRoute);
        console.log('PASS permission matrix '+label+': preview lock, 9 modules, special grants, protected accounts, cancel, direct edit, bulk, audit and separate layout');
      }
      if(label==='phone'){

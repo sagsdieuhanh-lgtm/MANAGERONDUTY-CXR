@@ -29,3 +29,34 @@ require('../v21-shuttle-model.js');require('../v24-shuttle-grid.js');const save=
  const bridge=fs.readFileSync('zalo-extension/bridge.js','utf8');
  assert.match(bridge,/!e.isTrusted/);assert.match(bridge,/!confirm\(/);
 }
+
+ // Execute the actual Edge handler without using external credentials, DB, network or Zalo.
+(async()=>{
+ const vm=require('node:vm'),{stripTypeScriptTypes}=require('node:module');
+ const source=fs.readFileSync('supabase/functions/sags-shuttle-zalo/index.ts','utf8').replace(/^import[^\n]*\n/,'');
+ const code=stripTypeScriptTypes(source);
+ const env={SUPABASE_URL:'https://fixture.invalid',SUPABASE_SERVICE_ROLE_KEY:'mock-service',SUPABASE_ANON_KEY:'mock-anon',SHUTTLE_ZALO_BOT_TOKEN:'mock-token',SHUTTLE_ZALO_GROUP_CHAT_ID:'mock-id',SHUTTLE_ZALO_GROUP_NAME:'TEST MANAGER',SHUTTLE_ZALO_ENABLED:'true'};
+ let handler,cap='view',rpcError=false,role='DH',active=true,authenticated=true,writes=0,sends=0,scopedChecks=0;
+ const ok=data=>Promise.resolve({data,error:null});
+ const db={auth:{getUser:()=>ok({user:authenticated?{id:'fixture',app_metadata:{}}:null})},from(table){
+   if(table==='ops_members'){const q={select:()=>q,eq:()=>q,maybeSingle:()=>ok({unit:role,active})};return q}
+   assert.equal(table,'ops_shuttle_zalo_delivery');const q={insert:()=>{writes++;return q},select:()=>q,single:()=>ok({id:1}),update:()=>{writes++;return q},eq:()=>ok(null)};return q;
+ }};
+ const createClient=(url,key,options)=>{assert.equal(url,'https://fixture.invalid');if(key==='mock-service')return db;assert.equal(key,'mock-anon');assert.equal(options.global.headers.Authorization,'Bearer mock-user');return {rpc(name,args){scopedChecks++;if(rpcError)return Promise.resolve({data:null,error:{message:'offline'}});if(name==='manager_permission_snapshot_v407')return ok({unit:role,permissions:['shuttle'],caps:cap?{shuttle:cap}:{}});assert.equal(name,'manager_module_authorize_write');assert.equal(args.p_key,'shuttle');return ok(cap==='manage'||cap==='admin'||cap===null)}}};
+ const fakeFetch=async(url,options)=>{sends++;assert.match(url,/sendFile$/);assert.equal(options.body.get('chat_id'),'mock-id');return new Response(JSON.stringify({ok:true,result:{message_id:'fixture-only'}}),{status:200})};
+ vm.runInNewContext(code,{createClient,Deno:{serve:fn=>handler=fn,env:{get:k=>env[k]}},Response,Request,File,FormData,Blob,crypto,TextEncoder,TextDecoder,Uint8Array,AbortSignal,fetch:fakeFetch});
+ const req=(kind,origin='https://sagsdieuhanh-lgtm.github.io')=>{const headers={origin,authorization:'Bearer mock-user'};if(kind==='options')return new Request('https://fixture.invalid',{method:'OPTIONS',headers});if(kind==='status')return new Request('https://fixture.invalid',{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({action:'status'})});const f=new FormData(),gif=new Uint8Array(40);gif.set(new TextEncoder().encode('GIF89a'));gif[39]=59;f.set('action','send');f.set('service_date','2027-01-02');f.set('confirm_group','TEST MANAGER');f.set('file',new File([gif],'fixture.gif',{type:'image/gif'}));return new Request('https://fixture.invalid',{method:'POST',headers,body:f})};
+ for(const origin of ['https://sagsdieuhanh-lgtm.github.io','https://sagsdieuhanh-gif.github.io']){const r=await handler(req('options',origin));assert.equal(r.status,204);assert.equal(r.headers.get('Access-Control-Allow-Origin'),origin)}
+ assert.equal((await handler(req('options','https://unapproved.invalid'))).status,403);
+ assert.equal((await handler(req('status'))).status,200);
+ for(const level of ['view','none']){cap=level;assert.equal((await handler(req('send'))).status,403)}
+ assert.equal((await handler(req('status'))).status,403);
+ rpcError=true;assert.equal((await handler(req('send'))).status,503);rpcError=false;
+ active=false;assert.equal((await handler(req('send'))).status,403);active=true;
+ authenticated=false;assert.equal((await handler(req('send'))).status,401);authenticated=true;
+ role='PVHK';assert.equal((await handler(req('send'))).status,403);role='DH';
+ assert.equal(writes,0);assert.equal(sends,0);
+ cap='manage';const success=await handler(req('send'));assert.equal(success.status,200);assert.equal((await success.json()).message_id,'fixture-only');
+ assert.equal(writes,2);assert.equal(sends,1);assert.ok(scopedChecks>=5);
+ console.log('PASS Edge Zalo: approved origins, real handler caller JWT, view/none/locked denied, error fail-closed, mock manage delivery only');
+})().catch(e=>{console.error(e);process.exitCode=1});
