@@ -1,0 +1,80 @@
+-- Read-only release preflight. Run SELECT only; never activate permission caps here.
+-- This verifies schema prerequisites, NOT behavioral compatibility, or permission activation.
+with required_tables(name,require_rls) as (values
+ ('public.ops_flights',true),
+ ('public.ops_forecast_snapshots',true),
+ ('public.ops_schedule_uploads',true),
+ ('public.ops_daily_totals',true),
+ ('public.ops_airline_totals',true),
+ ('public.ops_day_status',true),
+ ('public.ops_doorclose_times',true),
+ ('public.ops_staff_capacity',true),
+ ('public.ops_gse_capacity',true),
+ ('public.ops_gse_issues',true),
+ ('public.ops_warehouse_cargo_plan',true),
+ ('public.ops_unit_forecasts',true),
+ ('public.ops_unit_quick_reports',true),
+ ('public.ops_minimum_service_norms',true),
+ ('public.ops_staff_norms',true),
+ ('public.ops_service_contracts',true),
+ ('public.ops_controls',true),
+ ('public.ops_report_notes',true),
+ ('public.ops_report_history',true),
+ ('public.ops_shift_transport',true),
+ ('public.ops_shift_transport_v2',true),
+ ('public.ops_shift_transport_rows',true),
+ ('public.ops_shuttle_delete_audit',true),
+ ('public.ops_shuttle_reason_audit',true),
+ ('public.ops_shuttle_zalo_delivery',true),
+ ('public.ops_shift_report_history',true),
+ ('public.ops_daily_archive',true),
+ ('public.ops_archive_settings',true),
+ ('public.ops_ereport_revisions',true),
+ ('public.ops_quick_personal_draft',true),
+ ('public.ereport_form_drafts',true),
+ ('public.ops_ereport_roster',true),
+ ('public.manager_ereport_handover',true),
+ ('public.manager_radio_config',true),
+ ('public.manager_radio_devices',true),
+ ('public.manager_radio_events',true),
+ ('public.manager_radio_incidents',true),
+ ('public.manager_radio_stock_events',true),
+ ('ops_internal.ereport_bbbt_device_ranges',false),
+ ('ops_internal.ereport_online_sync',false),
+ ('manager_zalo_private.shuttle_saves',false),
+ ('storage.objects',true),
+ ('cxr_roster.log',false),
+ ('public.ops_members',true),
+ ('public.sags_docs_members',true),
+ ('public.manager_radio_managers',true),
+ ('public.manager_cbtt',true)
+), required_functions(signature) as (values
+ ('public.ops_import_sags_schedule(date,smallint,text,text,text,jsonb)'),
+ ('ops_internal.ereport_online_sync_action(text,uuid,uuid,text)'),
+ ('public.manager_ereport_online_sync(text,uuid,uuid,text)'),
+ ('public.ops_manager_full_backup()'),
+ ('public.ops_manager_archive_now(date)'),
+ ('public.cxr_roster_api(text,jsonb)'),
+ ('ops_internal.has_report(text[])'),
+ ('ops_internal.radio_can_sign()'),
+ ('ops_internal.radio_can_manage()'),
+ ('public.manager_permission_snapshot_v407()'),
+ ('public.manager_report_tiers_list()'),
+ ('public.manager_report_tiers_set(jsonb)')
+), table_checks as (
+ select r.name,r.require_rls,c.oid is not null as present,coalesce(c.relrowsecurity,false) as rls
+ from required_tables r left join pg_catalog.pg_class c on c.oid=to_regclass(r.name)
+), function_checks as (
+ select signature,to_regprocedure(signature) is not null as present from required_functions
+)
+select jsonb_build_object(
+ 'required_tables',(select count(*) from table_checks),
+ 'missing_tables',(select coalesce(jsonb_agg(name),'[]'::jsonb) from table_checks where not present),
+ 'required_rls_missing',(select coalesce(jsonb_agg(name),'[]'::jsonb) from table_checks where present and require_rls and not rls),
+ 'required_functions',(select count(*) from function_checks),
+ 'missing_functions',(select coalesce(jsonb_agg(signature),'[]'::jsonb) from function_checks where not present),
+ 'caps_table_present',to_regclass('ops_internal.report_tier_caps') is not null,
+ 'write_rpc_present',to_regprocedure('public.manager_module_authorize_write(text)') is not null,
+ 'cap_guard_count',(select count(*) from pg_catalog.pg_trigger where tgname='v407_cap_guard' and not tgisinternal),
+ 'staging_required',true
+) as preflight;

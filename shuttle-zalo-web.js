@@ -30,7 +30,7 @@
  await admin('save',{p_group:next.group,p_delay:next.delay,p_enabled:true,p_hash:hash});
  status('Đã bật trên Supabase · có thể đóng tab MANAGER.');
  }catch(e){status('AUTO ZALO: '+e.message)}finally{busy=false}}
- async function bind(){const c=ctx(),box=$('shuttleZaloSetup');if(!box)return;box.hidden=!c;if(!c){owner='';return}const saveButton=$('shuttleZaloSave');if(!saveButton)return;
+ async function bind(){const c=ctx(),box=$('shuttleZaloSetup');if(!box)return;box.hidden=!c||(box.dataset.adminSection==='system'&&box.closest('#tab-admin')?.dataset.adminTab!=='system');if(!c){owner='';return}const saveButton=$('shuttleZaloSave');if(!saveButton)return;
  if(owner!==c.id||saveButton.dataset.owner!==c.id){owner=c.id;saveButton.dataset.owner=c.id;saveButton.onclick=save;$('shuttleZaloCheck').onclick=async()=>{if(!ctx())return;try{const p=await bridge('preflight',{group:normGroup($('shuttleZaloGroup').value)},15000);status(p.ready?'Đúng nhóm · chưa gửi.':p.note||'Chưa sẵn sàng')}catch(e){status(e.message)}};
  try{const v=await admin('status');if(ctx()?.id!==c.id)return;$('shuttleZaloGroup').value=v.group;$('shuttleZaloDelay').value=v.delay;$('shuttleZaloEnable').checked=v.enabled;status('Cấu hình Supabase · '+(v.enabled?'Đang bật':'Đang tắt'))}catch(e){status(e.message)}}
  }

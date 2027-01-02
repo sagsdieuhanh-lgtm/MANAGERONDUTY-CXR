@@ -165,7 +165,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        problems.push('Application outer layout still constrained by 1680px cap: '+JSON.stringify(simulated.outer));
      if(simulated.docWidth>width+3)problems.push('Authenticated workspace horizontally overflows: '+simulated.docWidth);
      if(simulated.heroVisible)problems.push('Decorative hero must not take space on dashboard');assert.equal(await page.locator('#v300Root .sags-premium-hero,#v300Root .v300-kicker').count(),0,'No legacy promotional banner or duplicated kicker in actual shell');
-     assert.ok(await page.locator('#managerCopyright').isVisible(),'Copyright visible on home');assert.equal(await page.locator('.v407-module').count(),12,'ADMIN sees twelve available modules including night report');
+     assert.ok(await page.locator('#managerCopyright').isVisible(),'Copyright visible on home');if(label==='desktop')assert.equal(await page.locator('#managerCopyright').evaluate(e=>getComputedStyle(e).position),'static','Dashboard credit never overlays content on PC');assert.equal(await page.locator('.v407-module').count(),12,'ADMIN sees twelve available modules including night report');
      assert.equal(await page.locator('.v407-module small, #v300Nav button small, #v300Subheading').count(),0,'Navigation shows action names without captions');
      assert.equal(await page.locator('html').getAttribute('data-manager-theme'),'dark');
      assert.equal(await page.locator('#managerThemeToggle').count(),0);
@@ -396,6 +396,10 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        });
        await page.locator('.paMatrixHeader').waitFor();
        assert.match(await page.locator('.paTierStatus').innerText(),/chưa kích hoạt/i);
+       assert.ok(!(await page.locator('.paBulkDisclosure').evaluate(e=>e.open)),'Initial permissions view has collapsed bulk controls');
+       assert.ok(!(await page.locator('.paFilterDisclosure').evaluate(e=>e.open)),'Advanced filters initially collapsed');
+       assert.ok(!(await page.locator('#alcoholV221Status').isVisible()),'Permissions page does not show unrelated alcohol automation');
+       assert.ok(!(await page.locator('#shuttleZaloSetup').isVisible()),'Permissions page does not show unrelated Zalo automation');
        await page.locator('.paQuickBase[data-shared-access="matrix-b"]').click();
        assert.ok(await page.locator('#sharedAccessOverlay').isVisible());
        if(label==='phone'){const body=page.locator('#sharedAccessOverlay .paBody');const scroll=await body.evaluate(e=>{e.scrollTop=e.scrollHeight;return {top:e.scrollTop,max:e.scrollHeight-e.clientHeight}});assert.ok(scroll.max>0&&scroll.top>0,'Mobile permission dialog must scroll');assert.ok(await page.locator('#sharedAccessSave').isVisible());}
@@ -486,10 +490,17 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          finally{sb.rpc=oldRpc;if(descriptor)Object.defineProperty(sb,'functions',descriptor);else delete sb.functions}
        });
        await page.waitForFunction(()=>document.querySelector('.v300-main')?.dataset.v380View==='admin');
-       assert.ok(await page.locator('#shuttleZaloSetup summary').isVisible(),'ADMIN sees AUTO ZALO immediately');
+       assert.ok(!(await page.locator('#shuttleZaloSetup').isVisible()),'AUTO ZALO must not occupy permissions workspace');
+       await page.locator('[data-admin-tab="system"]').click();
+       assert.ok(await page.locator('#shuttleZaloSetup summary').isVisible(),'AUTO ZALO remains available in system settings');
+       assert.ok(await page.locator('#alcoholV221Status').isVisible(),'Alcohol status remains available in system settings');
        await page.locator('#shuttleZaloSetup summary').click();
        assert.ok(await page.locator('#shuttleZaloCheck').isVisible());
        await page.locator('#shuttleZaloSetup summary').click();
+       await page.locator('[data-admin-tab="accounts"]').click();
+       await page.evaluate(()=>window.SagsShuttleZaloWeb.bind());
+       assert.ok(!(await page.locator('#shuttleZaloSetup').isVisible()),'Background bind must not reopen Zalo');
+       assert.ok(!(await page.locator('#alcoholV221Status').isVisible()),'Alcohol status must stay in system settings');
        await page.locator('#rnsSharedList .paMobileCard').waitFor();
        await page.locator('#rnsLookup').fill('nguyen van test');
        assert.equal(await page.locator('#rnsSharedList .paMobileCard').count(),1,'Accent-insensitive employee search');

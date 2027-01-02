@@ -224,7 +224,7 @@ function strict(r){if(!r||!validDate(r.date)||!['Sáng','Tối'].includes(r.shif
  function archiveDayView(host,source,local=[],fixedDay='',uid=owner){
    const dates=archiveDates(source,local);if(fixedDay&&!dates.includes(fixedDay))dates.unshift(fixedDay);
    if(!dates.length){host.append(el('p','File không có ngày khai thác.'));return}
-   const tools=row(host),daySelect=field(tools,'Ngày khai thác',select(dates.map(x=>[x,x.split('-').reverse().join('/')]),fixedDay||dates[0]));const result=el('div');host.append(result);
+   const quickDates=new Set((source.ops_shift_report_history||[]).map(archiveDayOf));const tools=row(host),daySelect=field(tools,'Ngày khai thác',select(dates.map(x=>[x,x.split('-').reverse().join('/')+(quickDates.has(x)?' · Có báo cáo nhanh':'')]),fixedDay||dates.find(x=>quickDates.has(x))||dates[0]));if(quickDates.size)button('NGÀY CÓ BÁO CÁO NHANH MỚI NHẤT',()=>{daySelect.value=dates.find(x=>quickDates.has(x));draw()},tools);const result=el('div');host.append(result);
    function draw(){backupContext(uid);const d=daySelect.value;result.replaceChildren();const dayRows=k=>(source[k]||[]).filter(r=>archiveDayOf(r)===d);
      const revisions=dayRows('ops_forecast_snapshots'),saved=dayRows('ops_report_history'),flights=dayRows('ops_flights'),shift=dayRows('ops_shift_report_history');
      const best=revisions.slice().sort((a,b)=>b.revision-a.revision)[0],schedule=best?.payload?.flights||flights;
