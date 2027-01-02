@@ -235,3 +235,40 @@ html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList sele
 /* Keep the account dialog's save/close controls visible while its content scrolls. */
 #sharedAccessOverlay[open]>.paBody{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 #sharedAccessOverlay[open]>:is(.paHead,.paBar){flex:0 0 auto!important}
+
+/* Audit phase 2: keep the permissions workspace focused on accounts. */
+#tab-admin .admin-stats{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#tab-admin .admin-stat{min-height:48px;padding:7px 10px}
+#tab-admin .admin-stat span{font-size:11px;line-height:1.2}
+#tab-admin .admin-stat strong{font-size:18px;line-height:1.2}
+#tab-admin .manager-admin-tabs{margin:8px 0}
+#tab-admin .paBulkDisclosure,#tab-admin .paFilterDisclosure{min-width:0;margin:8px 0;border:1px solid var(--m-line,#a3b5c7);border-radius:10px;padding:0 10px;background:var(--m-surface,#fff)}
+#tab-admin .paBulkDisclosure>summary,#tab-admin .paFilterDisclosure>summary{font-size:12px;font-weight:750;cursor:pointer;padding:10px 0;color:var(--m-ink,#173047);-webkit-text-fill-color:currentColor!important}
+#tab-admin .paBulkDisclosure .paTier{margin-bottom:10px}
+#tab-admin .paBulkDisclosure .paBulk{padding:6px 0}
+#tab-admin .paMatrixWrap{min-height:0}
+#tab-admin .paMatrixHeader small{opacity:1;color:var(--m-muted,#506579)}
+#tab-admin [data-status-tone="error"],#sharedAccessOverlay [data-status-tone="error"]{color:#a62323!important;-webkit-text-fill-color:currentColor!important}
+#tab-admin [data-status-tone="success"],#sharedAccessOverlay [data-status-tone="success"]{color:#176344!important;-webkit-text-fill-color:currentColor!important}
+html[data-manager-theme=dark] #tab-admin [data-status-tone="error"],html[data-manager-theme=dark] #sharedAccessOverlay [data-status-tone="error"]{color:#ffb1ad!important}
+html[data-manager-theme=dark] #tab-admin [data-status-tone="success"],html[data-manager-theme=dark] #sharedAccessOverlay [data-status-tone="success"]{color:#9ce8c4!important}
+@media(max-width:850px),(pointer:coarse){
+ #tab-admin .admin-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #tab-admin .admin-stat{min-width:0;min-height:42px;padding:6px;overflow-wrap:anywhere}
+ #tab-admin .paBulkDisclosure>summary,#tab-admin .paFilterDisclosure>summary{min-height:44px;box-sizing:border-box;display:list-item;padding:13px 0;line-height:18px}
+ #tab-admin .manager-admin-tabs button{min-height:44px}
+}
+
+/* Build 627 screenshot review: remove duplicate page heading; on touch screens
+   put account totals inside a native disclosure rather than above every task. */
+html[data-manager-theme] body #v300Root #v300Page #tab-admin .rnsAdminHeader[hidden],
+#tab-admin .rnsAdminHeader[hidden]{display:none!important}
+#tab-admin #paStatsDisclosure{padding:0;margin:0;border:0;background:transparent}
+#tab-admin #paStatsDisclosure>summary{list-style:none;display:none}
+@media(max-width:850px),(pointer:coarse){
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #paStatsDisclosure>summary,
+ #tab-admin #paStatsDisclosure>summary{list-style:revert;display:list-item!important;min-height:44px;padding:12px 10px;box-sizing:border-box;border:1px solid var(--m-line,#a3b5c7);border-radius:10px;color:var(--m-ink,#173047)!important;-webkit-text-fill-color:currentColor!important;font-size:12px!important;line-height:18px}
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #managerAdminStats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;margin-top:5px}
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #managerAdminStats .admin-stat{min-height:46px!important;padding:6px!important;min-width:0}
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #managerAdminStats .admin-stat span{font-size:10px!important;letter-spacing:0!important}
+}

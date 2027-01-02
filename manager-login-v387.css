@@ -33,7 +33,7 @@
  }
  html body #authpanel.manager-login-v387 .manager-input input,html[data-sags-season] body #authpanel.manager-login-v387 .manager-input input{padding-left:44px!important}
  html body #authpanel.manager-login-v387 .manager-password-field input,html[data-sags-season] body #authpanel.manager-login-v387 .manager-password-field input{padding-right:48px!important}
- html body #authpanel.manager-login-v387 input::placeholder{color:#63788a!important;-webkit-text-fill-color:#63788a!important;font-size:15px!important;font-weight:400!important}
+ html body #authpanel.manager-login-v387 input::placeholder{color:#526575!important;-webkit-text-fill-color:#526575!important;font-size:15px!important;font-weight:400!important}
  html body #authpanel.manager-login-v387 input:focus{outline:2px solid #16868b!important;outline-offset:1px!important;border-color:#16868b!important}
  html body #authpanel.manager-login-v387 #managerPasswordToggle{right:4px!important;min-width:40px!important;min-height:40px!important;width:40px;height:40px;display:grid!important;place-items:center;border:0!important;background:transparent!important;color:#315269!important;-webkit-text-fill-color:#315269!important;box-shadow:none!important}
  html body #authpanel.manager-login-v387 #managerPasswordToggle svg{width:21px;height:21px}

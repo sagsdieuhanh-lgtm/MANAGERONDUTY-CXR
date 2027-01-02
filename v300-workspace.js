@@ -918,7 +918,7 @@
      if(page.firstElementChild?.dataset.rosterUid===user().id){if(entered)void page.firstElementChild.rosterRefresh?.();return;}
      const host=document.createElement('div');host.dataset.rosterUid=user().id;
      page.replaceChildren(host);
-     import('./cxr-roster.js?v=2.22&ai=1.0').then(()=>{
+     import('./cxr-roster.js?v=2.22&ai=1.0&audit2=3').then(()=>{
        if(host.isConnected&&host.dataset.rosterUid===user()?.id)root.CxrRoster.mount(host,db());
      }).catch(()=>host.textContent='Không tải được lịch làm việc.');
      return;
@@ -989,7 +989,7 @@
    const uid=user()?.id,el=document.createElement('section');
    el.id='alcoholV221Status';el.className='panel';
    el.innerHTML='<h3>AUTO PDF NỒNG ĐỘ CỒN</h3><p><strong>Đang chạy kiểm tra nguồn; khóa xuất biên bản thật.</strong> · 08:30 S / 18:30 C/T (giờ Việt Nam)</p><div class="row"><a href="./forms/alcohol-draft/S.pdf" download="MAU_NHAP_NONG_DO_CON_SANG.pdf">MẪU NHÁP SÁNG (PDF)</a><a href="./forms/alcohol-draft/T.pdf" download="MAU_NHAP_NONG_DO_CON_TOI.pdf">MẪU NHÁP TỐI (PDF)</a><button type="button" id="alcoholV221Refresh">LÀM MỚI TRẠNG THÁI</button></div><p>Máy chủ chuẩn bị nháp theo ngày/ca và mã dự kiến; nháp chỉ lưu tạm 7 ngày. Không có kết quả đo, dấu Đạt hoặc chữ ký. Không phải biên bản đã kiểm tra.</p><div id="alcoholV224Test" role="status">Đang kiểm tra kết quả upload TEST…</div><div id="alcoholV221Rows" role="status">Đang đọc trạng thái máy chủ…</div>';
-   node.prepend(el);
+   el.dataset.adminSection='system';el.hidden=node.dataset.adminTab!=='system';node.append(el);
    const out=el.querySelector('#alcoholV221Rows'), testOut=el.querySelector('#alcoholV224Test');
    const refreshTest=async()=>{
      if(role()!=='ADMIN'||user()?.id!==uid||!el.isConnected)return;
@@ -1048,8 +1048,8 @@
    node.classList.add('v300-embedded');
    if(k==='admin'){
      const setup=node.querySelector('#shuttleZaloSetup');
-     if(setup)setup.hidden=role()!=='ADMIN';
-     if(role()==='ADMIN'){void root.SagsShuttleZaloWeb?.bind();void mountAlcoholStatus(node);}
+     if(role()==='ADMIN'){root.RnsRadarAdmin?.mountControlCenter?.(node);void root.SagsShuttleZaloWeb?.bind();void mountAlcoholStatus(node);}
+     else if(setup)setup.hidden=true;
    }
    if(k==='sources')root.SagsSecondUI?.refresh?.();
    if(k==='norms')root.SagsMinimumV231?.refresh('norms');

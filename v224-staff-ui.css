@@ -27,7 +27,7 @@
 #app .v224-shift-fields label:first-child input{border:1.5px solid #85b5ce!important;font-size:21px!important}
 .v224-shift-feedback{margin:10px 0 0!important;min-height:30px;display:flex;align-items:center;
  border-radius:8px;font-size:11px!important;font-weight:750;padding:7px 10px;
- background:#edf3f7;color:#607c8c;overflow-wrap:anywhere}
+ background:#edf3f7;color:#405a69;overflow-wrap:anywhere}
 .v224-shift-feedback[data-level="warn"]{background:#fff2e3;color:#9b5629}
 .v224-shift-feedback[data-level="ok"]{background:#edf7f0;color:#277950}
 .v224-staff-preview{margin:12px 0 15px!important;padding:12px 14px!important;
