@@ -18,7 +18,7 @@
  const tierBase=(x,k)=>k==="work-roster"?x.radar_active===true:k==="radio-custody"?x.radio_manage||effectiveReports(x).includes("ereport"):effectiveReports(x).includes(k);
  const effectiveReports=x=>permissionApi().effective(x.radar_unit,x.report_permissions,x.radar_active===true);
  // One display model for the desktop matrix and touch-first account cards.
- let permissionLayout='matrix';const expandedPermissions=new Set();
+ let permissionLayout='matrix', matrixModule='all',matrixX=0;const expandedPermissions=new Set();
  const tierVisibleEntries=()=>tierEntries().map(([k,label])=>[k,k==='quick-shift-report'?'BÁO CÁO NHANH / ĐÊM':label]);
  const tierState=(x,k)=>{
    if(x.radar_active!==true)return {level:'none',note:'Tài khoản chưa hoạt động',editable:false};
@@ -78,8 +78,8 @@
    const bulkEligible=x=>x.radar_unit!=='ADMIN'&&x.rns_role!=='admin'&&((x.radio_manage_eligible&&(x.radar_active===true||x.radio_manage))||((tierLoaded||rosterLoaded)&&tierEligible(x)));
    for(const id of bulkTargets)if(!visible.some(x=>x.id===id&&bulkEligible(x)))bulkTargets.delete(id);
    const choose=x=>bulkEligible(x)?'<label class="paSelect"><input type="checkbox" data-bulk-radio="'+esc(x.id)+'" '+(bulkTargets.has(x.id)?'checked':'')+' aria-label="Chọn '+esc(x.display_name||x.email)+'"> Chọn</label>':'';
-   const actions=x=>((x.radar_unit==='ADMIN'||x.rns_role==='admin')?'—':
-       '<button type="button" class="rnsPick rnsAccessButton" data-shared-access="'+esc(x.id)+'">PHÂN QUYỀN</button>'+
+   const actions=(x,hideAccess=false)=>((x.radar_unit==='ADMIN'||x.rns_role==='admin')?'—':
+       (hideAccess?'':'<button type="button" class="rnsPick rnsAccessButton" data-shared-access="'+esc(x.id)+'">CHỈNH QUYỀN GỐC</button>')+
        '<button type="button" class="rnsPick rnsDeleteButton" data-shared-delete="'+esc(x.id)+'">XÓA TÀI KHOẢN</button>'+
        (x.id&&x.radar_unit?'<button type="button" class="rnsPick" data-rns-edit="'+esc(x.id)+'">SỬA HỒ SƠ</button>':'') )+
        (x.cbtt===null?'<small>Chưa tải được quyền CBTT</small>':x.cbtt||x.radar_active&&(x.radar_unit==='ADMIN'||effectiveReports(x).includes('ereport'))?'<button type="button" class="rnsPick" data-cbtt="'+esc(x.id)+'">'+(x.cbtt?'Thu hồi CBTT':'Cấp CBTT')+'</button>':'')+
@@ -90,17 +90,27 @@
    const account=x=>'<strong>'+esc(x.email)+'</strong><small>'+esc(statusText(accountStatus(x)))+' · '+(x.email_confirmed?'Đã xác minh email':'Chờ xác minh email')+'</small><small>Đăng nhập gần nhất: '+esc(x.last_sign_in_at?new Date(x.last_sign_in_at).toLocaleString('vi-VN'):'Chưa có dữ liệu')+'</small>';
    const rows=visible.map(x=>'<tr class="rnsAccountRow"><td>'+choose(x)+'</td><td data-label="Tài khoản / trạng thái">'+account(x)+'</td><td data-label="Họ tên">'+esc(x.display_name||'—')+'</td><td data-label="Quyền tra cứu">'+rns(x)+'</td><td data-label="Quyền Manager">'+manager(x)+'</td><td data-label="Thao tác" class="rnsAccountActions">'+actions(x)+'</td></tr>').join('');
    const cols=tierVisibleEntries();
+   const moduleOptions=[...cols,['rns-special','TRA CỨU VĂN BẢN'],['cbtt-special','CBTT · 54/94']];
+   const shownCols=cols.filter(([k])=>matrixModule==='all'||matrixModule===k);
+   const shownSpecial=x=>specialCells(x).filter((_,i)=>matrixModule==='all'||matrixModule===['rns-special','cbtt-special'][i]);
+   const baseButton=x=>x.radar_unit==='ADMIN'||x.rns_role==='admin'?'':'<button type="button" class="paBaseButton paQuickBase" data-shared-access="'+esc(x.id)+'">CHỈNH QUYỀN GỐC</button>';
+   const modulePicker='<label class="paModulePicker">Xem chức năng<select id="paMatrixModule"><option value="all">Tất cả chức năng</option>'+moduleOptions.map(([k,label])=>'<option value="'+esc(k)+'" '+(matrixModule===k?'selected':'')+'>'+esc(label)+'</option>').join('')+'</select></label>';
    const cards=visible.map(x=>'<article class="paMobileCard"><div class="paCardHead"><div><b>'+esc(x.display_name||'—')+'</b>'+account(x)+'</div>'+choose(x)+'</div><div class="paCardRole">'+esc(roles[x.radar_unit]||x.radar_unit||'CHƯA CẤP')+' · '+rns(x)+'</div>'+
-    (permissionLayout==='matrix'?'<details class="paMobilePermissions" data-pa-expand="'+esc(x.id)+'" '+(expandedPermissions.has(x.id)||visible.length===1?'open':'')+'><summary>QUYỀN THEO CHỨC NĂNG <span>'+cols.length+' phân hệ</span></summary><div class="paMobileMatrix">'+cols.map(([k,label])=>'<div class="paMobilePermission"><strong>'+esc(label)+'</strong>'+tierCell(x,k,label)+'</div>').join('')+specialCells(x).map(([label,cell])=>'<div class="paMobilePermission"><strong>'+label+'</strong>'+cell+'</div>').join('')+'</div></details>':'<dl><dt>Manager</dt><dd>'+manager(x)+'</dd><dt>Tra cứu</dt><dd>'+rns(x)+'</dd></dl>')+'<div class="rnsAccountActions">'+actions(x)+'</div></article>').join('');
-   const matrixRows=visible.map(x=>'<tr><th scope="row" class="paPerson"><div class="paPersonTop">'+choose(x)+'<strong>'+esc(x.display_name||x.email)+'</strong></div><small>'+esc(x.email)+'</small><small>'+esc(roles[x.radar_unit]||x.radar_unit||'CHƯA CẤP')+' · '+esc(statusText(accountStatus(x)))+'</small>'+(x.radar_unit==='ADMIN'||x.rns_role==='admin'?'':'<button type="button" class="paBaseButton" data-shared-access="'+esc(x.id)+'">Quyền gốc</button>')+'</th>'+cols.map(([k,label])=>'<td>'+tierCell(x,k,label)+'</td>').join('')+specialCells(x).map(([,cell])=>'<td>'+cell+'</td>').join('')+'</tr>').join('');
-   const matrix='<div class="paMatrixWrap" tabindex="0" aria-label="Ma trận quyền, cuộn ngang để xem mọi chức năng"><table class="paMatrix"><thead><tr><th scope="col" class="paPerson">NHÂN VIÊN</th>'+cols.map(([,label])=>'<th scope="col">'+esc(label)+'</th>').join('')+'<th scope="col">TRA CỨU VĂN BẢN</th><th scope="col">CBTT · 54/94</th></tr></thead><tbody>'+(matrixRows||'<tr><td colspan="'+(cols.length+3)+'">Không có tài khoản phù hợp.</td></tr>')+'</tbody></table></div>';
+    (permissionLayout==='matrix'?baseButton(x)+'<details class="paMobilePermissions" data-pa-expand="'+esc(x.id)+'" '+(expandedPermissions.has(x.id)||visible.length===1||matrixModule!=='all'?'open':'')+'><summary>QUYỀN THEO CHỨC NĂNG <span>'+(shownCols.length+shownSpecial(x).length)+' chức năng</span></summary><div class="paMobileMatrix">'+shownCols.map(([k,label])=>'<div class="paMobilePermission"><strong>'+esc(label)+'</strong>'+tierCell(x,k,label)+'</div>').join('') +shownSpecial(x).map(([label,cell])=>'<div class="paMobilePermission"><strong>'+label+'</strong>'+cell+'</div>').join('')+'</div></details>':'<dl><dt>Manager</dt><dd>'+manager(x)+'</dd><dt>Tra cứu</dt><dd>'+rns(x)+'</dd></dl>')+'<div class="rnsAccountActions">'+actions(x,permissionLayout==='matrix')+'</div></article>').join('');
+   const matrixRows=visible.map(x=>'<tr><th scope="row" class="paPerson"><div class="paPersonTop">'+choose(x)+'<strong>'+esc(x.display_name||x.email)+'</strong></div><small>'+esc(x.email)+'</small><small>'+esc(roles[x.radar_unit]||x.radar_unit||'CHƯA CẤP')+' · '+esc(statusText(accountStatus(x)))+'</small>'+baseButton(x)+'</th>'+shownCols.map(([k,label])=>'<td>'+tierCell(x,k,label)+'</td>').join('')+shownSpecial(x).map(([,cell])=>'<td>'+cell+'</td>').join('')+'</tr>').join('');
+   const scrollTools=matrixModule==='all'?'<div class="paScrollTools" role="group" aria-label="Điều hướng bảng phân quyền"><button type="button" id="paMatrixPrev" aria-label="Sang trái">‹ TRÁI</button><input type="range" id="paMatrixRange" min="0" max="0" value="0" step="1" aria-label="Cuộn ngang bảng phân quyền"><button type="button" id="paMatrixNext" aria-label="Sang phải">PHẢI ›</button></div>':'';
+   const shownHeaders=moduleOptions.filter(([k])=>matrixModule==='all'||matrixModule===k);
+   const matrix=scrollTools+'<div class="paMatrixWrap" tabindex="0" aria-label="Ma trận quyền, cuộn ngang hoặc chọn chức năng"><table class="paMatrix"><thead><tr><th scope="col" class="paPerson">NHÂN VIÊN</th>'+shownHeaders.map(([,label])=>'<th scope="col">'+esc(label)+'</th>').join('')+'</tr></thead><tbody>'+(matrixRows||'<tr><td colspan="'+(shownHeaders.length+1)+'">Không có tài khoản phù hợp.</td></tr>')+'</tbody></table></div>';
    div.innerHTML='<div class="paMatrixHeader"><div><strong>QUYỀN THEO TỪNG CHỨC NĂNG</strong><small>'+(loaded?visible.length+' / '+accounts.length:'—')+' tài khoản</small></div><div class="paLayoutSwitch" role="group" aria-label="Chế độ quản lý"><button type="button" data-pa-layout="matrix" aria-pressed="'+(permissionLayout==='matrix')+'">PHÂN QUYỀN</button><button type="button" data-pa-layout="accounts" aria-pressed="'+(permissionLayout==='accounts')+'">HỒ SƠ TÀI KHOẢN</button></div></div>'+
-     '<div class="paTierStatus" role="status">'+(tierLoaded?'<b>Đã kết nối dịch vụ phân quyền</b>':tierAvailability==='inactive'?'<b>Chưa kích hoạt mức quyền — chỉ xem quyền gốc hiện tại</b>':'<b>Chưa xác minh mức quyền — khóa chỉnh sửa</b>')+'<div class="paLegend">'+['admin','manage','view','none','legacy'].map(l=>'<span class="paLevel paLevel-'+l+'">'+tierName(l)+'</span>').join('')+'</div></div>'+
+     '<div class="paTierStatus" role="status">'+(tierLoaded?'<b>Đã kết nối dịch vụ phân quyền</b>':tierAvailability==='inactive'?'<b>Bốn mức bổ sung chưa kích hoạt. Bấm CHỈNH QUYỀN GỐC tại nhân viên để cấp/thu hồi quyền hiện có.</b>':'<b>Chưa xác minh mức quyền bổ sung — khóa chỉnh sửa mức bổ sung.</b>')+'<div class="paLegend">'+['admin','manage','view','none','legacy'].map(l=>'<span class="paLevel paLevel-'+l+'">'+tierName(l)+'</span>').join('')+'</div></div>'+
      '<div class="paBulk"><strong id="paBulkCount"></strong><button type="button" id="paBulkAll">Chọn tài khoản hợp lệ</button><button type="button" id="paBulkClear">Bỏ chọn</button><button type="button" id="paBulkGrant">Cấp quản lý bộ đàm</button><button type="button" id="paBulkRevoke">Thu hồi quản lý bộ đàm</button></div>'+
      (rosterLoaded?'<div class="paBulk"><button type="button" id="paRosterGrant">Cấp quản lý lịch làm</button><button type="button" id="paRosterRevoke">Thu hồi quản lý lịch làm</button></div>':'')+
      '<div class="paTier"><label>Phân hệ<select id="paTierModule" '+(!tierLoaded?'disabled':'')+'>'+cols.map(([k,label])=>'<option value="'+esc(k)+'">'+esc(label)+'</option>').join('')+'</select></label><label>Mức giới hạn<select id="paTierLevel" '+(!tierLoaded?'disabled':'')+'>'+Object.entries(tierLabels).map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join('')+'</select></label><button type="button" id="paTierApply" '+(!tierLoaded?'disabled':'')+'>Áp dụng tài khoản đã chọn</button><small>Chỉ điều chỉnh trong phạm vi quyền gốc. Báo cáo đêm dùng chung quyền Báo cáo nhanh, chỉ ĐH/ADMIN. Tra cứu và CBTT quản lý theo quyền riêng.</small></div>'+
-     (mobileAdmin.matches?'<div class="paMobileList">'+(cards||'<p>Không có tài khoản phù hợp.</p>')+'</div>':permissionLayout==='matrix'?matrix:
+     (permissionLayout==='matrix'?modulePicker:'')+(mobileAdmin.matches?'<div class="paMobileList">'+(cards||'<p>Không có tài khoản phù hợp.</p>')+'</div>':permissionLayout==='matrix'?matrix:
      '<div class="tablewrap"><table class="rnsSharedTable rnsAccountTable"><thead><tr><th>CHỌN</th><th>TÀI KHOẢN / TRẠNG THÁI</th><th>HỌ TÊN</th><th>QUYỀN TRA CỨU</th><th>QUYỀN MANAGER</th><th>THAO TÁC</th></tr></thead><tbody>'+(rows||'<tr><td colspan="6">Không có tài khoản phù hợp.</td></tr>')+'</tbody></table></div>');
+   const moduleSelect=$('paMatrixModule');if(moduleSelect)moduleSelect.onchange=()=>{matrixModule=moduleSelect.value;matrixX=0;filter()};
+   const wrap=div.querySelector('.paMatrixWrap'),range=$('paMatrixRange'),prev=$('paMatrixPrev'),next=$('paMatrixNext');
+   if(wrap&&range&&prev&&next){const sync=()=>{const max=Math.max(0,Math.ceil(wrap.scrollWidth-wrap.clientWidth));matrixX=wrap.scrollLeft;range.max=String(max);range.value=String(matrixX);prev.disabled=matrixX<1;next.disabled=matrixX>=max-1;range.disabled=max===0};wrap.scrollLeft=matrixX;sync();wrap.addEventListener('scroll',sync,{passive:true});range.oninput=()=>{wrap.scrollLeft=Number(range.value);sync()};prev.onclick=()=>{wrap.scrollLeft-=Math.max(156,wrap.clientWidth-230);sync()};next.onclick=()=>{wrap.scrollLeft+=Math.max(156,wrap.clientWidth-230);sync()};}
    for(const btn of div.querySelectorAll('[data-pa-layout]'))btn.onclick=()=>{permissionLayout=btn.dataset.paLayout;filter()};
    for(const d of div.querySelectorAll('[data-pa-expand]'))d.ontoggle=()=>{if(d.open)expandedPermissions.add(d.dataset.paExpand);else expandedPermissions.delete(d.dataset.paExpand)};
    for(const sel of div.querySelectorAll('select[data-tier-account]'))sel.onchange=async()=>{const accountId=sel.dataset.tierAccount,module=sel.dataset.tierModule,level=sel.value;await bulkTier(module,level,[accountId]);if(!bulkBusy&&unit==='ADMIN')filter()};
@@ -468,7 +478,7 @@
  }
  function openSharedAccess(id){
    const x=accounts.find(a=>a.id===id);
-   if(!x||x.radar_unit==='ADMIN'||x.rns_role==='admin')return;
+   if(!x||unit!=='ADMIN'||x.radar_unit==='ADMIN'||x.rns_role==='admin')return;
    ensureSharedDialog();sharedTarget=id;
    $('sharedAccessEmail').textContent=[x.display_name,x.email].filter(Boolean).join(' · ');
    renderReportChecks('sharedManagerReports',effectiveReports(x),'sharedManagerRole');
@@ -517,7 +527,11 @@
        throw e;
      }
      await loadShared();
-     if(!loaded){$('sharedAccessFeedback').textContent='Đã ghi quyền. Hãy tải lại danh sách để kiểm tra.';return}
+     if(!loaded){$('sharedAccessFeedback').textContent='Đã gửi yêu cầu nhưng chưa xác minh được. Hãy tải lại danh sách.';return}
+     const verified=accounts.find(a=>a.id===x.id);
+     if(!verified||verified.radar_active!==managerActive||(managerActive&&verified.radar_unit!==managerUnit)||verified.rns_active!==rnsActive||(rnsActive&&verified.rns_role!==rnsRole)||verified.radio_manage!==radioManage||JSON.stringify([...effectiveReports(verified)].sort())!==JSON.stringify([...reports].sort())){
+       $('sharedAccessFeedback').textContent='Máy chủ đã phản hồi nhưng quyền đọc lại không khớp. Tải lại danh sách trước khi thử lại.';return;
+     }
      openSharedAccess(x.id);
      $('sharedAccessFeedback').textContent=result.message||'Đã cập nhật quyền Báo cáo, RNS và bộ đàm.';
      mark('rnsSharedStatus','ĐÃ LƯU: '+x.email+' · Báo cáo '+(managerActive?'ĐƯỢC PHÉP':'KHÓA')+' · RNS '+(rnsActive?'ĐƯỢC PHÉP':'KHÓA')+' · Quản lý bộ đàm '+(radioManage?'CÓ':'KHÔNG'));
