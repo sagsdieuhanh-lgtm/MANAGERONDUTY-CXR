@@ -397,6 +397,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await page.locator('.paMatrixHeader').waitFor();
        assert.match(await page.locator('.paTierStatus').innerText(),/chưa kích hoạt/i);
        assert.ok(!(await page.locator('.paBulkDisclosure').evaluate(e=>e.open)),'Initial permissions view has collapsed bulk controls');
+       assert.ok(!(await page.locator('.rnsAdminHeader').isVisible()),'Duplicate admin heading removed');
+       assert.equal(await page.locator('#paStatsDisclosure').evaluate(e=>e.open),label==='desktop','Account totals available but collapsed on mobile');
        assert.ok(!(await page.locator('.paFilterDisclosure').evaluate(e=>e.open)),'Advanced filters initially collapsed');
        assert.ok(!(await page.locator('#alcoholV221Status').isVisible()),'Permissions page does not show unrelated alcohol automation');
        assert.ok(!(await page.locator('#shuttleZaloSetup').isVisible()),'Permissions page does not show unrelated Zalo automation');

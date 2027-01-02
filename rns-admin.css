@@ -258,3 +258,17 @@ html[data-manager-theme=dark] #tab-admin [data-status-tone="success"],html[data-
  #tab-admin .paBulkDisclosure>summary,#tab-admin .paFilterDisclosure>summary{min-height:44px;box-sizing:border-box;display:list-item;padding:13px 0;line-height:18px}
  #tab-admin .manager-admin-tabs button{min-height:44px}
 }
+
+/* Build 627 screenshot review: remove duplicate page heading; on touch screens
+   put account totals inside a native disclosure rather than above every task. */
+html[data-manager-theme] body #v300Root #v300Page #tab-admin .rnsAdminHeader[hidden],
+#tab-admin .rnsAdminHeader[hidden]{display:none!important}
+#tab-admin #paStatsDisclosure{padding:0;margin:0;border:0;background:transparent}
+#tab-admin #paStatsDisclosure>summary{list-style:none;display:none}
+@media(max-width:850px),(pointer:coarse){
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #paStatsDisclosure>summary,
+ #tab-admin #paStatsDisclosure>summary{list-style:revert;display:list-item!important;min-height:44px;padding:12px 10px;box-sizing:border-box;border:1px solid var(--m-line,#a3b5c7);border-radius:10px;color:var(--m-ink,#173047)!important;-webkit-text-fill-color:currentColor!important;font-size:12px!important;line-height:18px}
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #managerAdminStats{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:5px!important;margin-top:5px}
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #managerAdminStats .admin-stat{min-height:46px!important;padding:6px!important;min-width:0}
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #managerAdminStats .admin-stat span{font-size:10px!important;letter-spacing:0!important}
+}

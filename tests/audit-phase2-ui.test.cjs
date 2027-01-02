@@ -22,5 +22,7 @@ assert.match(admin,/zalo\.dataset\.adminSection='system'/);
 assert.match(zalo,/box\.closest\('#tab-admin'\)\?\.dataset\.adminTab!=='system'/);
 assert.match(admin,/adminPanel\.dataset\.adminTab=tab/);
 assert.match(admin,/bulkDetails\.open=true/);
+assert.match(admin,/header\.hidden=true/);
+assert.match(admin,/paStatsDisclosure/);
 assert.match(read('index.html'),/min-width:768px\)\{body\.v300-ready:has\(#v300Page:not\(\[hidden\]\)>.v407-home-page\) #managerCopyright\{position:static\}/);
 console.log('PASS audit phase 2 source contrast, CSV export, system tab and disclosure guards');

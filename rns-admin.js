@@ -11,7 +11,7 @@
  const capKey=(id,k)=>id+":"+k;
  const tierEligible=x=>x.radar_active===true&&x.radar_unit!=="ADMIN"&&x.rns_role!=="admin";
  const mobileAdmin=matchMedia('(max-width: 850px), (pointer: coarse)');
- mobileAdmin.addEventListener('change',()=>{if(loaded&&!bulkBusy)filter()});
+ mobileAdmin.addEventListener('change',()=>{const overview=$('paStatsDisclosure');if(overview)overview.open=!mobileAdmin.matches;if(loaded&&!bulkBusy)filter()});
  const permissionApi=()=>window.SagsReportPermissionsV406;
  const tierEntries=()=>[...permissionApi().entries,["radio-custody","KÝ NHẬN BỘ ĐÀM"],["work-roster","LỊCH LÀM VIỆC"]];
  const tierLabel=k=>tierEntries().find(x=>x[0]===k)?.[1]||k;
@@ -640,8 +640,8 @@
    header.querySelector('p')?.remove();
    const steps=header.querySelector('.rnsAdminSteps');if(steps)steps.remove();
    const nav=document.createElement('div');nav.className='manager-admin-nav';
-   nav.innerHTML='<div id="managerAdminStats" class="v300-stats admin-stats"></div><div class="manager-admin-tabs" role="group" aria-label="Quản trị"><button data-admin-tab="accounts" type="button">QUẢN LÝ PHÂN QUYỀN</button><button data-admin-tab="create" type="button">TẠO TÀI KHOẢN</button><button data-admin-tab="audit" type="button">NHẬT KÝ</button><button data-admin-tab="system" type="button">CẤU HÌNH & HỆ THỐNG</button></div>';
-   header.after(nav);
+   nav.innerHTML='<details id="paStatsDisclosure" '+(mobileAdmin.matches?'':'open')+'><summary>TRẠNG THÁI TÀI KHOẢN</summary><div id="managerAdminStats" class="v300-stats admin-stats"></div></details><div class="manager-admin-tabs" role="group" aria-label="Quản trị"><button data-admin-tab="accounts" type="button">QUẢN LÝ PHÂN QUYỀN</button><button data-admin-tab="create" type="button">TẠO TÀI KHOẢN</button><button data-admin-tab="audit" type="button">NHẬT KÝ</button><button data-admin-tab="system" type="button">CẤU HÌNH & HỆ THỐNG</button></div>';
+   header.after(nav);header.hidden=true;
    const shared=$('rnsSharedPanel'),edit=$('rnsManagerEditPanel'),existing=$('rnsExistingPanel'),create=$('rnsCreatePanel'),invite=node.querySelector('.v324-admin-optional');
    shared.querySelector('h2').textContent='TÀI KHOẢN VÀ PHÂN QUYỀN';
    const zalo=node.querySelector('#shuttleZaloSetup');if(zalo){zalo.dataset.adminSection='system';const panel=zalo.closest('.panel')||zalo;panel.dataset.adminSection='system';node.append(panel)}
