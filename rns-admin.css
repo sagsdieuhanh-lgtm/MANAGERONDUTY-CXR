@@ -203,3 +203,8 @@
 #tab-admin #rnsSharedList .paLevel,
 #tab-admin #rnsSharedStatus,
 #tab-admin .rnsAdminHeader h2,#tab-admin #rnsInvitePanel h2,#tab-admin #rnsSharedPanel h2,#tab-admin #rnsExistingPanel h2,#tab-admin #rnsManagerEditPanel h2,#tab-admin [data-admin-section="audit"] h2{-webkit-text-fill-color:currentColor!important}
+
+/* Mobile global 16px rule has high specificity; keep only matrix selects compact. */
+@media(max-width:850px),(pointer:coarse){
+ html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect{font-size:12px!important;line-height:normal!important;letter-spacing:0!important;min-height:44px!important;height:44px!important;white-space:nowrap!important}
+}
