@@ -61,3 +61,7 @@ Giai đoạn tiếp theo trước khi merge:
 - Hướng dẫn quản trị hiện hành vẫn là giai đoạn 1: vào Quản lý phân quyền, quyền hiện hữu có hiệu lực; giới hạn ADMIN MODULE/QUẢN LÝ/CHỈ XEM bổ sung chưa kích hoạt. Khi đủ điều kiện, thử tài khoản riêng, kiểm tra quyền từng thao tác, xác minh audit, rollout có phương án rollback rồi mới cho cấp hàng loạt.
 
 - Storage: quyền QUẢN LÝ được dọn đúng gói bàn giao tạm đã nhận/hủy/hết hạn của chính mình theo điều kiện RLS LIVE (sender/receiver, tên file ID); không cho xóa gói khác. CHỈ XEM không được dọn file. Đây không phải quyền xóa biểu mẫu nghiệp vụ; bổ sung fixture cho cả hai cấp và gói không sở hữu.
+
+- Offline cùng thiết bị: tab E-REPORT đang mở theo dõi hồ sơ offline qua BroadcastChannel, focus và kiểm tra cục bộ 15 giây. Khi Manager thu hồi hoặc khóa CBTT, khóa tương tác, lưu phần nháp đã nhập trước đó rồi đóng quyền mở biểu mẫu; nếu lưu lỗi giữ nguyên trong bộ nhớ và cho thử lưu nháp, không tự xóa/ép reload. Thêm kiểm thử hai tab cùng origin với dữ liệu tổng hợp. Không phải thu hồi từ xa thiết bị thực sự mất kết nối; thời hạn offline và thử nghiệm thực tế vẫn là điều kiện phát hành.
+
+- Bản ứng viên E-REPORT 5.99.12 chỉ tăng khóa cache cho sửa thu hồi quyền cùng thiết bị; giữ cache 5.99.11 để không ép reload người đang làm việc. Không đổi template, tọa độ, font, logic PDF hoặc cấu trúc bản nháp.
