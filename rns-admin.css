@@ -197,3 +197,9 @@
 #tab-admin #rnsSharedList select.paTierSelect.paLevel-none{background:#f5e7e7!important;color:#9b4545!important;border-color:#e9cccc!important}
 #tab-admin #rnsSharedList select.paTierSelect.paLevel-legacy{background:#e9edf1!important;color:#475a69!important;border-color:#ccd6df!important}
 #tab-admin [data-admin-section="audit"] h2{color:inherit!important;opacity:1!important}
+
+/* Manager theme sets WebKit text-fill independently of color. */
+#tab-admin #rnsSharedList select.paTierSelect,
+#tab-admin #rnsSharedList .paLevel,
+#tab-admin #rnsSharedStatus,
+#tab-admin .rnsAdminHeader h2,#tab-admin #rnsInvitePanel h2,#tab-admin #rnsSharedPanel h2,#tab-admin #rnsExistingPanel h2,#tab-admin #rnsManagerEditPanel h2,#tab-admin [data-admin-section="audit"] h2{-webkit-text-fill-color:currentColor!important}

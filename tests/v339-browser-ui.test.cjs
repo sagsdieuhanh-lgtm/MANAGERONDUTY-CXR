@@ -434,6 +434,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        assert.equal(await a.inputValue(),'view');assert.equal(await b.inputValue(),'view');
        assert.deepEqual(await page.evaluate(()=>window.__qaMatrix.writes.map(q=>q.length)),[1,2]);assert.equal(await page.evaluate(()=>window.__qaMatrix.prompts.length),3);
        assert.equal(await a.evaluate(e=>getComputedStyle(e).backgroundColor),'rgb(225, 239, 255)','Editable view color must match legend');
+       assert.equal(await a.evaluate(e=>getComputedStyle(e).webkitTextFillColor),'rgb(38, 93, 159)','Editable label must retain contrast in dark theme');
        const selectMetrics=await page.locator('select.paTierSelect').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);const c=document.createElement('canvas').getContext('2d');c.font=s.font;return {nowrap:s.whiteSpace,width:e.clientWidth,text:c.measureText(e.selectedOptions[0].textContent).width,pad:parseFloat(s.paddingLeft)+parseFloat(s.paddingRight),size:s.fontSize}}));
        assert.ok(selectMetrics.every(m=>m.nowrap==='nowrap'&&m.text+m.pad+17<=m.width+1),'Permission label must fit '+JSON.stringify(selectMetrics));
        const geo=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(geo.doc<=geo.viewport+3,'No page overflow '+JSON.stringify(geo));
