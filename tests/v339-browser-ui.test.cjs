@@ -366,6 +366,81 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await context.unroute('**/vendor/supabase.js?**');
        await context.unroute('**/radio/sign-only.js?**');
      }
+     if(label==='desktop'||label==='phone'){
+       // Real permission center, isolated fixture API; assert all nine caps and distinct special grants.
+       const oldRoute=await page.evaluate(()=>document.querySelector('.v300-main')?.dataset.v380View||'home-dashboard');
+       await page.evaluate(async()=>{
+         await window.RnsRadarAdmin.loadShared();
+         window.__qaPermissionRestore={rpc:sb.rpc,functions:Object.getOwnPropertyDescriptor(sb,'functions')};
+         const users=[
+           {id:'matrix-a',email:'a@example.invalid',display_name:'Nguyễn Văn Test A',email_confirmed:true,radar_unit:'DH',radar_active:true,rns_active:true,rns_role:'viewer',report_permissions:null},
+           {id:'matrix-b',email:'b@example.invalid',display_name:'Trần Văn Test B',email_confirmed:true,radar_unit:'PVHK',radar_active:true,rns_active:false,report_permissions:['report']},
+           {id:'matrix-admin',email:'admin@example.invalid',display_name:'Bảo vệ ADMIN',email_confirmed:true,radar_unit:'ADMIN',radar_active:true,rns_active:true,rns_role:'admin',report_permissions:null}
+         ];
+         const caps=new Map([['matrix-a:report','view'],['matrix-a:ereport','manage'],['matrix-b:report','admin']]);
+         window.__qaMatrix={active:false,writes:[],audit:[]};
+         const ok=data=>Promise.resolve({data,error:null});
+         Object.defineProperty(sb,'functions',{configurable:true,value:{invoke:async(name,{body})=>({data:{success:true,users,events:[]},error:null})}});
+         const original=sb.rpc;
+         sb.rpc=function(name,args){
+           if(name==='manager_radio_permission_list')return ok(users.map(x=>({user_id:x.id,granted:x.id==='matrix-a'})));
+           if(name==='cxr_roster_api'&&args?.op==='accounts')return ok(users.map(x=>({uid:x.id,enabled:x.id==='matrix-a'})));
+           if(name==='manager_report_tiers_list')return ok(window.__qaMatrix.active?Array.from(caps,([k,level])=>({user_id:k.split(':')[0],module_key:k.split(':')[1],level})):null);
+           if(name==='manager_report_tiers_set'){let q=args.p_changes;if(!window.__qaMatrix.active||q.some(c=>(caps.get(c.user_id+':'+c.module)??null)!==c.expected))return Promise.resolve({data:null,error:{message:'STALE_CAP'}});window.__qaMatrix.writes.push(q);for(const c of q){const k=c.user_id+':'+c.module;if(c.level===null)caps.delete(k);else caps.set(k,c.level);window.__qaMatrix.audit.push({module_key:c.module,old_level:c.expected,new_level:c.level,actor_id:'matrix-admin',target_id:c.user_id,changed_at:'2027-01-02T07:00:00Z'})}return ok(q.length)}
+           if(name==='manager_report_tiers_audit')return ok(window.__qaMatrix.audit);
+           if(name==='manager_roster_permission_audit')return ok([]);
+           return original.call(this,name,args);
+         };
+         window.SagsRoleAccessV225.apply();window.SagsWorkspaceV300.go('admin');await window.RnsRadarAdmin.loadShared();
+       });
+       await page.locator('.paMatrixHeader').waitFor();
+       assert.match(await page.locator('.paTierStatus').innerText(),/Chưa kích hoạt/);
+       assert.equal(await page.locator('select[data-tier-account]').count(),0,'Preview must never allow cap change');
+       assert.ok(await page.locator('#paTierApply').isDisabled());
+       await page.screenshot({path:path.join(dir,label+'-permissions-preview.png'),fullPage:true});
+       await page.evaluate(async()=>{window.__qaMatrix.active=true;await window.RnsRadarAdmin.loadShared()});
+       const a=page.locator('[data-tier-account="matrix-a"][data-tier-module="report"]');
+       const b=page.locator('[data-tier-account="matrix-b"][data-tier-module="report"]');
+       const protectedAccount=page.locator('[data-tier-account="matrix-admin"][data-tier-module="report"]');
+       await a.waitFor({state:'attached'});
+       if(label==='phone'){
+         assert.equal(await page.locator('.paMatrix').count(),0);
+         assert.equal(await page.locator('.paMobileCard').count(),3);
+         for(const id of ['matrix-a','matrix-b','matrix-admin']){const d=page.locator('[data-pa-expand="'+id+'"]');if(!await d.evaluate(e=>e.open))await d.locator('summary').click()}
+         assert.equal(await page.locator('[data-pa-expand="matrix-a"] .paMobilePermission').count(),11);
+       }else{
+         assert.equal(await page.locator('.paMatrix thead th').count(),12);
+         assert.equal(await page.locator('.paMatrix tbody tr').count(),3);
+         const dim=await page.locator('.paMatrixWrap').evaluate(e=>({scroll:e.scrollWidth,width:e.clientWidth,doc:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(dim.scroll>dim.width&&dim.doc<=dim.viewport+3,'Matrix scroll isolated '+JSON.stringify(dim));
+       }
+       assert.equal(await a.inputValue(),'view');assert.equal(await b.inputValue(),'admin');
+       assert.equal(await protectedAccount.innerText(),'ADMIN HỆ THỐNG');
+       assert.equal(await page.locator('[data-tier-account="matrix-b"][data-tier-module="ereport"]').innerText(),'KHÔNG CẤP');
+       page.once('dialog',d=>d.dismiss());await a.selectOption('manage');
+       await page.waitForFunction(()=>document.querySelector('[data-tier-account="matrix-a"][data-tier-module="report"]')?.value==='view');
+       assert.equal(await page.evaluate(()=>window.__qaMatrix.writes.length),0);
+       page.once('dialog',d=>d.accept());await a.selectOption('manage');
+       await page.waitForFunction(()=>document.getElementById('rnsSharedStatus').textContent.includes('Đã xác minh 1 thay đổi'));
+       assert.equal(await a.inputValue(),'manage');
+       for(const id of ['matrix-a','matrix-b'])await page.locator('input[data-bulk-radio="'+id+'"]').check();
+       await page.locator('#paTierModule').selectOption('report');await page.locator('#paTierLevel').selectOption('view');
+       page.once('dialog',d=>d.accept());await page.locator('#paTierApply').click();
+       await page.waitForFunction(()=>document.getElementById('rnsSharedStatus').textContent.includes('Đã xác minh 2 thay đổi'));
+       assert.equal(await a.inputValue(),'view');assert.equal(await b.inputValue(),'view');
+       assert.deepEqual(await page.evaluate(()=>window.__qaMatrix.writes.map(q=>q.length)),[1,2]);
+       const geo=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(geo.doc<=geo.viewport+3,'No page overflow '+JSON.stringify(geo));
+       await page.screenshot({path:path.join(dir,label+'-permissions-matrix.png'),fullPage:true});
+       await page.locator('[data-admin-tab="audit"]').click();
+       await page.locator('#managerAdminTierAudit .paAuditRow').first().waitFor();
+       assert.equal(await page.locator('#managerAdminTierAudit .paAuditRow').count(),3);
+       await page.screenshot({path:path.join(dir,label+'-permissions-audit.png'),fullPage:true});
+       await page.locator('[data-admin-tab="accounts"]').click();
+       await page.locator('[data-pa-layout="accounts"]').click();
+       assert.ok(await page.locator(label==='phone'?'.paMobileCard .rnsAccountActions':'.rnsAccountTable').first().isVisible());
+       await page.locator('[data-pa-layout="matrix"]').click();
+       await page.evaluate(route=>{const p=window.__qaPermissionRestore;sb.rpc=p.rpc;if(p.functions)Object.defineProperty(sb,'functions',p.functions);else delete sb.functions;window.SagsWorkspaceV300.go(route)},oldRoute);
+       console.log('PASS permission matrix '+label+': preview lock, 9 modules, special grants, protected accounts, cancel, direct edit, bulk, audit and separate layout');
+     }
      if(label==='phone'){
        // Exercise the actual account renderer with a synthetic API response.
        // With network blocked, the empty list has no height before data arrives.

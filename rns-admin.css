@@ -129,3 +129,43 @@
 .paReadControls{display:grid;grid-template-columns:1fr 1fr auto;gap:12px;align-items:end}
 .paReadControls label{display:grid;gap:5px}.paReadDetail{display:grid;grid-template-columns:minmax(150px,1fr) 1fr 2fr;gap:9px;padding:12px 0;border-bottom:1px solid var(--m-line,#a3b5c7);overflow-wrap:anywhere}.paReadDetail p{margin:0;white-space:pre-wrap}
 @media(max-width:850px),(pointer:coarse){.paReadControls,.paReadDetail{grid-template-columns:1fr}.paReadDetail{gap:5px}.paReadControls input,.paReadControls select{min-height:44px}}
+
+/* Explicit PC permission matrix; mobile has its own expandable vertical permission list. */
+#rnsSharedList{min-width:0;max-width:100%;width:100%;box-sizing:border-box}
+.paMatrixHeader{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0}
+.paMatrixHeader>div:first-child{min-width:0;display:grid;gap:4px}
+.paMatrixHeader small{font-size:12px;opacity:.78}
+.paLayoutSwitch{display:flex;gap:4px;padding:4px;border:1px solid var(--m-line,#a3b5c7);border-radius:10px}
+.paLayoutSwitch button{min-height:38px;font-size:12px;white-space:normal}
+.paLayoutSwitch button[aria-pressed=true]{background:#176683!important;color:white!important;border-color:#176683!important}
+.paTierStatus{padding:10px 12px;border-radius:10px;border:1px solid var(--m-line,#a3b5c7);display:grid;gap:9px;margin:8px 0;font-size:12px}
+.paLegend{display:flex;flex-wrap:wrap;gap:6px}
+.paLevel,.paTierSelect{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-width:0;max-width:100%;font-size:11px;font-weight:750;line-height:1.3;border:1px solid transparent;border-radius:7px;padding:6px 8px;white-space:normal;text-align:center}
+.paLevel-admin{background:#eee6fa!important;color:#683ca4!important;border-color:#d8c6f0!important}
+.paLevel-system{background:#dce7fb!important;color:#274d99!important;border-color:#b7c9eb!important}
+.paLevel-manage{background:#d8f4e8!important;color:#176b4e!important;border-color:#bce3d2!important}
+.paLevel-view{background:#e1efff!important;color:#265d9f!important;border-color:#c1d7f1!important}
+.paLevel-none{background:#f5e7e7!important;color:#9b4545!important;border-color:#e9cccc!important}
+.paLevel-legacy,.paLevel-special{background:#e9edf1!important;color:#475a69!important;border-color:#ccd6df!important}
+.paMatrixWrap{max-width:100%;min-width:0;overflow:auto;border:1px solid var(--m-line,#a3b5c7);border-radius:12px;position:relative;isolation:isolate}
+.paMatrix{width:max-content!important;min-width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
+.paMatrix th,.paMatrix td{box-sizing:border-box;min-width:144px;width:144px;max-width:180px;padding:9px;border-bottom:1px solid var(--m-line,#a3b5c7);border-right:1px solid var(--m-line,#a3b5c7);vertical-align:top;white-space:normal!important}
+.paMatrix thead th{font-size:11px;line-height:1.35;text-align:left;background:#1d506c;color:#fff;position:sticky;top:0;z-index:2}
+.paMatrix .paPerson{width:230px;min-width:230px;max-width:230px;position:sticky;left:0;z-index:1;text-align:left;background:#f2f6fa;color:#17374a;border-right:2px solid #9eafbc}
+.paMatrix thead .paPerson{z-index:3;background:#1d506c;color:#fff}
+.paPersonTop{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.paPerson strong,.paPerson small{display:block;overflow-wrap:anywhere;white-space:normal!important}
+.paPerson small{font-size:11px;margin-top:4px}
+.paBaseButton{margin-top:6px;min-height:30px;font-size:11px}
+.paMatrixCell{display:grid;gap:5px;min-width:0}
+.paMatrixCell select{width:100%;min-height:36px;max-width:100%;padding:5px 2px;font-size:11px}
+.paMatrixCell small{font-size:11px;line-height:1.4;overflow-wrap:anywhere;white-space:normal!important}
+.paCardRole{margin:8px 0;font-size:12px;opacity:.85}
+.paMobilePermissions{border:1px solid var(--m-line,#a3b5c7);border-radius:10px;padding:10px;margin:10px 0}
+.paMobilePermissions summary{cursor:pointer;font-size:13px;font-weight:800;line-height:1.5;min-height:32px}
+.paMobilePermissions summary span{display:block;font-weight:500;font-size:11px;opacity:.8;margin-left:15px}
+.paMobileMatrix{display:grid;gap:0;margin-top:6px}
+.paMobilePermission{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:8px;padding:10px 0;border-top:1px solid var(--m-line,#a3b5c7)}
+.paMobilePermission>strong{font-size:12px;overflow-wrap:anywhere;line-height:1.4}
+.paMobilePermission .paMatrixCell select{min-height:44px;text-align:left;font-size:12px}
+@media(max-width:850px),(pointer:coarse){.paMatrixHeader{display:grid;gap:10px}.paLayoutSwitch{display:grid;grid-template-columns:1fr 1fr}.paLayoutSwitch button{min-height:44px;width:100%}.paLegend{gap:4px}.paLevel{font-size:10px}.paMobileCard .rnsAccountActions button{min-width:0;max-width:100%;overflow-wrap:anywhere}}
