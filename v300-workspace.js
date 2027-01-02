@@ -918,7 +918,7 @@
      if(page.firstElementChild?.dataset.rosterUid===user().id){if(entered)void page.firstElementChild.rosterRefresh?.();return;}
      const host=document.createElement('div');host.dataset.rosterUid=user().id;
      page.replaceChildren(host);
-     import('./cxr-roster.js?v=2.22&ai=1.0').then(()=>{
+     import('./cxr-roster.js?v=2.22&ai=1.0&audit2=3').then(()=>{
        if(host.isConnected&&host.dataset.rosterUid===user()?.id)root.CxrRoster.mount(host,db());
      }).catch(()=>host.textContent='Không tải được lịch làm việc.');
      return;

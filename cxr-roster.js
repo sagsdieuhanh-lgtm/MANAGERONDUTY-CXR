@@ -204,6 +204,9 @@ i{display:block;border-radius:6px;padding:6px 3px;font:600 12px system-ui;backgr
 .S{background:#e3edff;color:#194da4}.C{background:#d9eff6;color:#12617c}.F,.good{color:#147247}.F{background:#d7f4e7}.FC{background:#fff0c7;color:#855500}.balances{display:block;font-size:10px;font-weight:500;margin-top:2px;color:#52667d}.leave-detail{width:min(840px,calc(100vw - 24px));max-height:85vh;padding:14px;border:1px solid #8195ab;border-radius:14px;background:#fff;color:#173450;overflow:auto;font:13px system-ui}.leave-detail::backdrop{background:#0c213b99}.leave-detail header{margin-bottom:8px}.leave-detail button{color:#173450;background:#e6eff7;border-color:#93a9bb}.leave-detail .scroll{max-height:65vh}.leave-detail table{font-size:12px}.leave-detail td{height:auto;white-space:nowrap;padding:6px}.leave-detail td:first-child{position:static}.leave-detail th:first-child{left:auto}.leave-open{background:#e6eff7;color:#173450;padding:6px 9px;border:1px solid #a1b7c8;white-space:nowrap}thead tr:nth-child(2)>:first-child{left:auto;box-shadow:none;text-align:center}.leave-table thead tr:nth-child(2) th{top:37px}.tabs{display:flex;gap:8px;margin-top:10px}.NT{background:#ffefbc;color:#815700}.LE{background:#efe3fa;color:#79429b}
 .now{box-shadow:inset 0 0 0 1px #149bc7}.warn{color:#a45304}.bad{color:#bc253d}.ratio{border:0;color:inherit;padding:3px;font-weight:bold}progress{display:block;accent-color:currentColor;width:54px;height:6px;margin:auto}
 summary{cursor:pointer}details{margin:10px 0;font-size:13px}form{padding:12px;background:#1a405e;border-radius:10px}form div{margin:5px 0}form span{width:105px}form input{width:76px}form input.days{width:100%}output{color:#ffe39f;white-space:pre-line}a{color:#ade6ff}
+/* Separate compact mobile detail layout; desktop keeps the comparison table. */
+.leave-detail .leave-mobile{display:none}.leave-detail .leave-desktop{min-width:0;max-width:100%}.leave-detail{max-width:calc(100vw - 24px);max-height:85dvh;overscroll-behavior:contain}.leave-detail header{position:sticky;top:0;background:#fff;z-index:4;padding:4px 0;gap:8px}.leave-detail header b{min-width:0;overflow-wrap:anywhere}.leave-detail header button{flex:none}
+@media(max-width:600px){.leave-detail{padding:12px;margin:auto;max-height:calc(100dvh - 24px)}.leave-detail .leave-desktop{display:none}.leave-detail .leave-mobile{display:grid;gap:10px;min-width:0}.leave-month{border:1px solid #b5c9d9;border-radius:10px;padding:10px;background:#f5faff;color:#173450;min-width:0}.leave-month-top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;font-weight:700}.leave-month dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}.leave-month dl div{padding:6px;background:#fff;border-radius:6px;min-width:0}.leave-month dt{font-size:11px;color:#49617a}.leave-month dd{margin:2px 0 0;font-size:15px;font-weight:650}.leave-month p{margin:5px 0 0;overflow-wrap:anywhere;line-height:1.4}.leave-month .leave-dates{white-space:normal}.leave-month .leave-check{font-weight:600}}
 @media(max-width:600px){main{padding:9px}td,th{padding:2px;min-width:33px;font-size:11px}tr>:first-child{padding-left:5px}button,input{font-size:13px}section{padding:8px}nav{gap:5px}i{font-size:11px}h2{font-size:19px}}
 `;
 function daysFor(data,y){
@@ -423,9 +426,20 @@ function mount(host,db){
   };
  }
 
- function openLeaveDetails(name){const p=groups.flatMap(g=>g.items).find(p=>p.name===name);if(!p)return;const dialog=$('leaveDialog');const cell=v=>'<td class="'+(v<0?'bad':'')+'">'+(v??'—')+'</td>';
-   const detail=p=>'<header><b>'+esc(p.name)+' · Phép '+year+'</b><button id="closeLeaveDialog" type="button">Đóng</button></header><div class="scroll"><table><thead><tr><th>Tháng</th><th>Loại</th><th>HC</th><th>Đã nghỉ</th><th>Dự kiến</th><th>Ngày nghỉ / kế hoạch</th><th>Đối chiếu</th></tr></thead><tbody>'+[p.leave.f,p.leave.fc].flatMap(b=>b.months.filter(m=>m.month<=now.slice(0,7)||m.actual||m.plan||m.official).map(m=>'<tr><td>'+m.month+'</td><td>'+b.code+'</td>'+cell(m.official)+cell(m.actual)+cell(m.plan)+'<td>'+esc([...m.dates,...m.planned.map(d=>d+' (KH)')].map(d=>d.slice(0,10).split('-').reverse().join('/')+(d.endsWith('(KH)')?' (KH)':'')).join(', ')||'—')+'</td><td>'+(data.closed?.[m.month]?.[name]?'Đã chốt':!m.complete?'Thiếu lịch':m.official==null?'Chưa có HC':m.official===m.actual?'✓ Khớp':'Lệch '+(m.actual-m.official))+'</td></tr>')).join('')+'</tbody></table></div>';
- dialog.innerHTML=detail(p);$('closeLeaveDialog').onclick=()=>dialog.close();dialog.showModal();}
+ function openLeaveDetails(name){
+  const p=groups.flatMap(g=>g.items).find(p=>p.name===name);if(!p)return;const dialog=$('leaveDialog');
+  const val=v=>esc(String(v??'—')),cell=v=>'<td class="'+(v<0?'bad':'')+'">'+val(v)+'</td>';
+  // Build each record once; both layouts display identical business values.
+  const rows=[p.leave.f,p.leave.fc].flatMap(b=>b.months.filter(m=>m.month<=now.slice(0,7)||m.actual||m.plan||m.official).map(m=>({
+    month:m.month,code:b.code,official:m.official,actual:m.actual,plan:m.plan,
+    dates:[...m.dates,...m.planned.map(d=>d+' (KH)')].map(d=>d.slice(0,10).split('-').reverse().join('/')+(d.endsWith('(KH)')?' (KH)':'')).join(', ')||'—',
+    status:data.closed?.[m.month]?.[name]?'Đã chốt':!m.complete?'Thiếu lịch':m.official==null?'Chưa có HC':m.official===m.actual?'✓ Khớp':'Lệch '+(m.actual-m.official)
+  })));
+  const cards=rows.map(r=>'<div class="leave-month"><div class="leave-month-top"><span>'+esc(r.month)+'</span><span>'+esc(r.code)+'</span></div><dl>'+[['HC',r.official],['Đã nghỉ',r.actual],['Dự kiến',r.plan]].map(([k,v])=>'<div><dt>'+k+'</dt><dd class="'+(v<0?'bad':'')+'">'+val(v)+'</dd></div>').join('')+'</dl><p class="leave-dates"><b>Ngày nghỉ / KH:</b> '+esc(r.dates)+'</p><p class="leave-check">Đối chiếu: '+esc(r.status)+'</p></div>').join('');
+  const table=rows.map(r=>'<tr><td>'+esc(r.month)+'</td><td>'+esc(r.code)+'</td>'+cell(r.official)+cell(r.actual)+cell(r.plan)+'<td>'+esc(r.dates)+'</td><td>'+esc(r.status)+'</td></tr>').join('');
+  dialog.innerHTML='<header><b id="leaveDetailTitle">'+esc(p.name)+' · Phép '+year+'</b><button id="closeLeaveDialog" type="button">Đóng</button></header><div class="scroll leave-desktop"><table><thead><tr><th>Tháng</th><th>Loại</th><th>HC</th><th>Đã nghỉ</th><th>Dự kiến</th><th>Ngày nghỉ / kế hoạch</th><th>Đối chiếu</th></tr></thead><tbody>'+table+'</tbody></table></div><div class="leave-mobile">'+cards+'</div>';
+  dialog.setAttribute('aria-labelledby','leaveDetailTitle');$('closeLeaveDialog').onclick=()=>dialog.close();dialog.showModal();
+ }
 
  async function importLeave(file){
   run(async()=>{

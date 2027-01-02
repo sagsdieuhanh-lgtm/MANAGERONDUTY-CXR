@@ -5,7 +5,7 @@ async function get(name){const url=new URL(name,base);url.searchParams.set('_ver
 async function verify(){
  const m=JSON.parse((await get('version.json')).toString());const expected=fs.readFileSync('index.html','utf8').match(/const APP_VERSION='(V\d+\.\d+(?:\.\d+)?)';/)?.[1],ext=JSON.parse(fs.readFileSync('fds-extension/manifest.json','utf8')).version;
  if(m.commit!==process.env.GITHUB_SHA||m.version!==expected||m.fdsVersion!==ext||m.fdsZip!=='SAGS-FDS-UPLOAD-V'+ext+'.zip')throw Error('Pages still serves another build/version');
- const html=(await get('index.html')).toString();if(!html.includes('name="manager-build-sha" content="'+m.commit+'"')||!html.includes("const APP_VERSION='"+expected+"';"))throw Error('Live HTML does not match release');
+ const html=(await get('index.html')).toString();if(!html.includes('name="manager-build-sha" content="'+m.commit+'"')||!html.includes('name="manager-build-number" content="'+m.runNumber+'"')||!html.includes("const APP_VERSION='"+expected+"';"))throw Error('Live HTML does not match release');
  const zip=await get(m.fdsZip),hash=crypto.createHash('sha256').update(zip).digest('hex');if(hash!==m.fdsSha256)throw Error('Published ZIP checksum mismatch');
  const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'fds-live-'));try{const file=path.join(tmp,'fds.zip');fs.writeFileSync(file,zip);if(JSON.parse(execFileSync('unzip',['-p',file,'manifest.json'],{encoding:'utf8'})).version!==ext)throw Error('Live ZIP manifest version mismatch')}finally{fs.rmSync(tmp,{recursive:true,force:true})}
  const legacy=await get('SAGS-FDS-UPLOAD.zip');if(crypto.createHash('sha256').update(legacy).digest('hex')!==hash)throw Error('Legacy ZIP alias still stale');
