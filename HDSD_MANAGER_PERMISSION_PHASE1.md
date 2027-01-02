@@ -75,3 +75,6 @@ Giai đoạn tiếp theo trước khi merge:
 - Edge Zalo ứng viên: cả hai origin GitHub Pages được phép đúng danh sách, chặn origin ngoài; đọc trạng thái phải có quyền shuttle hiện hành, gửi phải qua RPC quyền ghi với JWT người dùng. Kiểm thử handler thật bằng DB/API giả lập tại CI (không gọi Zalo thật): CHỈ XEM/KHÔNG CẤP, khóa tài khoản, lỗi RPC không ghi log/gửi; QUẢN LÝ chỉ gửi vào stub TEST. Edge LIVE chưa deploy.
 
 - QA ảnh #617 phát hiện nhãn lựa chọn xuống dòng và tiêu đề tối thiếu tương phản. Bản kế tiếp thu gọn riêng ô quyền, tăng độ rộng và kiểm tra text fit, phân biệt RPC trả null (chưa kích hoạt) với lỗi kết nối (chưa xác minh; khóa chỉnh sửa). Không thay đổi quyền dữ liệu.
+
+## Sửa thao tác phân quyền sau Build #623
+- PC: chọn chức năng để chỉ hiện một cột, hoặc nút TRÁI/PHẢI và thanh trượt phía trên ma trận; cuộn trong vùng bảng, giữ cột nhân viên. Mobile: chọn chức năng, thẻ tài khoản mở theo chiều dọc. Nút CHỈNH QUYỀN GỐC dễ thấy cả hai giao diện, mở bộ chỉnh quyền đang hoạt động. Không nhầm với quyền bổ sung chưa kích hoạt; không tự sửa tài khoản hoặc mở cap. CI kiểm tra di chuyển thật và chọn chức năng, mở hộp quyền gốc từ ma trận.

@@ -219,3 +219,19 @@ html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList sele
 @media(max-width:850px),(pointer:coarse){
  html[data-manager-theme] body #v300Root #v300Page #tab-admin #rnsSharedList select.paTierSelect{font-size:12px!important;min-height:44px!important;height:44px!important}
 }
+
+/* Permission navigation: accessible controls at the top, not a bottom-only scrollbar. */
+#v300Root #v300Page #tab-admin .paModulePicker{display:grid;grid-template-columns:minmax(100px,auto) minmax(0,1fr);align-items:center;gap:10px;margin:12px 0 8px;font-weight:750}
+#v300Root #v300Page #tab-admin .paModulePicker select{width:100%;min-width:0;max-width:100%;min-height:44px}
+#v300Root #v300Page #tab-admin .paScrollTools{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;margin:8px 0}
+#v300Root #v300Page #tab-admin .paScrollTools input[type=range]{width:100%;min-width:0;max-width:100%;height:30px;padding:0;accent-color:#399bd3;cursor:ew-resize;touch-action:pan-y}
+#v300Root #v300Page #tab-admin .paScrollTools button{min-height:40px;white-space:nowrap!important}
+#v300Root #v300Page #tab-admin .paMatrixWrap{overflow-x:auto!important;overflow-y:auto!important;max-height:min(65vh,720px);width:100%;overscroll-behavior-x:contain;scrollbar-width:auto!important;scrollbar-color:#7c9cba #233b58!important;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch}
+#v300Root #v300Page #tab-admin .paMatrixWrap::-webkit-scrollbar{width:12px;height:12px}
+#v300Root #v300Page #tab-admin .paMatrixWrap::-webkit-scrollbar-thumb{background:#7c9cba;border-radius:8px}
+#v300Root #v300Page #tab-admin .paQuickBase{width:100%;min-height:40px;white-space:normal!important;line-height:1.25;font-size:12px!important}
+@media(max-width:850px),(pointer:coarse){#v300Root #v300Page #tab-admin .paModulePicker{grid-template-columns:1fr;gap:5px}#v300Root #v300Page #tab-admin .paQuickBase{min-height:44px;margin:8px 0 2px}}
+
+/* Keep the account dialog's save/close controls visible while its content scrolls. */
+#sharedAccessOverlay[open]>.paBody{flex:1 1 auto!important;min-height:0!important;overflow-y:auto!important;overflow-x:hidden!important;touch-action:pan-y;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#sharedAccessOverlay[open]>:is(.paHead,.paBar){flex:0 0 auto!important}

@@ -380,7 +380,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          const caps=new Map([['matrix-a:report','view'],['matrix-a:ereport','manage'],['matrix-b:report','admin']]);
          window.__qaMatrix={active:false,writes:[],audit:[],confirm:false,prompts:[]};window.confirm=message=>{window.__qaMatrix.prompts.push(String(message));return window.__qaMatrix.confirm};
          const ok=data=>Promise.resolve({data,error:null});
-         Object.defineProperty(sb,'functions',{configurable:true,value:{invoke:async(name,{body})=>({data:{success:true,users,events:[]},error:null})}});
+         Object.defineProperty(sb,'functions',{configurable:true,value:{invoke:async(name,{body})=>{if(body.action==='set_app_access'){const u=users.find(x=>x.id===body.user_id);if(!u)return {data:{success:false},error:null};u.radar_active=body.manager_active;u.radar_unit=body.manager_unit;u.rns_active=body.rns_active;u.rns_role=body.rns_role;u.report_permissions=body.report_permissions;window.__qaMatrix.legacySaved=true;}return {data:{success:true,users,events:[]},error:null}}}});
          const original=sb.rpc;
          sb.rpc=function(name,args){
            if(name==='manager_radio_permission_list')return ok(users.map(x=>({user_id:x.id,granted:x.id==='matrix-a'})));
@@ -395,9 +395,31 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          window.SagsRoleAccessV225.apply();window.SagsWorkspaceV300.go('admin');await window.RnsRadarAdmin.loadShared();
        });
        await page.locator('.paMatrixHeader').waitFor();
-       assert.match(await page.locator('.paTierStatus').innerText(),/Chưa kích hoạt/);
+       assert.match(await page.locator('.paTierStatus').innerText(),/chưa kích hoạt/i);
+       await page.locator('.paQuickBase[data-shared-access="matrix-b"]').click();
+       assert.ok(await page.locator('#sharedAccessOverlay').isVisible());
+       if(label==='phone'){const body=page.locator('#sharedAccessOverlay .paBody');const scroll=await body.evaluate(e=>{e.scrollTop=e.scrollHeight;return {top:e.scrollTop,max:e.scrollHeight-e.clientHeight}});assert.ok(scroll.max>0&&scroll.top>0,'Mobile permission dialog must scroll');assert.ok(await page.locator('#sharedAccessSave').isVisible());}
+       assert.equal(await page.locator('#sharedManagerReports input[data-report-key="report"]').isChecked(),true);
+       await page.locator('#sharedManagerReports input[data-report-key="analysis"]').check();
+       await page.evaluate(()=>window.__qaMatrix.confirm=true);
+       await page.locator('#sharedAccessSave').click();
+       await page.waitForFunction(()=>window.__qaMatrix.legacySaved&&document.getElementById('rnsSharedStatus').textContent.includes('ĐÃ LƯU'));
+       assert.ok(await page.locator('#sharedManagerReports input[data-report-key="analysis"]').isChecked());
+       await page.locator('#sharedAccessClose').click();
+       assert.equal(await page.locator('#sharedAccessOverlay').isVisible(),false);
+       await page.evaluate(()=>{window.__qaMatrix.prompts=[];window.__qaMatrix.confirm=false});
        assert.equal(await page.locator('select[data-tier-account]').count(),0,'Preview must never allow cap change');
        assert.ok(await page.locator('#paTierApply').isDisabled());
+       if(label==='desktop'){
+         await page.locator('#paMatrixNext').click();
+         assert.ok(await page.locator('.paMatrixWrap').evaluate(e=>e.scrollLeft>0),'Right button must actually scroll');
+         await page.locator('#paMatrixPrev').click();
+         assert.equal(await page.locator('.paMatrixWrap').evaluate(e=>e.scrollLeft),0);
+       }
+       await page.locator('#paMatrixModule').selectOption('cbtt-special');
+       if(label==='desktop'){assert.equal(await page.locator('.paMatrix thead th').count(),2);assert.match(await page.locator('.paMatrix thead').innerText(),/CBTT/)}
+       else{assert.equal(await page.locator('[data-pa-expand="matrix-a"] .paMobilePermission').count(),1);assert.match(await page.locator('[data-pa-expand="matrix-a"] .paMobilePermission').innerText(),/CBTT/)}
+       await page.locator('#paMatrixModule').selectOption('all');
        await page.screenshot({path:path.join(dir,label+'-permissions-preview.png'),fullPage:true});
        await page.evaluate(async()=>{window.__qaMatrix.unavailable=true;await window.RnsRadarAdmin.loadShared()});
        assert.match(await page.locator('.paTierStatus').innerText(),/Chưa xác minh mức quyền/);
