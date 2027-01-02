@@ -73,3 +73,5 @@ Giai đoạn tiếp theo trước khi merge:
 - CI kiểm thử UI thật Chrome PC/mobile, với fixture tổng hợp riêng: khóa preview, đủ cột, chọn một ô, hủy, nhóm tài khoản, nhật ký, tài khoản bảo vệ và cuộn đúng vùng; ảnh chụp QA lưu trong artifact. Chưa kích hoạt LIVE cho đến khi staging Supabase/Edge và kiểm thử thiết bị thực đạt. Không phát sinh phí.
 
 - Edge Zalo ứng viên: cả hai origin GitHub Pages được phép đúng danh sách, chặn origin ngoài; đọc trạng thái phải có quyền shuttle hiện hành, gửi phải qua RPC quyền ghi với JWT người dùng. Kiểm thử handler thật bằng DB/API giả lập tại CI (không gọi Zalo thật): CHỈ XEM/KHÔNG CẤP, khóa tài khoản, lỗi RPC không ghi log/gửi; QUẢN LÝ chỉ gửi vào stub TEST. Edge LIVE chưa deploy.
+
+- QA ảnh #617 phát hiện nhãn lựa chọn xuống dòng và tiêu đề tối thiếu tương phản. Bản kế tiếp thu gọn riêng ô quyền, tăng độ rộng và kiểm tra text fit, phân biệt RPC trả null (chưa kích hoạt) với lỗi kết nối (chưa xác minh; khóa chỉnh sửa). Không thay đổi quyền dữ liệu.

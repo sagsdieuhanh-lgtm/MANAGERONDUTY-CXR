@@ -169,3 +169,23 @@
 .paMobilePermission>strong{font-size:12px;overflow-wrap:anywhere;line-height:1.4}
 .paMobilePermission .paMatrixCell select{min-height:44px;text-align:left;font-size:12px}
 @media(max-width:850px),(pointer:coarse){.paMatrixHeader{display:grid;gap:10px}.paLayoutSwitch{display:grid;grid-template-columns:1fr 1fr}.paLayoutSwitch button{min-height:44px;width:100%}.paLegend{gap:4px}.paLevel{font-size:10px}.paMobileCard .rnsAccountActions button{min-width:0;max-width:100%;overflow-wrap:anywhere}}
+
+/* Visual QA: override general Manager full-size controls only inside permission matrix. */
+#tab-admin #rnsSharedList select.paTierSelect{
+ display:block!important;appearance:auto!important;-webkit-appearance:auto!important;
+ width:100%!important;min-width:0!important;max-width:100%!important;
+ font-size:11px!important;line-height:normal!important;letter-spacing:0!important;
+ font-weight:750!important;white-space:nowrap!important;overflow:hidden!important;
+ text-align:left!important;padding:4px 3px!important;height:38px!important;min-height:38px!important;
+}
+#tab-admin #rnsSharedList select.paTierSelect option{font-size:13px!important;white-space:nowrap!important}
+#tab-admin .paMatrix th,#tab-admin .paMatrix td{min-width:156px;width:156px}
+#tab-admin .paMatrix .paPerson{min-width:230px;width:230px}
+#tab-admin .paLevel-unknown{background:#fff3d0!important;color:#785313!important;border-color:#ecd28f!important}
+#tab-admin .rnsAdminHeader h2,#tab-admin #rnsInvitePanel h2,#tab-admin #rnsSharedPanel h2,#tab-admin #rnsExistingPanel h2,#tab-admin #rnsManagerEditPanel h2{color:inherit!important;opacity:1!important}
+#tab-admin #rnsSharedStatus:not(:empty){background:#e1f1ea!important;color:#225a44!important;padding:6px 8px;border-radius:6px}
+#tab-admin #rnsSharedStatus[style*="180, 58, 49"]{background:#fbe9e7!important;color:#8b302a!important}
+@media(max-width:850px),(pointer:coarse){
+ #tab-admin #rnsSharedList select.paTierSelect{height:44px!important;min-height:44px!important;font-size:11px!important}
+ #tab-admin .paMobilePermission{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr)}
+}

@@ -385,6 +385,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
          sb.rpc=function(name,args){
            if(name==='manager_radio_permission_list')return ok(users.map(x=>({user_id:x.id,granted:x.id==='matrix-a'})));
            if(name==='cxr_roster_api'&&args?.op==='accounts')return ok(users.map(x=>({uid:x.id,enabled:x.id==='matrix-a'})));
+           if(name==='manager_report_tiers_list'&&window.__qaMatrix.unavailable)return Promise.resolve({data:null,error:{message:'Unavailable'}});
            if(name==='manager_report_tiers_list')return ok(window.__qaMatrix.active?Array.from(caps,([k,level])=>({user_id:k.split(':')[0],module_key:k.split(':')[1],level})):null);
            if(name==='manager_report_tiers_set'){let q=args.p_changes;if(!window.__qaMatrix.active||q.some(c=>(caps.get(c.user_id+':'+c.module)??null)!==c.expected))return Promise.resolve({data:null,error:{message:'STALE_CAP'}});window.__qaMatrix.writes.push(q);for(const c of q){const k=c.user_id+':'+c.module;if(c.level===null)caps.delete(k);else caps.set(k,c.level);window.__qaMatrix.audit.push({module_key:c.module,old_level:c.expected,new_level:c.level,actor_id:'matrix-admin',target_id:c.user_id,changed_at:'2027-01-02T07:00:00Z'})}return ok(q.length)}
            if(name==='manager_report_tiers_audit')return ok(window.__qaMatrix.audit);
@@ -398,7 +399,11 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        assert.equal(await page.locator('select[data-tier-account]').count(),0,'Preview must never allow cap change');
        assert.ok(await page.locator('#paTierApply').isDisabled());
        await page.screenshot({path:path.join(dir,label+'-permissions-preview.png'),fullPage:true});
-       await page.evaluate(async()=>{window.__qaMatrix.active=true;await window.RnsRadarAdmin.loadShared()});
+       await page.evaluate(async()=>{window.__qaMatrix.unavailable=true;await window.RnsRadarAdmin.loadShared()});
+       assert.match(await page.locator('.paTierStatus').innerText(),/Chưa xác minh mức quyền/);
+       assert.equal(await page.locator('select[data-tier-account]').count(),0);
+       assert.match(await page.locator('[data-tier-account="matrix-a"][data-tier-module="report"]').textContent(),/CHƯA XÁC MINH/);
+       await page.evaluate(async()=>{window.__qaMatrix.unavailable=false;window.__qaMatrix.active=true;await window.RnsRadarAdmin.loadShared()});
        const a=page.locator('[data-tier-account="matrix-a"][data-tier-module="report"]');
        const b=page.locator('[data-tier-account="matrix-b"][data-tier-module="report"]');
        const protectedAccount=page.locator('[data-tier-account="matrix-admin"][data-tier-module="report"]');
@@ -428,6 +433,8 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        await page.waitForFunction(()=>document.getElementById('rnsSharedStatus').textContent.includes('Đã xác minh 2 thay đổi'));
        assert.equal(await a.inputValue(),'view');assert.equal(await b.inputValue(),'view');
        assert.deepEqual(await page.evaluate(()=>window.__qaMatrix.writes.map(q=>q.length)),[1,2]);assert.equal(await page.evaluate(()=>window.__qaMatrix.prompts.length),3);
+       const selectMetrics=await page.locator('select.paTierSelect').evaluateAll(els=>els.map(e=>{const s=getComputedStyle(e);const c=document.createElement('canvas').getContext('2d');c.font=s.font;return {nowrap:s.whiteSpace,width:e.clientWidth,text:c.measureText(e.selectedOptions[0].textContent).width,pad:parseFloat(s.paddingLeft)+parseFloat(s.paddingRight),size:s.fontSize}}));
+       assert.ok(selectMetrics.every(m=>m.nowrap==='nowrap'&&m.text+m.pad+17<=m.width+1),'Permission label must fit '+JSON.stringify(selectMetrics));
        const geo=await page.evaluate(()=>({doc:document.documentElement.scrollWidth,viewport:innerWidth}));assert.ok(geo.doc<=geo.viewport+3,'No page overflow '+JSON.stringify(geo));
        await page.screenshot({path:path.join(dir,label+'-permissions-matrix.png'),fullPage:true});
        await page.locator('[data-admin-tab="audit"]').click();

@@ -6,7 +6,7 @@
  const roles={ADMIN:'ADMIN',DH:'ĐIỀU HÀNH',KTS:'PVSĐ',PVHK:'PVHK',KHO:'KHO HÀNG',QA:'QA',IT:'IT',VIEWER:'CHỈ XEM'};
  let loading=null,accounts=[],picked=null,accountBusy=false,loaded=false,adminPanel=null,adminTab='accounts',bulkBusy=false;
  const bulkTargets=new Set();
- let tierLoaded=false,tierCaps=new Map(),rosterLoaded=false,rosterGrants=new Map();
+ let tierLoaded=false,tierAvailability='unknown',tierCaps=new Map(),rosterLoaded=false,rosterGrants=new Map();
  const tierLabels={none:"KHÔNG CẤP",view:"CHỈ XEM",manage:"QUẢN LÝ",admin:"ADMIN MODULE",legacy:"THEO QUYỀN CŨ"};
  const capKey=(id,k)=>id+":"+k;
  const tierEligible=x=>x.radar_active===true&&x.radar_unit!=="ADMIN"&&x.rns_role!=="admin";
@@ -26,6 +26,7 @@
    const base=tierBase(x,k), cap=tierLoaded?tierCaps.get(capKey(x.id,k)):null;
    if(!base)return {level:'none',note:cap&&cap!=='none'?'Đã mất quyền gốc':'Chưa có quyền gốc',editable:false};
    const note=k==='work-roster'?(rosterLoaded?(rosterGrants.get(x.id)?'Có quyền quản lý lịch':'Quyền xem lịch gốc'):'Chưa xác minh quản lý lịch'):k==='radio-custody'?(x.radio_manage?'Có quyền quản lý bộ đàm':'Quyền ký nhận gốc'):k==='quick-shift-report'?(x.radar_unit==='DH'?'Gồm báo cáo đêm':'Báo cáo đêm chỉ ĐH/ADMIN'):'';
+   if(tierAvailability==='unknown')return {level:'unknown',note:'Không xác minh được mức quyền',editable:false};
    return {level:cap||'legacy',note,editable:tierLoaded&&tierEligible(x)};
  };
  const tierName=level=>level==='system'?'ADMIN HỆ THỐNG':tierLabels[level]||'CHƯA XÁC MINH';
@@ -94,7 +95,7 @@
    const matrixRows=visible.map(x=>'<tr><th scope="row" class="paPerson"><div class="paPersonTop">'+choose(x)+'<strong>'+esc(x.display_name||x.email)+'</strong></div><small>'+esc(x.email)+'</small><small>'+esc(roles[x.radar_unit]||x.radar_unit||'CHƯA CẤP')+' · '+esc(statusText(accountStatus(x)))+'</small>'+(x.radar_unit==='ADMIN'||x.rns_role==='admin'?'':'<button type="button" class="paBaseButton" data-shared-access="'+esc(x.id)+'">Quyền gốc</button>')+'</th>'+cols.map(([k,label])=>'<td>'+tierCell(x,k,label)+'</td>').join('')+specialCells(x).map(([,cell])=>'<td>'+cell+'</td>').join('')+'</tr>').join('');
    const matrix='<div class="paMatrixWrap" tabindex="0" aria-label="Ma trận quyền, cuộn ngang để xem mọi chức năng"><table class="paMatrix"><thead><tr><th scope="col" class="paPerson">NHÂN VIÊN</th>'+cols.map(([,label])=>'<th scope="col">'+esc(label)+'</th>').join('')+'<th scope="col">TRA CỨU VĂN BẢN</th><th scope="col">CBTT · 54/94</th></tr></thead><tbody>'+(matrixRows||'<tr><td colspan="'+(cols.length+3)+'">Không có tài khoản phù hợp.</td></tr>')+'</tbody></table></div>';
    div.innerHTML='<div class="paMatrixHeader"><div><strong>QUYỀN THEO TỪNG CHỨC NĂNG</strong><small>'+(loaded?visible.length+' / '+accounts.length:'—')+' tài khoản</small></div><div class="paLayoutSwitch" role="group" aria-label="Chế độ quản lý"><button type="button" data-pa-layout="matrix" aria-pressed="'+(permissionLayout==='matrix')+'">PHÂN QUYỀN</button><button type="button" data-pa-layout="accounts" aria-pressed="'+(permissionLayout==='accounts')+'">HỒ SƠ TÀI KHOẢN</button></div></div>'+
-     '<div class="paTierStatus" role="status">'+(tierLoaded?'<b>Đã kết nối dịch vụ phân quyền</b>':'<b>Chưa kích hoạt mức quyền — chỉ xem quyền gốc hiện tại</b>')+'<div class="paLegend">'+['admin','manage','view','none','legacy'].map(l=>'<span class="paLevel paLevel-'+l+'">'+tierName(l)+'</span>').join('')+'</div></div>'+
+     '<div class="paTierStatus" role="status">'+(tierLoaded?'<b>Đã kết nối dịch vụ phân quyền</b>':tierAvailability==='inactive'?'<b>Chưa kích hoạt mức quyền — chỉ xem quyền gốc hiện tại</b>':'<b>Chưa xác minh mức quyền — khóa chỉnh sửa</b>')+'<div class="paLegend">'+['admin','manage','view','none','legacy'].map(l=>'<span class="paLevel paLevel-'+l+'">'+tierName(l)+'</span>').join('')+'</div></div>'+
      '<div class="paBulk"><strong id="paBulkCount"></strong><button type="button" id="paBulkAll">Chọn tài khoản hợp lệ</button><button type="button" id="paBulkClear">Bỏ chọn</button><button type="button" id="paBulkGrant">Cấp quản lý bộ đàm</button><button type="button" id="paBulkRevoke">Thu hồi quản lý bộ đàm</button></div>'+
      (rosterLoaded?'<div class="paBulk"><button type="button" id="paRosterGrant">Cấp quản lý lịch làm</button><button type="button" id="paRosterRevoke">Thu hồi quản lý lịch làm</button></div>':'')+
      '<div class="paTier"><label>Phân hệ<select id="paTierModule" '+(!tierLoaded?'disabled':'')+'>'+cols.map(([k,label])=>'<option value="'+esc(k)+'">'+esc(label)+'</option>').join('')+'</select></label><label>Mức giới hạn<select id="paTierLevel" '+(!tierLoaded?'disabled':'')+'>'+Object.entries(tierLabels).map(([k,label])=>'<option value="'+k+'">'+label+'</option>').join('')+'</select></label><button type="button" id="paTierApply" '+(!tierLoaded?'disabled':'')+'>Áp dụng tài khoản đã chọn</button><small>Chỉ điều chỉnh trong phạm vi quyền gốc. Báo cáo đêm dùng chung quyền Báo cáo nhanh, chỉ ĐH/ADMIN. Tra cứu và CBTT quản lý theo quyền riêng.</small></div>'+
@@ -201,13 +202,13 @@
        try{const result=await sb.from('manager_cbtt').select('user_id');if(!result.error&&Array.isArray(result.data))grants=new Set(result.data.map(row=>row.user_id))}catch{}
        rosterLoaded=false;rosterGrants=new Map();
        try{const r=await sb.rpc("cxr_roster_api",{op:"accounts",payload:{}});if(!r.error&&Array.isArray(r.data)){rosterGrants=new Map(r.data.map(x=>[x.uid,x.enabled===true]));rosterLoaded=true}}catch{}
-       tierLoaded=false;tierCaps=new Map();
-       try{const tiers=await sb.rpc('manager_report_tiers_list');if(!tiers.error&&validTierList(tiers.data)){tierCaps=new Map(tiers.data.map(c=>[capKey(c.user_id,c.module_key),c.level]));tierLoaded=true}}catch{}
+       tierLoaded=false;tierAvailability='unknown';tierCaps=new Map();
+       try{const tiers=await sb.rpc('manager_report_tiers_list');if(!tiers.error&&validTierList(tiers.data)){tierCaps=new Map(tiers.data.map(c=>[capKey(c.user_id,c.module_key),c.level]));tierLoaded=true;tierAvailability='active'}else if(!tiers.error&&tiers.data===null){tierAvailability='inactive'}}catch{}
        const radioMap=new Map((radio.data||[]).map(x=>[x.user_id,x]));
        accounts=(data.users||[]).map(x=>{const p=radioMap.get(x.id);return {...x,cbtt:grants?grants.has(x.id):null,radio_manage_eligible:!!p,radio_manage:p?.granted===true};});loaded=true;
        filter();
        mark('rnsSharedStatus','Đã tải danh sách.');
-     }catch(e){loaded=false;tierLoaded=false;tierCaps.clear();rosterLoaded=false;rosterGrants.clear();drawOverview();mark('rnsSharedStatus','Chưa tải được tài khoản: '+e.message,true)}
+     }catch(e){loaded=false;tierLoaded=false;tierAvailability='unknown';tierCaps.clear();rosterLoaded=false;rosterGrants.clear();drawOverview();mark('rnsSharedStatus','Chưa tải được tài khoản: '+e.message,true)}
      finally{loading=null}
    })();
    return loading;
