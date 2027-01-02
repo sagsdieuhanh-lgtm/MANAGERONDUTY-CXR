@@ -398,6 +398,7 @@ const dir=path.join(root,'tests','ui-artifacts');fs.mkdirSync(dir,{recursive:tru
        assert.match(await page.locator('.paTierStatus').innerText(),/chưa kích hoạt/i);
        await page.locator('.paQuickBase[data-shared-access="matrix-b"]').click();
        assert.ok(await page.locator('#sharedAccessOverlay').isVisible());
+       if(label==='phone'){const body=page.locator('#sharedAccessOverlay .paBody');const scroll=await body.evaluate(e=>{e.scrollTop=e.scrollHeight;return {top:e.scrollTop,max:e.scrollHeight-e.clientHeight}});assert.ok(scroll.max>0&&scroll.top>0,'Mobile permission dialog must scroll');assert.ok(await page.locator('#sharedAccessSave').isVisible());}
        assert.equal(await page.locator('#sharedManagerReports input[data-report-key="report"]').isChecked(),true);
        await page.locator('#sharedManagerReports input[data-report-key="analysis"]').check();
        await page.evaluate(()=>window.__qaMatrix.confirm=true);

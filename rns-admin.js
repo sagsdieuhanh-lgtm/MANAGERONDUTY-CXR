@@ -529,7 +529,7 @@
      await loadShared();
      if(!loaded){$('sharedAccessFeedback').textContent='Đã gửi yêu cầu nhưng chưa xác minh được. Hãy tải lại danh sách.';return}
      const verified=accounts.find(a=>a.id===x.id);
-     if(!verified||verified.radar_active!==managerActive||(managerActive&&verified.radar_unit!==managerUnit)||verified.rns_active!==rnsActive||(rnsActive&&verified.rns_role!==rnsRole)||verified.radio_manage!==radioManage||JSON.stringify([...effectiveReports(verified)].sort())!==JSON.stringify([...reports].sort())){
+     if(!verified||(verified.radar_active===true)!==managerActive||(managerActive&&verified.radar_unit!==managerUnit)||(verified.rns_active===true)!==rnsActive||(rnsActive&&verified.rns_role!==rnsRole)||verified.radio_manage!==radioManage||JSON.stringify([...effectiveReports(verified)].sort())!==JSON.stringify([...reports].sort())){
        $('sharedAccessFeedback').textContent='Máy chủ đã phản hồi nhưng quyền đọc lại không khớp. Tải lại danh sách trước khi thử lại.';return;
      }
      openSharedAccess(x.id);
