@@ -173,7 +173,7 @@ alter function public.ops_import_sags_schedule(date,smallint,text,text,text,json
 alter function ops_internal.ops_import_sags_schedule(date,smallint,text,text,text,jsonb) rename to ops_import_sags_schedule_v407_legacy;
 revoke all on function ops_internal.ops_import_sags_schedule_v407_legacy(date,smallint,text,text,text,jsonb) from public,anon,authenticated,service_role;
 create function public.ops_import_sags_schedule(p_date date,p_revision smallint,p_filename text,p_sheet text,p_hash text,p_payload jsonb) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare result jsonb; u uuid:=auth.uid(); target_oid oid:='public.ops_flights'::regclass;
 begin
  if not ops_internal.module_authorize_write('report') then raise insufficient_privilege; end if;
@@ -181,13 +181,13 @@ begin
  result:=ops_internal.ops_import_sags_schedule_v407_legacy(p_date,p_revision,p_filename,p_sheet,p_hash,p_payload);
  delete from ops_internal.report_cap_delete_scope where tx=pg_catalog.txid_current() and pid=pg_catalog.pg_backend_pid() and actor=u and target=target_oid;
  return result;
-end $;
+end $$;
 revoke all on function public.ops_import_sags_schedule(date,smallint,text,text,text,jsonb) from public,anon;
 grant execute on function public.ops_import_sags_schedule(date,smallint,text,text,text,jsonb) to authenticated,service_role;
 alter function ops_internal.ereport_online_sync_action(text,uuid,uuid,text) rename to ereport_online_sync_action_v407_legacy;
 revoke all on function ops_internal.ereport_online_sync_action_v407_legacy(text,uuid,uuid,text) from public,anon,authenticated,service_role;
 create function ops_internal.ereport_online_sync_action(p_action text,p_device uuid,p_packet uuid,p_payload text) returns jsonb
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare result jsonb; u uuid:=auth.uid(); target_oid oid:='ops_internal.ereport_online_sync'::regclass;
 begin
  if p_action in ('SEND','ACK') and not ops_internal.module_authorize_write('ereport') then raise insufficient_privilege; end if;
@@ -197,11 +197,11 @@ begin
    delete from ops_internal.report_cap_delete_scope where tx=pg_catalog.txid_current() and pid=pg_catalog.pg_backend_pid() and actor=u and target=target_oid;
  end if;
  return result;
-end $;
+end $$;
 revoke all on function ops_internal.ereport_online_sync_action(text,uuid,uuid,text) from public,anon,service_role;
 grant execute on function ops_internal.ereport_online_sync_action(text,uuid,uuid,text) to authenticated;
 create or replace function public.manager_ereport_online_sync(p_action text,p_device uuid,p_packet uuid default null,p_payload text default null) returns jsonb
-language sql set search_path='' as $ select ops_internal.ereport_online_sync_action(p_action,p_device,p_packet,p_payload) $;
+language sql set search_path='' as $$ select ops_internal.ereport_online_sync_action(p_action,p_device,p_packet,p_payload) $$;
 revoke all on function public.manager_ereport_online_sync(text,uuid,uuid,text) from public,anon;
 grant execute on function public.manager_ereport_online_sync(text,uuid,uuid,text) to authenticated,service_role;
 
