@@ -1,14 +1,16 @@
 import { createClient } from "npm:@supabase/supabase-js@2.50.0";
-const ORIGIN="https://sagsdieuhanh-gif.github.io";
-const cors={"Access-Control-Allow-Origin":ORIGIN,"Access-Control-Allow-Headers":"authorization,apikey,content-type,x-client-info,x-supabase-api-version","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json","Vary":"Origin","Cache-Control":"no-store"};
-const reply=(body:Record<string,unknown>,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
+const ORIGINS=new Set(["https://sagsdieuhanh-lgtm.github.io","https://sagsdieuhanh-gif.github.io"]);
+const corsBase={"Access-Control-Allow-Headers":"authorization,apikey,content-type,x-client-info,x-supabase-api-version","Access-Control-Allow-Methods":"POST,OPTIONS","Content-Type":"application/json","Vary":"Origin","Cache-Control":"no-store"};
 const hash=async(bytes:Uint8Array)=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",bytes))).map(x=>x.toString(16).padStart(2,"0")).join("");
 const validDate=(d:string)=>/^\d{4}-\d{2}-\d{2}$/.test(d)&&Number.isFinite(Date.parse(d+"T00:00:00Z"))&&new Date(d+"T00:00:00Z").toISOString().slice(0,10)===d;
 const max=10*1024*1024;
 Deno.serve(async(req)=>{
+ const origin=req.headers.get("origin");
+ const cors={...corsBase,...(origin&&ORIGINS.has(origin)?{"Access-Control-Allow-Origin":origin}:{})};
+ const reply=(body:Record<string,unknown>,status=200)=>new Response(JSON.stringify(body),{status,headers:cors});
+ if(origin&&!ORIGINS.has(origin))return reply({ok:false,error:"ORIGIN_NOT_ALLOWED"},403);
  if(req.method==="OPTIONS")return new Response(null,{status:204,headers:cors});
  if(req.method!=="POST")return reply({ok:false,error:"METHOD_NOT_ALLOWED"},405);
- if(req.headers.get("origin")&&req.headers.get("origin")!==ORIGIN)return reply({ok:false,error:"ORIGIN_NOT_ALLOWED"},403);
  try{
   const token=req.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];if(!token)return reply({ok:false,error:"UNAUTHORIZED"},401);
   const url=Deno.env.get("SUPABASE_URL")||"",key=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS")||"{}").default||"";
@@ -23,16 +25,20 @@ Deno.serve(async(req)=>{
   const label=(Deno.env.get("SHUTTLE_ZALO_GROUP_NAME")||"").trim();
   const ready=Deno.env.get("SHUTTLE_ZALO_ENABLED")==="true"&&!!bot&&!!group&&!!label;
   const type=req.headers.get("content-type")||"";
-  if(type.includes("application/json")){
-   const b=await req.json();if(b?.action!=="status")return reply({ok:false,error:"INVALID_ACTION"},400);
-   return reply({ok:true,ready,group_name:ready?label:null});
-  }
-  if(!type.includes("multipart/form-data"))return reply({ok:false,error:"INVALID_FORMAT"},400);
   // Before external send or service-role writes, verify module rights with the
   // caller JWT. Never trust the service client to enforce user RLS.
   const publicKey=Deno.env.get("SUPABASE_ANON_KEY")||"";
   if(!publicKey)return reply({ok:false,error:"PERMISSION_SERVICE_NOT_READY"},503);
   const scoped=createClient(url,publicKey,{global:{headers:{Authorization:"Bearer "+token}},auth:{persistSession:false,autoRefreshToken:false}});
+  if(type.includes("application/json")){
+   const b=await req.json();if(b?.action!=="status")return reply({ok:false,error:"INVALID_ACTION"},400);
+   const snapshot=await scoped.rpc("manager_permission_snapshot_v407");
+   if(snapshot.error)return reply({ok:false,error:"PERMISSION_SERVICE_UNAVAILABLE"},503);
+   const p=snapshot.data;
+   if(!p||p.unit!==member.unit||!Array.isArray(p.permissions)||!p.caps||typeof p.caps!=="object"||Array.isArray(p.caps)||!p.permissions.includes("shuttle")||p.caps.shuttle==="none"||p.caps.shuttle!==undefined&&!["view","manage","admin"].includes(p.caps.shuttle))return reply({ok:false,error:"SHUTTLE_READ_DENIED"},403);
+   return reply({ok:true,ready,group_name:ready?label:null});
+  }
+  if(!type.includes("multipart/form-data"))return reply({ok:false,error:"INVALID_FORMAT"},400);
   const permit=await scoped.rpc("manager_module_authorize_write",{p_key:"shuttle"});
   if(permit.error)return reply({ok:false,error:"PERMISSION_SERVICE_UNAVAILABLE"},503);
   if(permit.data!==true)return reply({ok:false,error:"SHUTTLE_WRITE_DENIED"},403);

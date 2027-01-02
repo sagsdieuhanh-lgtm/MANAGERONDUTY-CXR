@@ -50,3 +50,28 @@ Giai đoạn tiếp theo trước khi merge:
 - SQL LIVE duy nhất: `server/v407-permission-preview.sql` — chỉ đọc snapshot quyền gốc; không sửa RLS, quyền tài khoản, thủ tục ghi hoặc dữ liệu. API đặt giới hạn 3 cấp khóa tại máy chủ; giao diện hiển thị chưa kích hoạt. Quản lý quyền hiện hữu và các phần giao diện tập trung được phát hành.
 - `server/v407-report-tier-caps.sql` vẫn là migration giai đoạn 2, không chạy khi deploy Pages; chỉ kích hoạt sau staging thật, rà soát Edge/service-role, thu hồi offline và DELETE nội bộ. Các wrapper tương thích được thay thế khi nâng cấp; không tự cấp quyền.
 - Rollback giao diện: sử dụng commit LIVE trước đó; snapshot tương thích là bổ sung, có thể giữ nguyên, không tác động nghiệp vụ cũ.
+
+
+## Giai đoạn 2 — kiểm tra bổ sung Build #611 (02/01/2027, chưa kích hoạt)
+- MAIN Build #611 giữ nguyên; kiểm tra metadata LIVE xác nhận chỉ có snapshot, API đặt cap vẫn khóa. Không thay đổi dữ liệu, tài khoản hoặc quyền LIVE.
+- Hai RPC có DELETE nội bộ đã được phân loại: nhập lịch Excel thay thế đúng ngày đã xác minh và ACK gói đồng bộ ERP của chính người dùng. Wrapper giữ nguyên logic gốc, cấp phạm vi DELETE nội bộ theo transaction/backend/actor/bảng; chỉ mở khi quyền ghi module hợp lệ. Không cấp DELETE trực tiếp cho QUẢN LÝ; CHỈ XEM bị từ chối. Bảng phạm vi riêng không có quyền client, luôn xóa sau RPC hoặc rollback nguyên giao dịch khi lỗi.
+- Kiểm thử PostgreSQL/PGlite thêm các ca: thay thế lịch của QUẢN LÝ, ACK của QUẢN LÝ, CHỈ XEM bị từ chối, không gọi trực tiếp RPC legacy, không chèn phạm vi, lỗi giữa nghiệp vụ rollback và không còn phạm vi sau thực thi. Fixture không phải bản sao đầy đủ production.
+- Đối chiếu 12 Edge Functions liên quan bằng metadata/mã nguồn, không gọi endpoint nghiệp vụ. Zalo LIVE vẫn thiếu kiểm tra cap theo JWT; mã nguồn repo đã có kiểm tra, phải thử trên staging trước khi phối hợp rollout. RNS giữ quyền viewer/editor/admin và các quyền gốc; không cấp thêm quyền. Không gửi Zalo, không thay đổi storage hoặc báo cáo thật.
+- Còn thiếu trước activation: staging Supabase có schema/ACL/Storage và Edge thật (hiện không có branch staging); xác minh quyền RNS, lịch làm, luồng service-role, khôi phục backup, rollback migration và UI PC/mobile thực tế. Offline không thể thu hồi tức thì khi mất mạng; cần chính sách tuổi phiên offline được nghiệp vụ xác nhận và thử chuyển đổi không mất nháp. Không tự đặt thời hạn bắt buộc hoặc khóa phiên đang làm việc. Không tự chạy migration hay merge chỉ vì fixture/CI xanh.
+- Hướng dẫn quản trị hiện hành vẫn là giai đoạn 1: vào Quản lý phân quyền, quyền hiện hữu có hiệu lực; giới hạn ADMIN MODULE/QUẢN LÝ/CHỈ XEM bổ sung chưa kích hoạt. Khi đủ điều kiện, thử tài khoản riêng, kiểm tra quyền từng thao tác, xác minh audit, rollout có phương án rollback rồi mới cho cấp hàng loạt.
+
+- Storage: quyền QUẢN LÝ được dọn đúng gói bàn giao tạm đã nhận/hủy/hết hạn của chính mình theo điều kiện RLS LIVE (sender/receiver, tên file ID); không cho xóa gói khác. CHỈ XEM không được dọn file. Đây không phải quyền xóa biểu mẫu nghiệp vụ; bổ sung fixture cho cả hai cấp và gói không sở hữu.
+
+- Offline cùng thiết bị: tab E-REPORT đang mở theo dõi hồ sơ offline qua BroadcastChannel, focus và kiểm tra cục bộ 15 giây. Khi Manager thu hồi hoặc khóa CBTT, khóa tương tác, lưu phần nháp đã nhập trước đó rồi đóng quyền mở biểu mẫu; nếu lưu lỗi giữ nguyên trong bộ nhớ và cho thử lưu nháp, không tự xóa/ép reload. Thêm kiểm thử hai tab cùng origin với dữ liệu tổng hợp. Không phải thu hồi từ xa thiết bị thực sự mất kết nối; thời hạn offline và thử nghiệm thực tế vẫn là điều kiện phát hành.
+
+- Bản ứng viên E-REPORT 5.99.12 chỉ tăng khóa cache cho sửa thu hồi quyền cùng thiết bị; giữ cache 5.99.11 để không ép reload người đang làm việc. Không đổi template, tọa độ, font, logic PDF hoặc cấu trúc bản nháp.
+
+## Ma trận phân quyền PC/mobile — PR #150 (02/01/2027)
+- Mặc định vào Quản lý phân quyền là ma trận: PC hàng theo nhân viên, cột theo 9 phân hệ; cột nhân viên cố định, cuộn ngang trong bảng. Mobile thẻ nhân viên mở quyền dọc từng mục, không kéo giãn bảng PC. Hồ sơ tài khoản vẫn có chế độ riêng ngay tại cùng mục.
+- Mỗi ô hiển thị mức thực: ADMIN MODULE, QUẢN LÝ, CHỈ XEM, KHÔNG CẤP hoặc THEO QUYỀN CŨ; ADMIN hệ thống và tài khoản bảo vệ không được sửa. Không có quyền gốc thì không cho cấp mức bổ sung. Khi RPC chưa kích hoạt, ma trận chỉ hiển thị quyền gốc và khóa toàn bộ chỉnh mức bổ sung; không giả dữ liệu/mức quyền.
+- Thay đổi ô riêng hoặc chọn nhiều tài khoản rồi áp dụng một phân hệ/mức, xác nhận trước khi gửi, kiểm tra kỳ vọng cũ ở server, đọc lại toàn bộ trước khi báo thành công. Nhật ký cùng trang quản trị. Tra cứu văn bản và CBTT hiển thị quyền gốc riêng; báo cáo đêm dùng chung Báo cáo nhanh và chỉ ĐH/ADMIN theo nghiệp vụ hiện hành. Không chuyển role/cấp quyền tự động.
+- CI kiểm thử UI thật Chrome PC/mobile, với fixture tổng hợp riêng: khóa preview, đủ cột, chọn một ô, hủy, nhóm tài khoản, nhật ký, tài khoản bảo vệ và cuộn đúng vùng; ảnh chụp QA lưu trong artifact. Chưa kích hoạt LIVE cho đến khi staging Supabase/Edge và kiểm thử thiết bị thực đạt. Không phát sinh phí.
+
+- Edge Zalo ứng viên: cả hai origin GitHub Pages được phép đúng danh sách, chặn origin ngoài; đọc trạng thái phải có quyền shuttle hiện hành, gửi phải qua RPC quyền ghi với JWT người dùng. Kiểm thử handler thật bằng DB/API giả lập tại CI (không gọi Zalo thật): CHỈ XEM/KHÔNG CẤP, khóa tài khoản, lỗi RPC không ghi log/gửi; QUẢN LÝ chỉ gửi vào stub TEST. Edge LIVE chưa deploy.
+
+- QA ảnh #617 phát hiện nhãn lựa chọn xuống dòng và tiêu đề tối thiếu tương phản. Bản kế tiếp thu gọn riêng ô quyền, tăng độ rộng và kiểm tra text fit, phân biệt RPC trả null (chưa kích hoạt) với lỗi kết nối (chưa xác minh; khóa chỉnh sửa). Không thay đổi quyền dữ liệu.
