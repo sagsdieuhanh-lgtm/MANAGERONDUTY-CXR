@@ -26,7 +26,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  create table public.manager_cbtt(user_id uuid primary key);
  create function ops_internal.radio_can_sign() returns boolean language sql as $$ select true $$;
  create function ops_internal.radio_can_manage() returns boolean language sql as $$ select false $$;
- create table storage.objects(id int primary key,bucket_id text); alter table storage.objects enable row level security;
+ create table storage.objects(id int primary key,bucket_id text,name text); alter table storage.objects enable row level security;
  grant select,insert,update,delete on storage.objects to authenticated;
  create policy fixture_objects on storage.objects for all to authenticated using(true) with check(true);
  create table ops_internal.ereport_bbbt_device_ranges(id int); create table ops_internal.ereport_online_sync(id int);
@@ -38,6 +38,10 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  elsif op='check' then return 'true'::jsonb;
  else update public.fixture_roster set v=v+1; return '{}'::jsonb; end if; end $$;`);
  for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete on public.${t} to authenticated; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(${k==='radio-custody'?'(ops_internal.radio_can_sign() or ops_internal.radio_can_manage())':`ops_internal.has_report(array['${k}'])`});`);
+ await run(`alter table public.manager_ereport_handover add column sender uuid, add column receiver uuid, add column state text, add column expires_at timestamptz;
+ update public.manager_ereport_handover set sender='00000000-0000-0000-0000-000000000002',state='RECEIVED',expires_at=now()+interval '1 hour' where id=1;
+ insert into storage.objects values(101,'ereport-handover','1.json'),(102,'ereport-handover','2.json');
+ `);
  await run(`create function public.ops_manager_full_backup() returns jsonb language sql stable security definer set search_path='' as $$ select '{"fixture":true}'::jsonb $$; create function public.ops_manager_archive_now(p_day date) returns uuid language sql security definer set search_path='' as $$ select '00000000-0000-0000-0000-000000000010'::uuid $$;`);
  await run(`create function public.ops_import_sags_schedule(p_date date,p_revision smallint,p_filename text,p_sheet text,p_hash text,p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $$ begin
  if p_filename='FAIL' then delete from public.ops_flights where id=2; raise exception 'fixture failure'; end if;
@@ -117,6 +121,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await denied(()=>q("select public.ops_manager_archive_now('2026-12-31')"));
  assert.equal((await q("select public.manager_module_authorize_write('shuttle') as ok"))[0].ok,false);
  await denied(()=>q("insert into storage.objects values(1,'ereport-handover')"));
+ assert.equal((await q("delete from storage.objects where id=101 returning id")).length,0);
  await q("insert into storage.objects values(2,'other')");
  assert.equal((await q("select public.cxr_roster_api('read','{}') as r"))[0].r.manager,false);
  await denied(()=>q("select public.cxr_roster_api('sync','{}')"));
@@ -161,6 +166,8 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await login(admin);await set([change(user,'ereport','manage','view')]);
  await login(user);await denied(()=>q("select ops_internal.ereport_online_sync_action_v407_legacy('ACK',$1,$1,null)",[user]));
  await q("select public.manager_ereport_online_sync('ACK',$1,$1)",[user]);
+ assert.equal((await q("delete from storage.objects where id=102 returning id")).length,0);
+ assert.equal((await q("delete from storage.objects where id=101 returning id")).length,1);
  await run('reset role');
  assert.equal((await q('select count(*)::int as n from ops_internal.ereport_online_sync'))[0].n,0);
  assert.equal((await q('select count(*)::int as n from ops_internal.report_cap_delete_scope'))[0].n,0);

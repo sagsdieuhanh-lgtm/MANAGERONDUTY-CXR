@@ -267,7 +267,11 @@ create policy v407_handover_update on storage.objects as restrictive for update 
  using(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','UPDATE')))
  with check(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','UPDATE')));
 create policy v407_handover_delete on storage.objects as restrictive for delete to authenticated
- using(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','DELETE')));
+ using(bucket_id<>'ereport-handover' or (select ops_internal.report_cap_write_allowed('ereport','DELETE'))
+ or ((select ops_internal.report_cap_write_allowed('ereport','UPDATE')) and exists(
+   select 1 from public.manager_ereport_handover h
+   where storage.objects.name=h.id::text||'.json' and (h.sender=auth.uid() or h.receiver=auth.uid())
+     and (h.state in ('RECEIVED','CANCELLED') or h.expires_at<=now()))));
 -- Wrap existing roster RPC, retaining its validation, rev checks, audit and roles.
 -- Do not grant access to the former implementation.
 alter function public.cxr_roster_api(text,jsonb) set schema ops_internal;
