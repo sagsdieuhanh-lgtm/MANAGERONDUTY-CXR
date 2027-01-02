@@ -14,7 +14,7 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  const change=(user_id,module,level,expected=null)=>({user_id,module,level,expected});
  const denied=async(fn)=>assert.rejects(fn,e=>['42501','40001','22023'].includes(e.code));
  try{
- await run(`create role authenticated; create role anon; create schema auth; create schema ops_internal; create schema storage; create schema cxr_roster; create schema manager_zalo_private;
+ await run(`create role authenticated; create role anon; create role service_role; create schema auth; create schema ops_internal; create schema storage; create schema cxr_roster; create schema manager_zalo_private;
  grant usage on schema auth,ops_internal,storage to authenticated,anon;
  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
  create table public.ops_members(user_id uuid primary key,unit text,active boolean,report_permissions text[]);
@@ -39,6 +39,15 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  else update public.fixture_roster set v=v+1; return '{}'::jsonb; end if; end $$;`);
  for(const [t,k] of pairs)await run(`create table public.${t}(id integer primary key,v integer); insert into public.${t} values(1,0); alter table public.${t} enable row level security; grant select,insert,update,delete on public.${t} to authenticated; create policy old_role on public.${t} for all to authenticated using (true) with check(true); create policy old_read on public.${t} as restrictive for select to authenticated using(${k==='radio-custody'?'(ops_internal.radio_can_sign() or ops_internal.radio_can_manage())':`ops_internal.has_report(array['${k}'])`});`);
  await run(`create function public.ops_manager_full_backup() returns jsonb language sql stable security definer set search_path='' as $$ select '{"fixture":true}'::jsonb $$; create function public.ops_manager_archive_now(p_day date) returns uuid language sql security definer set search_path='' as $$ select '00000000-0000-0000-0000-000000000010'::uuid $$;`);
+ await run(`create function public.ops_import_sags_schedule(p_date date,p_revision smallint,p_filename text,p_sheet text,p_hash text,p_payload jsonb) returns jsonb language plpgsql security definer set search_path='' as $ begin
+ if p_filename='FAIL' then delete from public.ops_flights where id=2; raise exception 'fixture failure'; end if;
+ update public.ops_flights set v=8 where id=1; delete from public.ops_flights where id=2; return '{}'::jsonb; end $;
+ create function ops_internal.ereport_online_sync_action(p_action text,p_device uuid,p_packet uuid,p_payload text) returns jsonb language plpgsql security definer set search_path='' as $ begin
+ if p_action='ACK' then delete from ops_internal.ereport_online_sync where id=1;
+ elsif p_action='SEND' then insert into ops_internal.ereport_online_sync values(1); end if; return '{}'::jsonb; end $;
+ create function public.manager_ereport_online_sync(p_action text,p_device uuid,p_packet uuid default null,p_payload text default null) returns jsonb language sql set search_path='' as $ select ops_internal.ereport_online_sync_action(p_action,p_device,p_packet,p_payload) $;
+ insert into ops_internal.ereport_online_sync values(1);
+ `);
  await run(fs.readFileSync(path.join(__dirname,'../../server/v407-permission-preview.sql'),'utf8'));
  await login(user);
  assert.deepEqual((await q('select public.manager_report_tiers_me() as tiers'))[0].tiers,{});
@@ -100,6 +109,8 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
    await denied(()=>q('delete from public.'+t+' where id=1'));
  }
  await denied(()=>q('select public.test_definer_write()'));
+ await denied(()=>q("select public.ops_import_sags_schedule('2027-01-01',1::smallint,'test','sheet','hash','{}')"));
+ await denied(()=>q("select public.manager_ereport_online_sync('ACK',$1,$1)",[user]));
  await denied(()=>q('select public.test_erp_private()'));
  await denied(()=>q('select public.test_zalo_marker()'));
  await denied(()=>q('select public.ops_manager_full_backup()'));
@@ -117,6 +128,14 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  assert.equal(await set([change(user,'report','manage','view')]),1);
  await login(user);
  await q('update public.ops_flights set v=3 where id=1');
+ await q('insert into public.ops_flights values(2,4)');
+ await denied(()=>q('delete from public.ops_flights where id=2'));
+ await denied(()=>q("select ops_internal.ops_import_sags_schedule_v407_legacy('2027-01-01',1::smallint,'test','sheet','hash','{}')"));
+ await denied(()=>q('insert into ops_internal.report_cap_delete_scope values(1,1,$1,1)',[user]));
+ await assert.rejects(()=>q("select public.ops_import_sags_schedule('2027-01-01',1::smallint,'FAIL','sheet','hash','{}')"));
+ assert.equal((await q('select * from public.ops_flights where id=2')).length,1);
+ await q("select public.ops_import_sags_schedule('2027-01-01',1::smallint,'test','sheet','hash','{}')");
+ assert.equal((await q('select * from public.ops_flights where id=2')).length,0);
  await q('insert into public.ops_flights values(2,4)');
  await denied(()=>q('delete from public.ops_flights where id=2'));
  await login(admin);
@@ -139,7 +158,13 @@ const admin='00000000-0000-0000-0000-000000000001', user='00000000-0000-0000-000
  await login(user);assert.equal((await q('select * from public.manager_radio_devices')).length,0);
  await denied(()=>q("select public.cxr_roster_api('read','{}')"));
  await login(user);assert.equal((await q('select * from public.ops_flights')).length,1);
- await run('reset role');await q("select set_config('request.jwt.claim.sub','',false)");await q('update public.ops_flights set v=5');
+ await login(admin);await set([change(user,'ereport','manage','view')]);
+ await login(user);await denied(()=>q("select ops_internal.ereport_online_sync_action_v407_legacy('ACK',$1,$1,null)",[user]));
+ await q("select public.manager_ereport_online_sync('ACK',$1,$1)",[user]);
+ await run('reset role');
+ assert.equal((await q('select count(*)::int as n from ops_internal.ereport_online_sync'))[0].n,0);
+ assert.equal((await q('select count(*)::int as n from ops_internal.report_cap_delete_scope'))[0].n,0);
+ await q("select set_config('request.jwt.claim.sub','',false)");await q('update public.ops_flights set v=5');
  assert.equal((await q('select v from public.ops_flights'))[0].v,5);
  await run('set role anon');await denied(()=>q('select public.test_definer_write()'));
  console.log('PASS: report tier caps, '+pairs.length+' tables; isolated PostgreSQL/PGlite, RPC bypass, rollback, audit and legacy');

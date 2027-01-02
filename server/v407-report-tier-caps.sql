@@ -61,6 +61,15 @@ $$;
 revoke all on function ops_internal.report_cap_write_allowed(text,text) from public,anon;
 grant execute on function ops_internal.report_cap_write_allowed(text,text) to authenticated;
 
+-- Internal, transaction-local capability for the two reviewed replacement/ACK RPCs.
+-- No caller-controlled GUC, no public setter, and no permission for arbitrary DELETE.
+create table ops_internal.report_cap_delete_scope (
+ tx bigint not null, pid integer not null, actor uuid not null, target oid not null,
+ primary key(tx,pid,actor,target)
+);
+alter table ops_internal.report_cap_delete_scope enable row level security;
+revoke all on ops_internal.report_cap_delete_scope from public,anon,authenticated,service_role;
+
 -- Definer RPCs can bypass RLS. Statement triggers cover their writes, including
 -- zero-row updates, before table writes. System tasks without a JWT keep their existing path.
 create function ops_internal.report_cap_guard() returns trigger
@@ -70,6 +79,12 @@ begin
    raise exception 'REPORT_WRITE_AUTH_REQUIRED' using errcode='42501';
  end if;
  if auth.uid() is not null and not ops_internal.report_cap_write_allowed(TG_ARGV[0],TG_OP) then
+   if TG_OP='DELETE' and ops_internal.report_cap_write_allowed(TG_ARGV[0],'UPDATE')
+      and exists(select 1 from ops_internal.report_cap_delete_scope d
+        where d.tx=pg_catalog.txid_current() and d.pid=pg_catalog.pg_backend_pid()
+          and d.actor=auth.uid() and d.target=TG_RELID) then
+     return null;
+   end if;
    raise exception 'REPORT_TIER_WRITE_DENIED' using errcode='42501';
  end if;
  return null;
@@ -150,6 +165,45 @@ create function public.manager_module_authorize_write(p_key text) returns boolea
 language sql stable set search_path='' as $$ select ops_internal.module_authorize_write(p_key) $$;
 revoke all on function public.manager_module_authorize_write(text) from public,anon;
 grant execute on function public.manager_module_authorize_write(text) to authenticated;
+
+
+-- Keep original validation, department, ownership and business logic intact.
+-- Import replaces only the verified service date; ACK deletes only the caller's packet.
+alter function public.ops_import_sags_schedule(date,smallint,text,text,text,jsonb) set schema ops_internal;
+alter function ops_internal.ops_import_sags_schedule(date,smallint,text,text,text,jsonb) rename to ops_import_sags_schedule_v407_legacy;
+revoke all on function ops_internal.ops_import_sags_schedule_v407_legacy(date,smallint,text,text,text,jsonb) from public,anon,authenticated,service_role;
+create function public.ops_import_sags_schedule(p_date date,p_revision smallint,p_filename text,p_sheet text,p_hash text,p_payload jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $
+declare result jsonb; u uuid:=auth.uid(); target_oid oid:='public.ops_flights'::regclass;
+begin
+ if not ops_internal.module_authorize_write('report') then raise insufficient_privilege; end if;
+ insert into ops_internal.report_cap_delete_scope values(pg_catalog.txid_current(),pg_catalog.pg_backend_pid(),u,target_oid);
+ result:=ops_internal.ops_import_sags_schedule_v407_legacy(p_date,p_revision,p_filename,p_sheet,p_hash,p_payload);
+ delete from ops_internal.report_cap_delete_scope where tx=pg_catalog.txid_current() and pid=pg_catalog.pg_backend_pid() and actor=u and target=target_oid;
+ return result;
+end $;
+revoke all on function public.ops_import_sags_schedule(date,smallint,text,text,text,jsonb) from public,anon;
+grant execute on function public.ops_import_sags_schedule(date,smallint,text,text,text,jsonb) to authenticated,service_role;
+alter function ops_internal.ereport_online_sync_action(text,uuid,uuid,text) rename to ereport_online_sync_action_v407_legacy;
+revoke all on function ops_internal.ereport_online_sync_action_v407_legacy(text,uuid,uuid,text) from public,anon,authenticated,service_role;
+create function ops_internal.ereport_online_sync_action(p_action text,p_device uuid,p_packet uuid,p_payload text) returns jsonb
+language plpgsql security definer set search_path='' as $
+declare result jsonb; u uuid:=auth.uid(); target_oid oid:='ops_internal.ereport_online_sync'::regclass;
+begin
+ if p_action in ('SEND','ACK') and not ops_internal.module_authorize_write('ereport') then raise insufficient_privilege; end if;
+ if p_action='ACK' then insert into ops_internal.report_cap_delete_scope values(pg_catalog.txid_current(),pg_catalog.pg_backend_pid(),u,target_oid); end if;
+ result:=ops_internal.ereport_online_sync_action_v407_legacy(p_action,p_device,p_packet,p_payload);
+ if p_action='ACK' then
+   delete from ops_internal.report_cap_delete_scope where tx=pg_catalog.txid_current() and pid=pg_catalog.pg_backend_pid() and actor=u and target=target_oid;
+ end if;
+ return result;
+end $;
+revoke all on function ops_internal.ereport_online_sync_action(text,uuid,uuid,text) from public,anon,service_role;
+grant execute on function ops_internal.ereport_online_sync_action(text,uuid,uuid,text) to authenticated;
+create or replace function public.manager_ereport_online_sync(p_action text,p_device uuid,p_packet uuid default null,p_payload text default null) returns jsonb
+language sql set search_path='' as $ select ops_internal.ereport_online_sync_action(p_action,p_device,p_packet,p_payload) $;
+revoke all on function public.manager_ereport_online_sync(text,uuid,uuid,text) from public,anon;
+grant execute on function public.manager_ereport_online_sync(text,uuid,uuid,text) to authenticated,service_role;
 
 -- The LIVE full backup and daily archive aggregate several modules under
 -- SECURITY DEFINER. Never allow an explicit denial to be bypassed via a
